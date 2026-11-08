@@ -137,6 +137,11 @@ Gateway tracks (`interchange`, `car_float`, and `staging`) bridge your on-layout
      junction_name: "Ogden"
    ```
 
+#### How Gateway Routing Works on Your Switch Lists
+When a waybill's `route` contains one of a gateway track's `connecting_railroads` (e.g., `"ATSF - STOCKTON - SP"` or `"SP - OGDEN - UP"`):
+- **Outbound Cars** (loaded at an on-layout industry and headed off-layout) are picked up from the industry spur and directed to the matching **Interchange**, **Car Float**, or **Staging** track on the switch list (e.g., `Chicago, IL (To Guadalupe - East Staging (Mainline))`).
+- **Inbound Cars** (originating off-layout and headed to an on-layout industry) indicate which gateway they entered from (e.g., `Santa Maria, CA (Ex Surf Car Float Slip 1)`) and include any required gateway handling instructions (such as car float idler car and port/starboard balancing notes).
+
 ---
 
 ## 3. Specifying Off-Layout Industries (`sample_traffic.yaml`)
@@ -346,10 +351,11 @@ ERA    DIR  RR       LOCATION               INDUSTRY                         COM
 ### Step C: Auto-Generate Waybills Paired with Your On-Layout Industries
 Instead of copying and pasting records manually, `ops opsig generate-waybills` automatically connects your layout to the OpSIG database:
 
-1. **Reads Your On-Layout Tracks (`sample_layout.yaml`)**: Inspects every `industry`, `team`, and `interchange` track and looks at its `commodities_shipped` and `commodities_received` lists.
-2. **Matches Off-Layout Partners**:
+1. **Reads Your On-Layout Tracks (`sample_layout.yaml`)**: Inspects every `industry`, `team`, `interchange`, and `car_float` track and looks at its `commodities_shipped` and `commodities_received` lists.
+2. **Matches Off-Layout Partners & Gateway Junctions**:
    - For each **on-layout commodity shipped** (e.g., `"Crated Celery"` from Santa Maria Packing House), it searches OpSIG for an **off-layout receiver (`R`)** of that commodity and creates an **outbound** waybill.
    - For each **on-layout commodity received** (e.g., `"Farm Machinery"` or `"Lumber"` at the Santa Maria Team Track), it searches OpSIG for an **off-layout shipper (`S`)** of that commodity and creates an **inbound** waybill.
+   - If the off-layout industry's serving railroad matches `connecting_railroads` on one of your layout's `interchange`, `car_float`, or `staging` tracks, its `junction_name` is automatically inserted into the waybill `route` (e.g., `ATSF - STOCKTON - SP`).
 3. **Infers AAR Car Type & Selects From Your Roster**:
    - Produce / Citrus / Meat / Ice $\rightarrow$ `RS` (Refrigerator Car)
    - Gasoline / Fuel Oil / Chemicals / LPG $\rightarrow$ `TM` (Tank Car)
