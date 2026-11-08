@@ -1,14 +1,50 @@
 # Python / Environment
 .venv/
+venv/
+env/
+ENV/
+.env
+.env.*
 __pycache__/
-*.pyc
-.pytest_cache/
+*.py[cod]
+*$py.class
+*.so
+.Python
 dist/
 build/
+develop-eggs/
+downloads/
+eggs/
+.eggs/
+parts/
+sdist/
+var/
+wheels/
 *.egg-info/
+*.egg
+
+# Testing, Coverage & Linters
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+.tox/
+.nox/
+.mypy_cache/
+.ruff_cache/
+.hypothesis/
+
+# Project-Specific Generated & Local Files
 output/
 .opsig_cache/
 resume
+
+# Editors & IDEs
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
 
 # macOS
 .DS_Store
