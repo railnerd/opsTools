@@ -55,7 +55,7 @@ ops init
 ```
 
 This creates:
-- `sample_roster.yaml`: Freight cars, reporting marks, AAR types, lengths, colors, and notes.
+- `sample_roster.yaml` & `sample_roster.csv`: Freight cars, reporting marks, AAR types, lengths, colors, and notes (in both YAML and spreadsheet CSV formats).
 - `sample_layout.yaml`: Stations, tracks (industry spurs, team tracks, yard tracks, interchanges, and staging), and spot capacities.
 - `sample_traffic.yaml`: Loaded shipments, empty car distributions, and bad order defects.
 
@@ -105,11 +105,13 @@ ops switchlist --train "SP Local 502" --half-sheet --output output/switch_list_h
 ### CSV / Spreadsheet Import
 Import rolling stock rosters or waybills from Excel, Apple Numbers, Google Sheets, or JMRI `.csv` files (or pass `.csv` files directly to `--roster` / `--traffic`):
 ```bash
-# Convert a CSV roster to YAML
+# Convert a CSV roster or waybills spreadsheet to YAML
 ops import roster-csv opstools/data/sample_roster.csv --yaml-out my_roster.yaml
+ops import waybills-csv my_waybills.csv --yaml-out my_traffic.yaml
 
-# Or render cards directly from a CSV file
+# Or render cards and waybills directly from CSV files
 ops cards backer --roster opstools/data/sample_roster.csv --output output/sleeve_backers.html
+ops waybills --traffic my_waybills.csv --output output/prototype_waybills.html
 ```
 
 ### OpSIG Industry Database Integration

@@ -13,8 +13,8 @@ source .venv/bin/activate
 ops init my_layout
 ```
 
-This creates three YAML files inside `my_layout/`:
-1. `sample_roster.yaml` — Your rolling stock (freight cars).
+This creates four starter files inside `my_layout/`:
+1. `sample_roster.yaml` & `sample_roster.csv` — Your rolling stock (freight cars) in YAML and CSV spreadsheet formats.
 2. `sample_layout.yaml` — Your layout stations, tracks, and **on-layout industries**.
 3. `sample_traffic.yaml` — Your waybills, **off-layout industries**, empty car movements, and bad orders.
 
@@ -174,6 +174,22 @@ Here, the car originates at an **off-layout** factory (`Deere & Mansur Works` in
     special_instructions: "Block wheels and check tie-down cables."
 ```
 
+### Multi-Railroad Waybill Typography, Heralds & Perishable Pink Stock
+Following Tony Thompson's prototype waybill practices, `opsTools` automatically varies the visual appearance of each waybill based on its `origin_road` (or `waybill_number` prefix) and car/commodity type:
+
+| Originating Railroad (`origin_road`) | AAR Road Code & Header | Form Number | Visual Style |
+| :--- | :--- | :--- | :--- |
+| **Southern Pacific** (`SP`, `PFE`) | `730 — SOUTHERN PACIFIC COMPANY — 730` | `Form C.S. 102` | Serif header, circle `S.P. LINES` badge |
+| **Santa Fe** (`ATSF`, `SANTA FE`) | `022 — THE ATCHISON, TOPEKA AND SANTA FE RY. CO. — 022` | `Form 504 Standard` | Double-rule navy border, circle `Santa Fe` badge |
+| **Union Pacific** (`UP`, `UNION PACIFIC`) | `802 — UNION PACIFIC RAILROAD COMPANY — 802` | `Form 3102-A` | Bold display header, `UNION PACIFIC` shield badge |
+| **Western Pacific** (`WP`, `WESTERN PACIFIC`) | `840 — THE WESTERN PACIFIC RAILROAD COMPANY — 840` | `Form A.D. 104` | Condensed header, `FEATHER RIVER ROUTE` box badge |
+| **Pennsylvania RR** (`PRR`, `PENNSYLVANIA`) | `620 — THE PENNSYLVANIA RAILROAD — 620` | `Form A.D. 7101` | Maroon rule border, `PRR` keystone badge |
+| **New York Central** (`NYC`, `NEW YORK CENTRAL`) | `540 — NEW YORK CENTRAL SYSTEM — 540` | `Form A.R. 10` | Heavy rule border, `NEW YORK CENTRAL` oval badge |
+| **Burlington Route** (`CB&Q`, `CBQ`, `BURLINGTON`) | `195 — CHICAGO, BURLINGTON & QUINCY R.R. CO. — 195` | `Form 14-B` | Classic serif header, `Burlington Route` badge |
+| **Great Northern** (`GN`, `GREAT NORTHERN`) | `310 — GREAT NORTHERN RAILWAY COMPANY — 310` | `Form 1205` | Deep green border, `GREAT NORTHERN` badge |
+
+- **Perishable Freight Pink Stock**: Any waybill assigned to a refrigerator car (`car_aar_type: "RS"` or `"RP"`) or containing icing/refrigeration instructions is automatically titled **`PERISHABLE FREIGHT WAYBILL`** and printed on authentic **pink paper stock** (`#fdf0f2`).
+
 ---
 
 ## 4. Empty Car Routing & Bad Orders (`sample_traffic.yaml`)
@@ -233,16 +249,21 @@ cars:
 ```
 
 ### Importing from a Spreadsheet (`.csv`)
-If you keep your roster in Excel, Apple Numbers, Google Sheets, or JMRI OperationsPro, you can either render cards directly from your `.csv` or convert it to YAML:
+If you keep your roster or waybills in Excel, Apple Numbers, Google Sheets, or JMRI OperationsPro, you can either render cards/waybills directly from your `.csv` or convert them to YAML:
 
 ```bash
-# Render sleeve backers directly from a CSV file
+# Render sleeve backers or waybills directly from CSV files
 ops cards backer --roster my_layout/sample_roster.csv --output output/backers.html
+ops waybills --traffic my_waybills.csv --output output/waybills.html
 
 # Convert a CSV roster or waybill sheet to YAML
 ops import roster-csv my_layout/sample_roster.csv --yaml-out my_layout/roster.yaml
 ops import waybills-csv my_waybills.csv --yaml-out my_layout/traffic.yaml
 ```
+
+The CSV importer recognizes common spreadsheet column headers automatically (case-insensitive):
+- **Roster CSV columns**: `reporting_marks` (or `Road`, `Marks`, `Initials`), `car_number` (or `Number`, `Road Number`), `aar_type` (or `Type`, `AAR`, `Kind`), `length` (or `Len`), `car_type_desc` (or `Description`, `Class`), `color` (or `Paint`), `notes` (or `Remarks`, `Comments`), `home_road` (or `Owner`), `home_division` (or `Division`, `Pool`), `built_date` (or `Built`, `BLT`), and `capacity_tons` (or `Capacity`, `Tons`).
+- **Waybills CSV columns**: `waybill_number` (or `WB No`), `date`, `origin_road` (or `Carrier`, `Railroad`), `origin_station` (or `From`, `Origin`), `shipper` (or `Sender`), `destination_station` (or `To`, `Destination`), `destination_track` (or `Track`, `Spot`), `consignee` (or `Receiver`), `route` (or `Via`), `commodity` (or `Lading`, `Cargo`), `car_reporting_marks`, `car_number`, `car_aar_type` (or `AAR`, `Type`), `weight_lbs` (or `Weight`), and `special_instructions` (or `Notes`, `Remarks`).
 
 ---
 
