@@ -28,10 +28,10 @@ On-layout industries are modeled as physical tracks within your stations. Each s
 - `industry`: A dedicated spur serving a specific customer or factory.
 - `team`: A public delivery or freight house track where multiple local merchants receive or ship freight.
 - `interchange`: A track where cars are exchanged with a connecting railroad.
-- `car_float`: A marine rail barge / float bridge apron serving connecting railroads or waterfront terminals.
 - `staging`: Fiddle yards, cassettes, or hidden staging tracks representing off-line main-line connections.
 - `yard`: Classification, storage, or rip (repair) tracks.
 - `siding`: Passing tracks.
+- `car_float`: A marine rail barge / float bridge apron (see [CAR_FLOATS.md](CAR_FLOATS.md) for details).
 
 ### Example: Defining a Station and Its On-Layout Industries
 
@@ -93,40 +93,21 @@ stations:
           - "Bagged Beans"
 ```
 
-### Configuring Interchanges, Car Floats & Off-Layout Staging
+### Configuring Interchanges & Off-Layout Staging
 
-Gateway tracks (`interchange`, `car_float`, and `staging`) bridge your on-layout industries with off-layout origins and destinations. By specifying `connecting_railroads` and `junction_name`, the [`OpsEngine`](opstools/engine/ops_engine.py) automatically routes inbound and outbound waybills through the matching gateway track on your switch lists:
+Gateway tracks (`interchange` and `staging`) bridge your on-layout industries with off-layout origins and destinations. By specifying `connecting_railroads` and `junction_name`, the [`OpsEngine`](opstools/engine/ops_engine.py) automatically routes inbound and outbound waybills through the matching gateway track on your switch lists:
 
 1. **Interchange Track (`track_type: "interchange"`)**:
    ```yaml
    - name: "Interchange Track"
      track_type: "interchange"
      capacity_cars: 6
-     industry_name: "Santa Maria Valley RR Interchange"
-     connecting_railroads: ["SMV"]
+     industry_name: "Santa Maria Valley RR / Santa Fe Interchange"
+     connecting_railroads: ["SMV", "ATSF"]
      junction_name: "Guadalupe"
    ```
 
-2. **Car Float / Marine Rail Barge (`track_type: "car_float"`)**:
-   Supports multi-track barges (`Port Track 1`, `Center Track 2`, `Starboard Track 3`) and `idler_required: true`, which automatically adds conductor instructions to balance port/starboard loading and use an idler/reach flatcar on the float apron:
-   ```yaml
-   - name: "Car Float Slip 1"
-     track_type: "car_float"
-     capacity_cars: 9
-     industry_name: "Santa Fe / Western Pacific Bay Car Float"
-     connecting_railroads: ["ATSF", "WP"]
-     junction_name: "Stockton"
-     idler_required: true
-     spots:
-       - name: "Port Track 1"
-         description: "3-car port rail"
-       - name: "Center Track 2"
-         description: "3-car center rail"
-       - name: "Starboard Track 3"
-         description: "3-car starboard rail"
-   ```
-
-3. **Off-Layout Staging (`track_type: "staging"`)**:
+2. **Off-Layout Staging (`track_type: "staging"`)**:
    Represents hidden staging tracks or cassettes at the ends of your modeled territory:
    ```yaml
    - name: "East Staging (Mainline)"
@@ -137,10 +118,12 @@ Gateway tracks (`interchange`, `car_float`, and `staging`) bridge your on-layout
      junction_name: "Ogden"
    ```
 
+> ⛴️ **Modeling a Car Float or Marine Terminal?** See [CAR_FLOATS.md](CAR_FLOATS.md) for configuring `track_type: "car_float"`, multi-track barges, and apron idler flatcars.
+
 #### How Gateway Routing Works on Your Switch Lists
-When a waybill's `route` contains one of a gateway track's `connecting_railroads` (e.g., `"ATSF - STOCKTON - SP"` or `"SP - OGDEN - UP"`):
-- **Outbound Cars** (loaded at an on-layout industry and headed off-layout) are picked up from the industry spur and directed to the matching **Interchange**, **Car Float**, or **Staging** track on the switch list (e.g., `Chicago, IL (To Guadalupe - East Staging (Mainline))`).
-- **Inbound Cars** (originating off-layout and headed to an on-layout industry) indicate which gateway they entered from (e.g., `Santa Maria, CA (Ex Surf Car Float Slip 1)`) and include any required gateway handling instructions (such as car float idler car and port/starboard balancing notes).
+When a waybill's `route` contains one of a gateway track's `connecting_railroads` (e.g., `"ATSF - GUADALUPE - SP"` or `"SP - OGDEN - UP"`):
+- **Outbound Cars** (loaded at an on-layout industry and headed off-layout) are picked up from the industry spur and directed to the matching **Interchange** or **Staging** track on the switch list (e.g., `Chicago, IL (To Guadalupe - East Staging (Mainline))`).
+- **Inbound Cars** (originating off-layout and headed to an on-layout industry) indicate which gateway they entered from (e.g., `Santa Maria, CA (Ex Guadalupe Interchange Track)`).
 
 ---
 

@@ -22,8 +22,8 @@
   - Modeled after **Southern Pacific Form 2603 (Conductor's Switch List)**.
   - Available as **Full-Sheet** and **Half-Sheet (5.5" x 8.5", 2 per Letter page)** ideal for mini-clipboards.
   - Step-by-step sequential actions: Set Out, Pick Up, Hold, Off-Spot, and Runaround.
-- **Interchanges, Car Floats & Off-Layout Staging**:
-  - Dedicated support for `interchange`, `car_float` (marine rail barges with port/center/starboard tracks and idler flatcar instructions), and `staging` tracks.
+- **Interchanges & Off-Layout Staging**:
+  - Dedicated support for `interchange` and `staging` gateway tracks (plus specialized marine `car_float` barges—see [CAR_FLOATS.md](CAR_FLOATS.md)).
   - Automatic gateway routing via `connecting_railroads` and `junction_name` on train switch lists.
 - **OpSIG Industry Database Integration**:
   - Built-in downloader, search tool, and automatic waybill generator for the 40,000+ industry [OpSIG Industry Database](https://www.opsig.org/resources/industryDB).
@@ -56,10 +56,10 @@ ops init
 
 This creates:
 - `sample_roster.yaml`: Freight cars, reporting marks, AAR types, lengths, colors, and notes.
-- `sample_layout.yaml`: Stations, tracks (industry spurs, team tracks, yard tracks, interchanges, car floats, and staging), and spot capacities.
+- `sample_layout.yaml`: Stations, tracks (industry spurs, team tracks, yard tracks, interchanges, and staging), and spot capacities.
 - `sample_traffic.yaml`: Loaded shipments, empty car distributions, and bad order defects.
 
-> 📖 **See [TUTORIAL.md](TUTORIAL.md)** for a complete step-by-step guide on configuring **on-layout** and **off-layout** industries, **interchanges**, **car floats**, **off-layout staging**, and the **OpSIG Industry Database**.
+> 📖 **See [TUTORIAL.md](TUTORIAL.md)** for a complete step-by-step guide on configuring **on-layout** and **off-layout** industries, **interchanges**, **off-layout staging**, and the **OpSIG Industry Database** (and [CAR_FLOATS.md](CAR_FLOATS.md) for marine car float operations).
 
 
 ---

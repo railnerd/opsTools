@@ -15,8 +15,8 @@ stations:
       - name: "Interchange Track"
         track_type: "interchange"
         capacity_cars: 6
-        industry_name: "Santa Maria Valley RR Interchange"
-        connecting_railroads: ["SMV"]
+        industry_name: "Santa Maria Valley RR / Santa Fe Interchange"
+        connecting_railroads: ["SMV", "ATSF"]
         junction_name: "Guadalupe"
       - name: "East Staging (Mainline)"
         track_type: "staging"
@@ -79,17 +79,3 @@ stations:
         track_type: "team"
         capacity_cars: 3
         industry_name: "Local Public Delivery"
-      - name: "Car Float Slip 1"
-        track_type: "car_float"
-        capacity_cars: 9
-        industry_name: "Santa Fe / Western Pacific Bay Car Float"
-        connecting_railroads: ["ATSF", "WP"]
-        junction_name: "Stockton"
-        idler_required: true
-        spots:
-          - name: "Port Track 1"
-            description: "3-car port rail"
-          - name: "Center Track 2"
-            description: "3-car center rail"
-          - name: "Starboard Track 3"
-            description: "3-car starboard rail"
