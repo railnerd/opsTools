@@ -69,3 +69,75 @@ def test_ops_engine_generation():
     # Sequence 3 should be empty car setout
     assert sheet.moves[2].action == MoveAction.SETOUT
     assert sheet.moves[2].car_number == "94821"
+
+
+def test_car_float_and_interchange_routing():
+    float_trk = Track(
+        name="Car Float Slip 1",
+        track_type=TrackType.CAR_FLOAT,
+        capacity_cars=9,
+        industry_name="Bay Car Float",
+        connecting_railroads=["ATSF", "WP"],
+        junction_name="Pier 43",
+        idler_required=True,
+    )
+    staging_trk = Track(
+        name="East Staging",
+        track_type=TrackType.STAGING,
+        capacity_cars=12,
+        connecting_railroads=["UP", "CNW"],
+        junction_name="Ogden",
+    )
+    packing_trk = Track(
+        name="Packing House Spur",
+        track_type=TrackType.INDUSTRY,
+        capacity_cars=4,
+        industry_name="Santa Maria Citrus",
+    )
+    station1 = Station(name="Surf", code="SRF", tracks=[float_trk])
+    station2 = Station(name="Guadalupe", code="GPE", tracks=[staging_trk])
+    station3 = Station(name="Santa Maria", code="SMA", tracks=[packing_trk])
+    layout = Layout(stations=[station1, station2, station3])
+
+    waybills = [
+        WaybillRecord(
+            origin_station="Moline, IL",
+            shipper="Deere Works",
+            destination_station="Santa Maria, CA",
+            destination_track="Packing House Spur",
+            consignee="Santa Maria Citrus",
+            route="ATSF - PIER 43 - SP",
+            commodity="Tractors",
+            car_reporting_marks="ATSF",
+            car_number="145210",
+            car_aar_type="XM",
+        ),
+        WaybillRecord(
+            origin_station="Santa Maria, CA",
+            shipper="Santa Maria Citrus",
+            destination_station="Chicago, IL",
+            consignee="Hammond Co",
+            route="SP - OGDEN - UP",
+            commodity="Celery",
+            car_reporting_marks="PFE",
+            car_number="41982",
+            car_aar_type="RS",
+        ),
+    ]
+
+    engine = OpsEngine(layout=layout, waybills=waybills)
+    sheet = engine.generate_switch_list()
+
+    assert len(sheet.moves) == 2
+    # Move 1: Inbound via ATSF Car Float
+    m0 = sheet.moves[0]
+    assert m0.action == MoveAction.SETOUT
+    assert "Ex Surf Car Float Slip 1" in m0.destination
+    assert "CAR FLOAT" in m0.remarks
+    assert "Use idler flatcar on apron" in m0.remarks
+
+    # Move 2: Outbound via UP East Staging
+    m1 = sheet.moves[1]
+    assert m1.action == MoveAction.PICKUP
+    assert "To Guadalupe - East Staging" in m1.destination
+

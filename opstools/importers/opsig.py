@@ -243,7 +243,7 @@ def generate_waybills_from_opsig(
     on_layout_candidates = []
     for station in layout.stations:
         for track in station.tracks:
-            if track.track_type in (TrackType.INDUSTRY, TrackType.TEAM, TrackType.INTERCHANGE):
+            if track.track_type in (TrackType.INDUSTRY, TrackType.TEAM, TrackType.INTERCHANGE, TrackType.CAR_FLOAT):
                 for comm in track.commodities_shipped:
                     on_layout_candidates.append(("OUTBOUND", station, track, comm))
                 for comm in track.commodities_received:
@@ -299,6 +299,9 @@ def generate_waybills_from_opsig(
         on_layout_track_str = f"{track.name} ({spot_name})" if spot_name else track.name
         on_layout_party = track.industry_name or f"{station.name} Freight Delivery"
 
+        gateway = layout.find_gateway_for_route(off_rr)
+        jct_str = f" - {gateway[1].junction_name.upper()} - " if (gateway and gateway[1].junction_name) else " - "
+
         if flow_type == "OUTBOUND":
             origin_road = layout.railroad_name.upper()
             origin_station = f"{station.name}, CA"
@@ -306,7 +309,7 @@ def generate_waybills_from_opsig(
             destination_station = off_ind.station_state
             destination_track = "Industry Spur"
             consignee = off_ind.industry_name
-            route = f"{layout_rr_abbrev} - {off_rr}" if off_rr != layout_rr_abbrev else f"{layout_rr_abbrev} Direct"
+            route = f"{layout_rr_abbrev}{jct_str}{off_rr}" if off_rr != layout_rr_abbrev else f"{layout_rr_abbrev} Direct"
         else:
             origin_road = f"{off_rr} LINES"
             origin_station = off_ind.station_state
@@ -314,7 +317,7 @@ def generate_waybills_from_opsig(
             destination_station = f"{station.name}, CA"
             destination_track = on_layout_track_str
             consignee = on_layout_party
-            route = f"{off_rr} - {layout_rr_abbrev}" if off_rr != layout_rr_abbrev else f"{layout_rr_abbrev} Direct"
+            route = f"{off_rr}{jct_str}{layout_rr_abbrev}" if off_rr != layout_rr_abbrev else f"{layout_rr_abbrev} Direct"
 
         special_notes = None
         if aar_type == "RS":

@@ -1,6 +1,6 @@
 from typing import List, Optional, Dict
 from opstools.models.roster import Car
-from opstools.models.layout import Layout
+from opstools.models.layout import Layout, TrackType, Station, Track
 from opstools.models.waybill import WaybillRecord, EmptyCarRecord, BadOrderRecord
 from opstools.models.switchlist import SwitchListSheet, SwitchMove, MoveAction
 
@@ -8,7 +8,8 @@ from opstools.models.switchlist import SwitchListSheet, SwitchMove, MoveAction
 class OpsEngine:
     """
     Model Railroad Operations Engine.
-    Coordinates cars, waybills, and layout stations to generate prototypical switch lists.
+    Coordinates cars, waybills, and layout stations (including interchanges,
+    car floats, and off-layout staging) to generate prototypical switch lists.
     """
 
     def __init__(
@@ -24,6 +25,39 @@ class OpsEngine:
         self.waybills = waybills or []
         self.empty_cars = empty_cars or []
         self.bad_orders = bad_orders or []
+        self._station_names = [s.name.lower() for s in self.layout.stations]
+
+    def _is_on_layout(self, station_str: str) -> Optional[Station]:
+        s_clean = station_str.split(",")[0].strip().lower()
+        for stn in self.layout.stations:
+            if stn.name.lower() == s_clean or stn.name.lower() in station_str.lower():
+                return stn
+        return None
+
+    def _find_on_layout_track(self, stn: Station, party_or_track: Optional[str]) -> Optional[Track]:
+        if not party_or_track:
+            return stn.tracks[0] if stn.tracks else None
+        q = party_or_track.lower()
+        for trk in stn.tracks:
+            if trk.name.lower() in q or q in trk.name.lower():
+                return trk
+            if trk.industry_name and (trk.industry_name.lower() in q or q in trk.industry_name.lower()):
+                return trk
+        return stn.tracks[0] if stn.tracks else None
+
+    @staticmethod
+    def _format_gateway_remarks(gateway_trk: Track, existing_remarks: Optional[str]) -> Optional[str]:
+        notes = []
+        if existing_remarks:
+            notes.append(existing_remarks)
+        if gateway_trk.track_type == TrackType.CAR_FLOAT:
+            float_msg = f"CAR FLOAT ({gateway_trk.name}): Balance Port/Starboard loading."
+            if gateway_trk.idler_required:
+                float_msg += " Use idler flatcar on apron."
+            notes.append(float_msg)
+        elif gateway_trk.track_type == TrackType.INTERCHANGE and gateway_trk.junction_name:
+            notes.append(f"Interchange at {gateway_trk.junction_name}")
+        return " | ".join(notes) if notes else None
 
     def generate_switch_list(
         self,
@@ -35,7 +69,8 @@ class OpsEngine:
     ) -> SwitchListSheet:
         """
         Generates a switch list for a designated train by inspecting active waybills,
-        empty car bills, and bad order setouts.
+        empty car bills, and bad order setouts, including routing via interchanges,
+        car floats, and staging tracks.
         """
         moves: List[SwitchMove] = []
         seq = 1
@@ -65,22 +100,45 @@ class OpsEngine:
             car_num = wb.car_number or "10001"
             car_kind = wb.car_aar_type
 
-            # Check if this is an inbound setout or outbound pickup
-            # For our local session, if origin is Santa Maria, it's a PICKUP
-            # If destination is Santa Maria, it's a SETOUT
-            if "Santa Maria" in wb.origin_station:
+            origin_stn = self._is_on_layout(wb.origin_station)
+            dest_stn = self._is_on_layout(wb.destination_station)
+            gateway = self.layout.find_gateway_for_route(wb.route)
+
+            if origin_stn and not dest_stn:
+                # Outbound load from on-layout industry to off-layout destination (via gateway if defined)
                 action = MoveAction.PICKUP
-                station_loc = "Santa Maria"
-                track_loc = "Packing House Spur"
-                spot_loc = "Door 1"
-                dest = f"{wb.destination_station} via {wb.route}"
+                src_trk = self._find_on_layout_track(origin_stn, wb.shipper)
+                station_loc = origin_stn.name
+                track_loc = src_trk.name if src_trk else "Industry Spur"
+                spot_loc = src_trk.spots[0].name if (src_trk and src_trk.spots) else "Loading Spot"
+                if gateway:
+                    gw_stn, gw_trk = gateway
+                    dest = f"{wb.destination_station} (To {gw_stn.name} - {gw_trk.name})"
+                    remarks = self._format_gateway_remarks(gw_trk, wb.special_instructions)
+                else:
+                    dest = f"{wb.destination_station} via {wb.route}"
+                    remarks = wb.special_instructions
                 contents = wb.commodity
             else:
+                # Inbound load (or local move) to an on-layout destination
                 action = MoveAction.SETOUT
-                station_loc = wb.destination_station.split(",")[0]
-                track_loc = wb.destination_track or "Team Track"
+                station_loc = dest_stn.name if dest_stn else wb.destination_station.split(",")[0]
+                dst_trk = self._find_on_layout_track(dest_stn, wb.destination_track or wb.consignee) if dest_stn else None
+                track_loc = wb.destination_track or (dst_trk.name if dst_trk else "Team Track")
                 spot_loc = "Spot as directed"
-                dest = wb.destination_station
+                if dst_trk and dst_trk.spots and not wb.destination_track:
+                    spot_loc = dst_trk.spots[0].name
+
+                if gateway and not origin_stn:
+                    gw_stn, gw_trk = gateway
+                    dest = f"{wb.destination_station} (Ex {gw_stn.name} {gw_trk.name})"
+                    remarks = self._format_gateway_remarks(gw_trk, wb.special_instructions)
+                elif dst_trk and dst_trk.track_type in (TrackType.CAR_FLOAT, TrackType.INTERCHANGE):
+                    dest = wb.destination_station
+                    remarks = self._format_gateway_remarks(dst_trk, wb.special_instructions)
+                else:
+                    dest = wb.destination_station
+                    remarks = wb.special_instructions
                 contents = wb.commodity
 
             moves.append(
@@ -95,23 +153,27 @@ class OpsEngine:
                     spot=spot_loc,
                     destination=dest,
                     contents=contents,
-                    remarks=wb.special_instructions,
+                    remarks=remarks,
                 )
             )
             seq += 1
 
         # 3. Process empty car distributions
         for ec in self.empty_cars:
+            dest_stn = self._is_on_layout(ec.destination_station)
+            dst_trk = self._find_on_layout_track(dest_stn, ec.destination_track) if dest_stn else None
+            is_outbound_yard = dst_trk and dst_trk.track_type in (TrackType.YARD, TrackType.STAGING, TrackType.INTERCHANGE, TrackType.CAR_FLOAT)
+
             moves.append(
                 SwitchMove(
                     sequence=seq,
-                    action=MoveAction.SETOUT if "Santa Maria" in ec.destination_station else MoveAction.PICKUP,
+                    action=MoveAction.PICKUP if is_outbound_yard else MoveAction.SETOUT,
                     car_initials=ec.reporting_marks,
                     car_number=ec.car_number,
                     car_kind=ec.aar_type,
                     station=ec.destination_station.split(",")[0],
                     track=ec.destination_track or "Yard",
-                    spot="Position for Loading",
+                    spot="Position for Loading" if not is_outbound_yard else "Return to Home Route",
                     destination=f"{ec.home_road} Home Route",
                     contents="MT (Empty)",
                     remarks=ec.instructions,
