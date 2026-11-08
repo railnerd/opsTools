@@ -41,10 +41,23 @@ def test_render_prototype_waybills():
             route="SP-UP",
             commodity="Celery",
             car_aar_type="RS",
-        )
+        ),
+        WaybillRecord(
+            origin_road="ATCHISON TOPEKA & SANTA FE",
+            origin_station="Moline, IL",
+            shipper="Deere Works",
+            destination_station="Santa Maria, CA",
+            consignee="Valley Impl",
+            route="ATSF-SP",
+            commodity="Tractors",
+            car_aar_type="XM",
+        ),
     ]
     html = render_prototype_waybills(wb)
-    assert "FREIGHT WAYBILL" in html
+    assert "PERISHABLE FREIGHT WAYBILL" in html
+    assert "730 — SOUTHERN PACIFIC COMPANY — 730" in html
+    assert "022 — THE ATCHISON, TOPEKA AND SANTA FE RY. CO. — 022" in html
+    assert "Form 504 Standard" in html
     assert "Santa Maria, CA" in html
     assert "Celery" in html
 

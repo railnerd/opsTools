@@ -15,7 +15,7 @@
   - **Bottom Adhesive Labels**: 2.5" x 0.75" adhesive strips designed for direct application to sleeve exteriors.
   - **Precision 3x3 Grid (Letter Sheet)**: Formatted for 8.5" x 11" paper (9 cards per sheet) with hairline cut guidelines.
 - **Prototypical Paperwork**:
-  - **Loaded Freight Waybill**: AAR standard format with vintage railroad typography, origin, shipper, consignee, route, and commodity blocks. Sized to slip into the sleeve above the car ID band.
+  - **Loaded Freight Waybill**: AAR standard format with multi-railroad vintage typography, AAR accounting road codes (`730 — SOUTHERN PACIFIC`, `022 — SANTA FE`, `802 — UNION PACIFIC`, `840 — WESTERN PACIFIC`, `620 — PRR`, `540 — NYC`, `195 — CB&Q`, `310 — GN`), railroad herald badges, and authentic **pink paper stock** for perishable reefer (`RS`/`RP`) waybills.
   - **Empty Car Waybills**: Traditional yellow/manila stock empty car slip bills and home route routing under Car Service Rules.
   - **Bad Order Overlays**: Red/salmon slip overlays inserted in front of car paperwork to signal repairs needed at rip tracks.
 - **Prototypical Switch Lists**:
@@ -100,6 +100,16 @@ ops switchlist --train "SP Local 502" --output output/switch_list.html
 Half-sheet (5.5" x 8.5" two per Letter page for clipboards):
 ```bash
 ops switchlist --train "SP Local 502" --half-sheet --output output/switch_list_half.html
+```
+
+### CSV / Spreadsheet Import
+Import rolling stock rosters or waybills from Excel, Apple Numbers, Google Sheets, or JMRI `.csv` files (or pass `.csv` files directly to `--roster` / `--traffic`):
+```bash
+# Convert a CSV roster to YAML
+ops import roster-csv opstools/data/sample_roster.csv --yaml-out my_roster.yaml
+
+# Or render cards directly from a CSV file
+ops cards backer --roster opstools/data/sample_roster.csv --output output/sleeve_backers.html
 ```
 
 ### OpSIG Industry Database Integration

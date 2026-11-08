@@ -8,6 +8,10 @@ from .opsig import (
     generate_waybills_from_opsig,
     infer_aar_car_type,
 )
+from .csv_importer import (
+    import_roster_csv,
+    import_waybills_csv,
+)
 
 __all__ = [
     "OpSigIndustry",
@@ -18,4 +22,6 @@ __all__ = [
     "search_opsig",
     "generate_waybills_from_opsig",
     "infer_aar_car_type",
+    "import_roster_csv",
+    "import_waybills_csv",
 ]

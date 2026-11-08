@@ -213,9 +213,9 @@ bad_orders:
 
 ---
 
-## 5. Defining Your Freight Car Roster (`sample_roster.yaml`)
+## 5. Defining Your Freight Car Roster (`sample_roster.yaml` or `.csv`)
 
-Each car in `sample_roster.yaml` generates a 2.5" x 3.5" sleeve backer card (or 2.5" x 0.75" bottom sleeve label):
+Each car in `sample_roster.yaml` (or a spreadsheet exported to `.csv` such as [`sample_roster.csv`](opstools/data/sample_roster.csv)) generates a 2.5" x 3.5" sleeve backer card (or 2.5" x 0.75" bottom sleeve label):
 
 ```yaml
 cars:
@@ -230,6 +230,18 @@ cars:
     home_division: "Coast Division"
     built_date: "BLT 4-48"
     capacity_tons: 50
+```
+
+### Importing from a Spreadsheet (`.csv`)
+If you keep your roster in Excel, Apple Numbers, Google Sheets, or JMRI OperationsPro, you can either render cards directly from your `.csv` or convert it to YAML:
+
+```bash
+# Render sleeve backers directly from a CSV file
+ops cards backer --roster my_layout/sample_roster.csv --output output/backers.html
+
+# Convert a CSV roster or waybill sheet to YAML
+ops import roster-csv my_layout/sample_roster.csv --yaml-out my_layout/roster.yaml
+ops import waybills-csv my_waybills.csv --yaml-out my_layout/traffic.yaml
 ```
 
 ---

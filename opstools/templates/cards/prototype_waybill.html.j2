@@ -56,30 +56,66 @@
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    background: #fffdf7; /* Subtle aged paper tint */
     font-size: 6.5pt;
     line-height: 1.15;
   }
 
+  /* Road-Specific Border & Header Typography Variations */
+  .border-sp { border: 2px solid #111; }
+  .border-atsf { border: 3px double #0f2c59; }
+  .border-up { border: 2px solid #1a1a1a; }
+  .border-prr { border: 2px solid #4a1212; }
+  .border-nyc { border: 2.5px solid #1c2833; }
+  .border-wp { border: 2px solid #2c3e50; }
+  .border-cbq { border: 2px solid #111; }
+  .border-gn { border: 2px solid #145a32; }
+
+  .font-sp .wb-carrier { font-family: Georgia, "Times New Roman", serif; letter-spacing: 0.4px; }
+  .font-atsf .wb-carrier { font-family: "Helvetica Neue", Arial, sans-serif; letter-spacing: 0.2px; color: #0f2c59; }
+  .font-up .wb-carrier { font-family: "Trebuchet MS", Impact, sans-serif; letter-spacing: 0.6px; }
+  .font-prr .wb-carrier { font-family: "Palatino Linotype", "Book Antiqua", Palatino, serif; color: #4a1212; }
+  .font-nyc .wb-carrier { font-family: "Gill Sans", "Segoe UI", Arial, sans-serif; letter-spacing: 0.8px; }
+  .font-wp .wb-carrier { font-family: "Arial Narrow", Arial, sans-serif; letter-spacing: 0.5px; }
+
   /* Waybill Header */
   .wb-header {
-    text-align: center;
     border-bottom: 1.5px solid #111;
-    padding: 2px 3px;
-    background: #f7f4ea;
+    padding: 2px 4px;
+  }
+  .wb-header-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 3px;
   }
   .wb-carrier {
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
-    font-size: 7.5pt;
+    font-size: 6.2pt;
     font-weight: 900;
-    letter-spacing: 0.5px;
     text-transform: uppercase;
+    text-align: center;
+    flex: 1;
+    line-height: 1.1;
+  }
+  .wb-title-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-top: 1px;
+  }
+  .wb-form-no {
+    font-family: Arial, sans-serif;
+    font-size: 4.8pt;
+    color: #333;
   }
   .wb-title {
-    font-size: 7pt;
-    font-weight: 700;
-    letter-spacing: 1px;
+    font-size: 6.8pt;
+    font-weight: 800;
+    letter-spacing: 0.6px;
     text-transform: uppercase;
+  }
+  .wb-title-perishable {
+    color: #900;
+    text-decoration: underline;
   }
   .wb-meta-row {
     display: flex;
@@ -88,6 +124,55 @@
     text-transform: uppercase;
     margin-top: 1px;
     font-family: Arial, sans-serif;
+    border-top: 0.5px solid #555;
+    padding-top: 1px;
+  }
+
+  /* Miniature Railroad Heralds */
+  .herald-badge {
+    font-family: Arial, sans-serif;
+    font-size: 4.8pt;
+    font-weight: 900;
+    padding: 1px 3px;
+    line-height: 1;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .herald-sp {
+    border: 1.2px solid #78281f;
+    border-radius: 50%;
+    color: #78281f;
+    padding: 2px 3px;
+  }
+  .herald-atsf {
+    border: 1.2px solid #0f2c59;
+    border-radius: 50%;
+    color: #0f2c59;
+    background: #fff;
+    padding: 2px 3px;
+  }
+  .herald-up {
+    border: 1.2px solid #b03a2e;
+    border-bottom-left-radius: 5px;
+    border-bottom-right-radius: 5px;
+    color: #0f2c59;
+    background: #fff;
+  }
+  .herald-prr {
+    border: 1.2px solid #641e16;
+    background: #641e16;
+    color: #fff;
+    clip-path: polygon(15% 0%, 85% 0%, 100% 35%, 80% 100%, 20% 100%, 0% 35%);
+    padding: 2px 4px;
+  }
+  .herald-nyc {
+    border: 1.2px solid #111;
+    border-radius: 50%;
+    padding: 1px 4px;
+  }
+  .herald-wp, .herald-cbq, .herald-gn, .herald-generic {
+    border: 1px solid #222;
+    padding: 1px 3px;
   }
 
   /* Typewriter Text Styling */
@@ -127,7 +212,7 @@
   }
 
   .wb-car-block {
-    background: #f0ede1;
+    background: rgba(0,0,0,0.04);
     display: flex;
     justify-content: space-between;
     align-items: center;
@@ -154,7 +239,7 @@
   }
 
   .wb-instructions {
-    background: #fcfbf8;
+    background: rgba(255,255,255,0.45);
     padding: 2px 4px;
     font-size: 5.5pt;
     border-top: 1px solid #555;
@@ -189,7 +274,7 @@
 <div class="controls-bar no-print">
   <div>
     <strong>AAR Prototypical Freight Waybills (2.5" x 3.5")</strong> &mdash; 
-    <span>{{ waybills|length }} Waybills</span>
+    <span>{{ waybills|length }} Waybills (Multi-Road Typography & Perishable Pink Stock)</span>
   </div>
   <button class="btn-print" onclick="window.print()">Print Waybills (Letter 3x3)</button>
 </div>
@@ -197,14 +282,21 @@
 {% for page_wbs in waybills | batch(9) %}
 <div class="print-page">
   {% for wb in page_wbs %}
+  {% set style = wb.road_style %}
   <div class="waybill-cell">
-    <div class="waybill-card">
+    <div class="waybill-card {{ style.border_style }} {{ style.font_class }}" style="background: {{ style.paper_tint }};">
       <div>
-        <div class="wb-header">
-          <div class="wb-carrier">{{ wb.origin_road }}</div>
-          <div class="wb-title">FREIGHT WAYBILL</div>
+        <div class="wb-header" style="background: {{ style.header_tint }};">
+          <div class="wb-header-top">
+            <span class="herald-badge herald-{{ style.herald }}">{{ style.herald_text }}</span>
+            <div class="wb-carrier">{{ style.full_name }}</div>
+          </div>
+          <div class="wb-title-row">
+            <span class="wb-form-no">{{ style.form_no }}</span>
+            <span class="wb-title {% if wb.is_perishable %}wb-title-perishable{% endif %}">{{ style.title_override }}</span>
+          </div>
           <div class="wb-meta-row">
-            <span>NO: <strong class="typewriter">{{ wb.waybill_number }}</strong></span>
+            <span>WB NO: <strong class="typewriter">{{ wb.waybill_number }}</strong></span>
             <span>DATE: <strong class="typewriter">{{ wb.date }}</strong></span>
           </div>
         </div>

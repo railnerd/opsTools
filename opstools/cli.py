@@ -25,6 +25,10 @@ from opstools.importers.opsig import (
     search_opsig,
     generate_waybills_from_opsig,
 )
+from opstools.importers.csv_importer import (
+    import_roster_csv,
+    import_waybills_csv,
+)
 
 DATA_DIR = Path(__file__).resolve().parent / "data"
 
@@ -34,6 +38,20 @@ def load_yaml(path: Path):
         raise FileNotFoundError(f"File not found: {path}")
     with open(path, "r", encoding="utf-8") as f:
         return yaml.safe_load(f)
+
+
+def load_roster_file(path: Path):
+    if path.suffix.lower() == ".csv":
+        return import_roster_csv(path)
+    data = load_yaml(path)
+    return [Car(**item) for item in data.get("cars", [])]
+
+
+def load_waybills_file(path: Path):
+    if path.suffix.lower() == ".csv":
+        return import_waybills_csv(path)
+    data = load_yaml(path)
+    return [WaybillRecord(**item) for item in data.get("waybills", [])]
 
 
 def _load_opsig_records(file_arg: str = None, cache_dir: Path = DEFAULT_CACHE_DIR):
@@ -54,7 +72,7 @@ def _load_opsig_records(file_arg: str = None, cache_dir: Path = DEFAULT_CACHE_DI
 def cmd_init(args):
     target = Path(args.dir)
     target.mkdir(parents=True, exist_ok=True)
-    sample_files = ["sample_roster.yaml", "sample_layout.yaml", "sample_traffic.yaml"]
+    sample_files = ["sample_roster.yaml", "sample_roster.csv", "sample_layout.yaml", "sample_traffic.yaml"]
     for sf in sample_files:
         src = DATA_DIR / sf
         dst = target / sf
@@ -68,8 +86,7 @@ def cmd_init(args):
 
 def cmd_cards_backer(args):
     roster_path = Path(args.roster) if args.roster else DATA_DIR / "sample_roster.yaml"
-    data = load_yaml(roster_path)
-    cars = [Car(**item) for item in data.get("cars", [])]
+    cars = load_roster_file(roster_path)
     html = render_sleeve_backers(cars)
     out = Path(args.output)
     out.parent.mkdir(parents=True, exist_ok=True)
@@ -79,8 +96,7 @@ def cmd_cards_backer(args):
 
 def cmd_cards_label(args):
     roster_path = Path(args.roster) if args.roster else DATA_DIR / "sample_roster.yaml"
-    data = load_yaml(roster_path)
-    cars = [Car(**item) for item in data.get("cars", [])]
+    cars = load_roster_file(roster_path)
     html = render_sleeve_labels(cars)
     out = Path(args.output)
     out.parent.mkdir(parents=True, exist_ok=True)
@@ -90,8 +106,7 @@ def cmd_cards_label(args):
 
 def cmd_waybills(args):
     traffic_path = Path(args.traffic) if args.traffic else DATA_DIR / "sample_traffic.yaml"
-    data = load_yaml(traffic_path)
-    waybills = [WaybillRecord(**item) for item in data.get("waybills", [])]
+    waybills = load_waybills_file(traffic_path)
     html = render_prototype_waybills(waybills)
     out = Path(args.output)
     out.parent.mkdir(parents=True, exist_ok=True)
@@ -221,6 +236,26 @@ def cmd_opsig_generate(args):
     print(f"Rendered {len(waybills)} OpSIG prototype waybills to HTML: {out}")
 
 
+def cmd_import_roster_csv(args):
+    cars = import_roster_csv(Path(args.csv_file))
+    yaml_out = Path(args.yaml_out)
+    yaml_out.parent.mkdir(parents=True, exist_ok=True)
+    payload = {"cars": [c.model_dump(exclude_none=True) for c in cars]}
+    with open(yaml_out, "w", encoding="utf-8") as f:
+        yaml.safe_dump(payload, f, sort_keys=False)
+    print(f"Imported {len(cars)} cars from CSV to YAML: {yaml_out}")
+
+
+def cmd_import_waybills_csv(args):
+    waybills = import_waybills_csv(Path(args.csv_file))
+    yaml_out = Path(args.yaml_out)
+    yaml_out.parent.mkdir(parents=True, exist_ok=True)
+    payload = {"waybills": [wb.model_dump(exclude_none=True) for wb in waybills], "empty_cars": [], "bad_orders": []}
+    with open(yaml_out, "w", encoding="utf-8") as f:
+        yaml.safe_dump(payload, f, sort_keys=False)
+    print(f"Imported {len(waybills)} waybills from CSV to YAML: {yaml_out}")
+
+
 def cmd_serve(args):
     from opstools.web.server import run_server
     run_server(host=args.host, port=args.port)
@@ -321,6 +356,20 @@ def build_parser():
     p_srv.add_argument("--port", "-p", type=int, default=8000, help="Port to listen on (default 8000)")
     p_srv.add_argument("--host", default="0.0.0.0", help="Host binding (default 0.0.0.0)")
     p_srv.set_defaults(func=cmd_serve)
+
+    # import
+    p_imp = subparsers.add_parser("import", help="Import roster or waybills from CSV spreadsheets")
+    imp_subs = p_imp.add_subparsers(dest="import_sub")
+
+    p_imp_r = imp_subs.add_parser("roster-csv", help="Convert a CSV rolling stock roster into YAML")
+    p_imp_r.add_argument("csv_file", help="Path to input CSV roster file")
+    p_imp_r.add_argument("--yaml-out", "-o", default="roster.yaml", help="Output YAML path (default: roster.yaml)")
+    p_imp_r.set_defaults(func=cmd_import_roster_csv)
+
+    p_imp_w = imp_subs.add_parser("waybills-csv", help="Convert a CSV waybills spreadsheet into YAML")
+    p_imp_w.add_argument("csv_file", help="Path to input CSV waybills file")
+    p_imp_w.add_argument("--yaml-out", "-o", default="traffic.yaml", help="Output YAML path (default: traffic.yaml)")
+    p_imp_w.set_defaults(func=cmd_import_waybills_csv)
 
     return parser
 
