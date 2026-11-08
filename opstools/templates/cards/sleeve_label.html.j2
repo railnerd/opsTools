@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Sleeve Adhesive Labels (2.5" x 0.75")</title>
+<style>
+  @page {
+    size: letter portrait;
+    margin: 0.5in;
+  }
+  * {
+    box-sizing: border-box;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+    margin: 0;
+    padding: 0;
+    background: #f0f0f0;
+  }
+  .print-page {
+    width: 7.5in;
+    min-height: 10in;
+    margin: 0 auto 20px auto;
+    background: white;
+    display: grid;
+    grid-template-columns: repeat(3, 2.5in);
+    grid-auto-rows: 0.75in;
+    gap: 0.05in;
+    page-break-after: always;
+    box-shadow: 0 0 10px rgba(0,0,0,0.1);
+  }
+  @media print {
+    body { background: transparent; }
+    .print-page {
+      margin: 0;
+      box-shadow: none;
+      page-break-after: always;
+    }
+    .no-print { display: none !important; }
+  }
+
+  .label-cell {
+    width: 2.5in;
+    height: 0.75in;
+    border: 1px dashed #aaa;
+    padding: 3px 6px;
+    background: #1a1a1a;
+    color: #fff;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  .label-main {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+  }
+  .label-car-id {
+    font-family: "Courier New", Courier, monospace;
+    font-size: 13pt;
+    font-weight: 900;
+  }
+  .label-car-aar {
+    font-size: 11pt;
+    font-weight: 800;
+    color: #f1c40f;
+  }
+  .label-sub {
+    display: flex;
+    justify-content: space-between;
+    font-size: 6.5pt;
+    color: #ccc;
+    text-transform: uppercase;
+  }
+
+  .controls-bar {
+    max-width: 7.5in;
+    margin: 15px auto;
+    padding: 10px 15px;
+    background: #2c3e50;
+    color: white;
+    border-radius: 6px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .btn-print {
+    background: #27ae60;
+    color: white;
+    border: none;
+    padding: 8px 16px;
+    font-size: 14px;
+    font-weight: bold;
+    border-radius: 4px;
+    cursor: pointer;
+  }
+</style>
+</head>
+<body>
+
+<div class="controls-bar no-print">
+  <div>
+    <strong>Tony Thompson Sleeve Bottom Labels (2.5" x 0.75")</strong> &mdash; 
+    <span>{{ cars|length }} Labels</span>
+  </div>
+  <button class="btn-print" onclick="window.print()">Print Labels</button>
+</div>
+
+{% for page_cars in cars | batch(36) %}
+<div class="print-page">
+  {% for car in page_cars %}
+  <div class="label-cell">
+    <div class="label-main">
+      <span class="label-car-id">{{ car.reporting_marks }} {{ car.car_number }}</span>
+      <span class="label-car-aar">{{ car.aar_type }}</span>
+    </div>
+    <div class="label-sub">
+      <span>{{ car.length }}' {{ car.car_type_desc or car.aar_description }}</span>
+      <span>{{ car.color or '' }}</span>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% endfor %}
+
+</body>
+</html>

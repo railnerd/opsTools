@@ -1,0 +1,134 @@
+import subprocess
+import sys
+from pathlib import Path
+
+from opstools.models.layout import Layout, Station, Track, TrackType
+from opstools.models.roster import Car
+from opstools.importers.opsig import (
+    parse_opsig_tsv,
+    search_opsig,
+    infer_aar_car_type,
+    generate_waybills_from_opsig,
+)
+
+
+SAMPLE_TSV = """\
+50\tFruit Growers Supply\tHilt\tCA\tSP\tS\tBox shook, lumber\t2421000\tyes\topsig
+53\tChicago Produce Terminal\tChicago\tIL\t*ATSF,CB&Q\tR\tCelery, lettuce, oranges\t\t\topsig
+90\tModern Plastics Corp\tEdmonton\tAB\tCN\tS\tPlastic pellets\t\t\tbutts
+52\tFictional Model Co\tAnytown\tOH\tMYRR*\tS\tGeneral merchandise\t\t\tuser
+"""
+
+
+def test_parse_opsig_tsv():
+    records = parse_opsig_tsv(SAMPLE_TSV)
+    assert len(records) == 4
+
+    r0 = records[0]
+    assert r0.parsed_year == 1950
+    assert r0.industry_name == "Fruit Growers Supply"
+    assert r0.station_state == "Hilt, CA"
+    assert r0.clean_railroad == "SP"
+    assert not r0.is_model_railroad
+
+    r1 = records[1]
+    assert r1.clean_railroad == "ATSF"
+    assert r1.direction == "R"
+
+    r3 = records[3]
+    assert r3.is_model_railroad
+
+
+def test_search_opsig():
+    records = parse_opsig_tsv(SAMPLE_TSV)
+
+    # Prototype only (default) excludes MYRR*
+    proto = search_opsig(records)
+    assert len(proto) == 3
+
+    # Filter by max_year=1960 excludes 1990 record
+    era_50s = search_opsig(records, max_year=1960)
+    assert len(era_50s) == 2
+
+    # Filter by commodity and direction
+    celery_receivers = search_opsig(records, commodity="celery", direction="R")
+    assert len(celery_receivers) == 1
+    assert celery_receivers[0].city == "Chicago"
+
+
+def test_infer_aar_car_type():
+    assert infer_aar_car_type("Crated Celery in Ice") == "RS"
+    assert infer_aar_car_type("Aviation Gasoline") == "TM"
+    assert infer_aar_car_type("Farm Machinery") == "FM"
+    assert infer_aar_car_type("Box Shook and Lumber") == "XM"
+    assert infer_aar_car_type("Plastic Pellets") == "LO"
+
+
+def test_generate_waybills_from_opsig():
+    records = parse_opsig_tsv(SAMPLE_TSV)
+    track = Track(
+        name="Packing House Spur",
+        track_type=TrackType.INDUSTRY,
+        industry_name="Santa Maria Citrus",
+        commodities_shipped=["Crated Celery"],
+        commodities_received=["Box Shook"],
+    )
+    station = Station(name="Santa Maria", code="SMA", tracks=[track])
+    layout = Layout(railroad_name="Southern Pacific", stations=[station])
+    cars = [
+        Car(reporting_marks="PFE", car_number="41982", aar_type="RS"),
+        Car(reporting_marks="SP", car_number="94821", aar_type="XM"),
+    ]
+
+    waybills = generate_waybills_from_opsig(
+        layout=layout,
+        opsig_records=records,
+        cars=cars,
+        count=4,
+        max_year=1960,
+        seed=42,
+    )
+    assert len(waybills) == 4
+    for wb in waybills:
+        assert wb.car_aar_type in ("RS", "XM")
+        assert "Santa Maria" in wb.origin_station or "Santa Maria" in wb.destination_station
+
+
+def test_cli_opsig_commands(tmp_path):
+    # 1. Test search
+    res_search = subprocess.run(
+        [sys.executable, "-m", "opstools.cli", "opsig", "search", "--commodity", "Celery"],
+        capture_output=True,
+        text=True,
+    )
+    assert res_search.returncode == 0
+    assert "Chicago Produce Terminal" in res_search.stdout
+
+    # 2. Test generate-waybills
+    out_html = tmp_path / "opsig_wb.html"
+    out_yaml = tmp_path / "opsig_traffic.yaml"
+    res_gen = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "opstools.cli",
+            "opsig",
+            "generate-waybills",
+            "--count",
+            "6",
+            "--max-year",
+            "1960",
+            "--seed",
+            "10",
+            "--yaml-out",
+            str(out_yaml),
+            "--output",
+            str(out_html),
+        ],
+        capture_output=True,
+        text=True,
+    )
+    assert res_gen.returncode == 0
+    assert out_html.exists()
+    assert out_yaml.exists()
+    assert "FREIGHT WAYBILL" in out_html.read_text(encoding="utf-8")

@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>AAR Prototypical Freight Waybills (Tony Thompson Style)</title>
+<style>
+  @page {
+    size: letter portrait;
+    margin: 0.25in 0.5in 0.25in 0.5in;
+  }
+  * {
+    box-sizing: border-box;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  body {
+    font-family: "Times New Roman", Times, serif;
+    margin: 0;
+    padding: 0;
+    background: #f0f0f0;
+  }
+  .print-page {
+    width: 7.5in;
+    min-height: 10.5in;
+    margin: 0 auto 20px auto;
+    background: white;
+    display: grid;
+    grid-template-columns: repeat(3, 2.5in);
+    grid-template-rows: repeat(3, 3.5in);
+    page-break-after: always;
+    box-shadow: 0 0 10px rgba(0,0,0,0.1);
+  }
+  @media print {
+    body { background: transparent; }
+    .print-page {
+      margin: 0;
+      box-shadow: none;
+      page-break-after: always;
+    }
+    .no-print { display: none !important; }
+  }
+
+  .waybill-cell {
+    width: 2.5in;
+    height: 3.5in;
+    position: relative;
+    border: 1px dashed #aaa;
+    padding: 0.06in;
+    background: #fff;
+    overflow: hidden;
+  }
+
+  .waybill-card {
+    border: 1.5px solid #111;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    background: #fffdf7; /* Subtle aged paper tint */
+    font-size: 6.5pt;
+    line-height: 1.15;
+  }
+
+  /* Waybill Header */
+  .wb-header {
+    text-align: center;
+    border-bottom: 1.5px solid #111;
+    padding: 2px 3px;
+    background: #f7f4ea;
+  }
+  .wb-carrier {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+    font-size: 7.5pt;
+    font-weight: 900;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+  }
+  .wb-title {
+    font-size: 7pt;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+  .wb-meta-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 5.5pt;
+    text-transform: uppercase;
+    margin-top: 1px;
+    font-family: Arial, sans-serif;
+  }
+
+  /* Typewriter Text Styling */
+  .typewriter {
+    font-family: "Courier New", Courier, monospace;
+    font-weight: bold;
+    color: #0b172a;
+    letter-spacing: -0.2px;
+  }
+
+  .wb-box {
+    border-bottom: 1px solid #222;
+    padding: 2px 4px;
+  }
+  .wb-box-label {
+    font-family: Arial, sans-serif;
+    font-size: 5pt;
+    text-transform: uppercase;
+    font-weight: bold;
+    color: #444;
+    display: block;
+    line-height: 1;
+  }
+
+  .wb-two-col {
+    display: flex;
+    border-bottom: 1px solid #222;
+  }
+  .wb-col-left {
+    flex: 1.2;
+    border-right: 1px solid #222;
+    padding: 2px 4px;
+  }
+  .wb-col-right {
+    flex: 0.8;
+    padding: 2px 4px;
+  }
+
+  .wb-car-block {
+    background: #f0ede1;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1.5px solid #111;
+    padding: 2px 4px;
+  }
+  .wb-car-id {
+    font-size: 9pt;
+  }
+  .wb-car-kind {
+    font-family: Arial, sans-serif;
+    font-size: 7.5pt;
+    font-weight: bold;
+    background: #222;
+    color: #fff;
+    padding: 0 4px;
+    border-radius: 2px;
+  }
+
+  .wb-body {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .wb-instructions {
+    background: #fcfbf8;
+    padding: 2px 4px;
+    font-size: 5.5pt;
+    border-top: 1px solid #555;
+    min-height: 24px;
+  }
+
+  .controls-bar {
+    max-width: 7.5in;
+    margin: 15px auto;
+    padding: 10px 15px;
+    background: #2c3e50;
+    color: white;
+    border-radius: 6px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .btn-print {
+    background: #27ae60;
+    color: white;
+    border: none;
+    padding: 8px 16px;
+    font-size: 14px;
+    font-weight: bold;
+    border-radius: 4px;
+    cursor: pointer;
+  }
+</style>
+</head>
+<body>
+
+<div class="controls-bar no-print">
+  <div>
+    <strong>AAR Prototypical Freight Waybills (2.5" x 3.5")</strong> &mdash; 
+    <span>{{ waybills|length }} Waybills</span>
+  </div>
+  <button class="btn-print" onclick="window.print()">Print Waybills (Letter 3x3)</button>
+</div>
+
+{% for page_wbs in waybills | batch(9) %}
+<div class="print-page">
+  {% for wb in page_wbs %}
+  <div class="waybill-cell">
+    <div class="waybill-card">
+      <div>
+        <div class="wb-header">
+          <div class="wb-carrier">{{ wb.origin_road }}</div>
+          <div class="wb-title">FREIGHT WAYBILL</div>
+          <div class="wb-meta-row">
+            <span>NO: <strong class="typewriter">{{ wb.waybill_number }}</strong></span>
+            <span>DATE: <strong class="typewriter">{{ wb.date }}</strong></span>
+          </div>
+        </div>
+
+        <div class="wb-car-block">
+          <div>
+            <span class="wb-box-label">Car Initial & Number</span>
+            <span class="typewriter wb-car-id">{{ wb.car_reporting_marks or 'POOL' }} {{ wb.car_number or '' }}</span>
+          </div>
+          <span class="wb-car-kind">{{ wb.car_aar_type }}</span>
+        </div>
+
+        <div class="wb-two-col">
+          <div class="wb-col-left">
+            <span class="wb-box-label">TO STATION, STATE</span>
+            <div class="typewriter">{{ wb.destination_station }}</div>
+          </div>
+          <div class="wb-col-right">
+            <span class="wb-box-label">TRACK / SPOT</span>
+            <div class="typewriter" style="font-size: 5.5pt;">{{ wb.destination_track or 'HOLD' }}</div>
+          </div>
+        </div>
+
+        <div class="wb-box">
+          <span class="wb-box-label">CONSIGNEE</span>
+          <div class="typewriter">{{ wb.consignee }}</div>
+        </div>
+
+        <div class="wb-box">
+          <span class="wb-box-label">ROUTE</span>
+          <div class="typewriter" style="font-size: 6pt;">{{ wb.route }}</div>
+        </div>
+
+        <div class="wb-box">
+          <span class="wb-box-label">FROM STATION, STATE & SHIPPER</span>
+          <div class="typewriter">{{ wb.origin_station }}</div>
+          <div class="typewriter" style="font-size: 6pt;">{{ wb.shipper }}</div>
+        </div>
+      </div>
+
+      <div class="wb-body">
+        <div class="wb-box" style="flex: 1;">
+          <span class="wb-box-label">DESCRIPTION OF ARTICLES / COMMODITY</span>
+          <div class="typewriter" style="margin-top: 1px;">{{ wb.commodity }}</div>
+          {% if wb.weight_lbs %}
+          <div style="font-size: 5.5pt; color: #555; margin-top: 2px;">
+            WEIGHT: <span class="typewriter">{{ wb.weight_lbs }} LBS</span>
+          </div>
+          {% endif %}
+        </div>
+
+        {% if wb.special_instructions %}
+        <div class="wb-instructions">
+          <span class="wb-box-label" style="color: #a00;">SPECIAL INSTRUCTIONS</span>
+          <div class="typewriter" style="font-size: 5.5pt;">{{ wb.special_instructions }}</div>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% endfor %}
+
+</body>
+</html>

@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Empty Car Waybills (Tony Thompson Style)</title>
+<style>
+  @page {
+    size: letter portrait;
+    margin: 0.25in 0.5in 0.25in 0.5in;
+  }
+  * {
+    box-sizing: border-box;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+    margin: 0;
+    padding: 0;
+    background: #f0f0f0;
+  }
+  .print-page {
+    width: 7.5in;
+    min-height: 10.5in;
+    margin: 0 auto 20px auto;
+    background: white;
+    display: grid;
+    grid-template-columns: repeat(3, 2.5in);
+    grid-template-rows: repeat(3, 3.5in);
+    page-break-after: always;
+    box-shadow: 0 0 10px rgba(0,0,0,0.1);
+  }
+  @media print {
+    body { background: transparent; }
+    .print-page {
+      margin: 0;
+      box-shadow: none;
+      page-break-after: always;
+    }
+    .no-print { display: none !important; }
+  }
+
+  .bill-cell {
+    width: 2.5in;
+    height: 3.5in;
+    position: relative;
+    border: 1px dashed #aaa;
+    padding: 0.06in;
+    background: #fff;
+    overflow: hidden;
+  }
+
+  /* Manila / Canary Yellow Paper Style */
+  .bill-card {
+    border: 1.5px solid #333;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    background: #fcf4cf; /* Authentic Manila / Canary Yellow tone */
+    font-size: 6.5pt;
+    line-height: 1.15;
+  }
+
+  .bill-header {
+    background: #f7e28b;
+    border-bottom: 2px solid #222;
+    padding: 3px;
+    text-align: center;
+  }
+  .bill-header-carrier {
+    font-size: 7.5pt;
+    font-weight: 900;
+    letter-spacing: 0.5px;
+  }
+  .bill-header-title {
+    font-size: 8pt;
+    font-weight: 900;
+    letter-spacing: 1px;
+    color: #900;
+    text-transform: uppercase;
+  }
+
+  .typewriter {
+    font-family: "Courier New", Courier, monospace;
+    font-weight: bold;
+    color: #111;
+  }
+
+  .bill-row {
+    border-bottom: 1px solid #444;
+    padding: 2px 4px;
+  }
+  .bill-label {
+    font-size: 5pt;
+    text-transform: uppercase;
+    font-weight: 700;
+    color: #555;
+    display: block;
+  }
+
+  .car-highlight {
+    background: #edd87b;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 3px 5px;
+    border-bottom: 1.5px solid #222;
+  }
+  .car-id-text {
+    font-size: 10pt;
+  }
+  .car-aar-badge {
+    background: #222;
+    color: #fff;
+    padding: 1px 4px;
+    font-weight: bold;
+    font-size: 7pt;
+  }
+
+  .watermark {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%) rotate(-30deg);
+    font-size: 28pt;
+    font-weight: 900;
+    color: rgba(180, 50, 50, 0.12);
+    pointer-events: none;
+    letter-spacing: 3px;
+  }
+
+  .controls-bar {
+    max-width: 7.5in;
+    margin: 15px auto;
+    padding: 10px 15px;
+    background: #2c3e50;
+    color: white;
+    border-radius: 6px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .btn-print {
+    background: #27ae60;
+    color: white;
+    border: none;
+    padding: 8px 16px;
+    font-size: 14px;
+    font-weight: bold;
+    border-radius: 4px;
+    cursor: pointer;
+  }
+</style>
+</head>
+<body>
+
+<div class="controls-bar no-print">
+  <div>
+    <strong>Empty Car / Home Route Waybills (Manila Stock)</strong> &mdash; 
+    <span>{{ empty_cars|length }} Bills</span>
+  </div>
+  <button class="btn-print" onclick="window.print()">Print Empty Bills</button>
+</div>
+
+{% for page_bills in empty_cars | batch(9) %}
+<div class="print-page">
+  {% for bill in page_bills %}
+  <div class="bill-cell">
+    <div class="bill-card">
+      <div class="watermark">EMPTY</div>
+      <div>
+        <div class="bill-header">
+          <div class="bill-header-carrier">{{ bill.home_road }} LINES</div>
+          <div class="bill-header-title">EMPTY CAR WAYBILL</div>
+        </div>
+
+        <div class="car-highlight">
+          <span class="typewriter car-id-text">{{ bill.reporting_marks }} {{ bill.car_number }}</span>
+          <span class="car-aar-badge">{{ bill.aar_type }}</span>
+        </div>
+
+        <div class="bill-row">
+          <span class="bill-label">DESTINATION / TO STATION</span>
+          <div class="typewriter" style="font-size: 8pt;">{{ bill.destination_station }}</div>
+        </div>
+
+        <div class="bill-row">
+          <span class="bill-label">TRACK / DISPOSITION</span>
+          <div class="typewriter">{{ bill.destination_track or 'HOLDING YARD' }}</div>
+        </div>
+
+        <div class="bill-row">
+          <span class="bill-label">HOME ROAD & JUNCTION</span>
+          <div class="typewriter">{{ bill.home_road }} &bull; {{ bill.home_junction }}</div>
+        </div>
+
+        <div class="bill-row">
+          <span class="bill-label">ISSUING STATION & DATE</span>
+          <div class="typewriter">{{ bill.billing_station }} &bull; {{ bill.date }}</div>
+        </div>
+      </div>
+
+      <div class="bill-row" style="background: rgba(0,0,0,0.03); flex: 1;">
+        <span class="bill-label">ROUTING INSTRUCTIONS</span>
+        <div class="typewriter" style="font-size: 5.5pt; margin-top: 2px;">
+          {{ bill.instructions }}
+        </div>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% endfor %}
+
+</body>
+</html>

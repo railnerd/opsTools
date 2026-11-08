@@ -1,0 +1,338 @@
+import argparse
+import sys
+import os
+import shutil
+from pathlib import Path
+import yaml
+
+from opstools.models.roster import Car
+from opstools.models.layout import Layout
+from opstools.models.waybill import WaybillRecord, EmptyCarRecord, BadOrderRecord
+from opstools.renderers.card_renderer import (
+    render_sleeve_backers,
+    render_sleeve_labels,
+    render_prototype_waybills,
+    render_empty_car_waybills,
+    render_bad_orders,
+)
+from opstools.renderers.switch_list_renderer import render_switch_list
+from opstools.engine.ops_engine import OpsEngine
+from opstools.importers.opsig import (
+    OPSIG_URLS,
+    DEFAULT_CACHE_DIR,
+    fetch_opsig_region,
+    load_opsig_file,
+    search_opsig,
+    generate_waybills_from_opsig,
+)
+
+DATA_DIR = Path(__file__).resolve().parent / "data"
+
+
+def load_yaml(path: Path):
+    if not path.exists():
+        raise FileNotFoundError(f"File not found: {path}")
+    with open(path, "r", encoding="utf-8") as f:
+        return yaml.safe_load(f)
+
+
+def _load_opsig_records(file_arg: str = None, cache_dir: Path = DEFAULT_CACHE_DIR):
+    """Loads OpSIG records from a specified file, cached regional files, or built-in sample DB."""
+    if file_arg:
+        return load_opsig_file(Path(file_arg))
+
+    cached_files = sorted(cache_dir.glob("OpSig*.txt")) if cache_dir.exists() else []
+    if cached_files:
+        records = []
+        for cf in cached_files:
+            records.extend(load_opsig_file(cf))
+        return records
+
+    return load_opsig_file(DATA_DIR / "sample_opsig_db.txt")
+
+
+def cmd_init(args):
+    target = Path(args.dir)
+    target.mkdir(parents=True, exist_ok=True)
+    sample_files = ["sample_roster.yaml", "sample_layout.yaml", "sample_traffic.yaml"]
+    for sf in sample_files:
+        src = DATA_DIR / sf
+        dst = target / sf
+        if not dst.exists() or args.force:
+            shutil.copyfile(src, dst)
+            print(f"Created: {dst}")
+        else:
+            print(f"Skipped (already exists): {dst}")
+    print(f"\nInitialized opsTools files in '{target}'. You can now run:\n  ops cards backer\n  ops waybills\n  ops switchlist\n  ops serve")
+
+
+def cmd_cards_backer(args):
+    roster_path = Path(args.roster) if args.roster else DATA_DIR / "sample_roster.yaml"
+    data = load_yaml(roster_path)
+    cars = [Car(**item) for item in data.get("cars", [])]
+    html = render_sleeve_backers(cars)
+    out = Path(args.output)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(html, encoding="utf-8")
+    print(f"Successfully rendered {len(cars)} sleeve backers to: {out}")
+
+
+def cmd_cards_label(args):
+    roster_path = Path(args.roster) if args.roster else DATA_DIR / "sample_roster.yaml"
+    data = load_yaml(roster_path)
+    cars = [Car(**item) for item in data.get("cars", [])]
+    html = render_sleeve_labels(cars)
+    out = Path(args.output)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(html, encoding="utf-8")
+    print(f"Successfully rendered {len(cars)} sleeve labels to: {out}")
+
+
+def cmd_waybills(args):
+    traffic_path = Path(args.traffic) if args.traffic else DATA_DIR / "sample_traffic.yaml"
+    data = load_yaml(traffic_path)
+    waybills = [WaybillRecord(**item) for item in data.get("waybills", [])]
+    html = render_prototype_waybills(waybills)
+    out = Path(args.output)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(html, encoding="utf-8")
+    print(f"Successfully rendered {len(waybills)} prototype waybills to: {out}")
+
+
+def cmd_empty_bills(args):
+    traffic_path = Path(args.traffic) if args.traffic else DATA_DIR / "sample_traffic.yaml"
+    data = load_yaml(traffic_path)
+    empty_cars = [EmptyCarRecord(**item) for item in data.get("empty_cars", [])]
+    html = render_empty_car_waybills(empty_cars)
+    out = Path(args.output)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(html, encoding="utf-8")
+    print(f"Successfully rendered {len(empty_cars)} empty car waybills to: {out}")
+
+
+def cmd_bad_orders(args):
+    traffic_path = Path(args.traffic) if args.traffic else DATA_DIR / "sample_traffic.yaml"
+    data = load_yaml(traffic_path)
+    bad_orders = [BadOrderRecord(**item) for item in data.get("bad_orders", [])]
+    html = render_bad_orders(bad_orders)
+    out = Path(args.output)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(html, encoding="utf-8")
+    print(f"Successfully rendered {len(bad_orders)} bad order slips to: {out}")
+
+
+def cmd_switchlist(args):
+    layout_path = Path(args.layout) if args.layout else DATA_DIR / "sample_layout.yaml"
+    roster_path = Path(args.roster) if args.roster else DATA_DIR / "sample_roster.yaml"
+    traffic_path = Path(args.traffic) if args.traffic else DATA_DIR / "sample_traffic.yaml"
+
+    layout_data = load_yaml(layout_path)
+    layout = Layout(**layout_data)
+
+    roster_data = load_yaml(roster_path)
+    cars = [Car(**item) for item in roster_data.get("cars", [])]
+
+    traffic_data = load_yaml(traffic_path)
+    waybills = [WaybillRecord(**item) for item in traffic_data.get("waybills", [])]
+    empty_cars = [EmptyCarRecord(**item) for item in traffic_data.get("empty_cars", [])]
+    bad_orders = [BadOrderRecord(**item) for item in traffic_data.get("bad_orders", [])]
+
+    engine = OpsEngine(
+        layout=layout,
+        cars=cars,
+        waybills=waybills,
+        empty_cars=empty_cars,
+        bad_orders=bad_orders,
+    )
+
+    sheet = engine.generate_switch_list(
+        train_id=args.train or "Extra 2788 West (Local 502)",
+        engine=args.engine or "SP 2788 (Consolidation 2-8-0)",
+        conductor=args.conductor or "J. D. Thompson",
+    )
+
+    html = render_switch_list(sheet, half_sheet=args.half_sheet)
+    out = Path(args.output)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(html, encoding="utf-8")
+    print(f"Successfully generated switch list ({len(sheet.moves)} moves) to: {out}")
+
+
+def cmd_opsig_fetch(args):
+    regions = list(OPSIG_URLS.keys()) if args.region == "all" else [args.region.lower()]
+    cache_dir = Path(args.cache_dir)
+    for reg in regions:
+        print(f"Downloading OpSIG region '{reg.upper()}' from {OPSIG_URLS[reg]}...")
+        path = fetch_opsig_region(region=reg, cache_dir=cache_dir, force=args.force)
+        records = load_opsig_file(path)
+        print(f"  Saved {path} ({len(records)} industries)")
+
+
+def cmd_opsig_search(args):
+    records = _load_opsig_records(args.file)
+    matches = search_opsig(
+        records,
+        commodity=args.commodity,
+        state=args.state,
+        railroad=args.railroad,
+        direction=args.direction,
+        max_year=args.max_year,
+        min_year=args.min_year,
+        prototype_only=not args.include_model_rr,
+        limit=args.limit,
+    )
+    print(f"Found {len(matches)} matching OpSIG industries (out of {len(records)} loaded):\n")
+    print(f"{'ERA':<6} {'DIR':<4} {'RR':<8} {'LOCATION':<22} {'INDUSTRY':<32} {'COMMODITY'}")
+    print("-" * 105)
+    for m in matches:
+        loc = f"{m.city}, {m.state}"
+        print(f"{m.era:<6} {m.direction or '-':<4} {m.clean_railroad:<8} {loc[:21]:<22} {m.industry_name[:31]:<32} {m.commodity}")
+
+
+def cmd_opsig_generate(args):
+    records = _load_opsig_records(args.file)
+    layout_path = Path(args.layout) if args.layout else DATA_DIR / "sample_layout.yaml"
+    roster_path = Path(args.roster) if args.roster else DATA_DIR / "sample_roster.yaml"
+
+    layout = Layout(**load_yaml(layout_path))
+    cars = [Car(**item) for item in load_yaml(roster_path).get("cars", [])]
+
+    waybills = generate_waybills_from_opsig(
+        layout=layout,
+        opsig_records=records,
+        cars=cars,
+        count=args.count,
+        max_year=args.max_year,
+        seed=args.seed,
+    )
+
+    if args.yaml_out:
+        yaml_path = Path(args.yaml_out)
+        yaml_path.parent.mkdir(parents=True, exist_ok=True)
+        payload = {"waybills": [wb.model_dump() for wb in waybills], "empty_cars": [], "bad_orders": []}
+        with open(yaml_path, "w", encoding="utf-8") as f:
+            yaml.safe_dump(payload, f, sort_keys=False)
+        print(f"Saved {len(waybills)} OpSIG-matched waybills to YAML: {yaml_path}")
+
+    html = render_prototype_waybills(waybills)
+    out = Path(args.output)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(html, encoding="utf-8")
+    print(f"Rendered {len(waybills)} OpSIG prototype waybills to HTML: {out}")
+
+
+def cmd_serve(args):
+    from opstools.web.server import run_server
+    run_server(host=args.host, port=args.port)
+
+
+def build_parser():
+    parser = argparse.ArgumentParser(
+        prog="ops",
+        description="Model Railroad Operations Tools (Tony Thompson Baseball Card Sleeves & Switch Lists)",
+    )
+    subparsers = parser.add_subparsers(dest="command", help="Sub-commands")
+
+    # init
+    p_init = subparsers.add_parser("init", help="Initialize sample config files")
+    p_init.add_argument("dir", nargs="?", default=".", help="Directory to initialize")
+    p_init.add_argument("--force", "-f", action="store_true", help="Overwrite existing files")
+    p_init.set_defaults(func=cmd_init)
+
+    # cards
+    p_cards = subparsers.add_parser("cards", help="Generate car card sleeve backers or labels")
+    cards_subs = p_cards.add_subparsers(dest="cards_sub")
+
+    p_backer = cards_subs.add_parser("backer", help="Render 2.5x3.5 sleeve backer cards")
+    p_backer.add_argument("--roster", "-r", help="Path to roster YAML")
+    p_backer.add_argument("--output", "-o", default="output/sleeve_backers.html", help="Output HTML path")
+    p_backer.set_defaults(func=cmd_cards_backer)
+
+    p_label = cards_subs.add_parser("label", help="Render 2.5x0.75 bottom sleeve labels")
+    p_label.add_argument("--roster", "-r", help="Path to roster YAML")
+    p_label.add_argument("--output", "-o", default="output/sleeve_labels.html", help="Output HTML path")
+    p_label.set_defaults(func=cmd_cards_label)
+
+    # waybills
+    p_wb = subparsers.add_parser("waybills", help="Render prototype freight waybills")
+    p_wb.add_argument("--traffic", "-t", help="Path to traffic YAML")
+    p_wb.add_argument("--output", "-o", default="output/prototype_waybills.html", help="Output HTML path")
+    p_wb.set_defaults(func=cmd_waybills)
+
+    # empty-bills
+    p_mt = subparsers.add_parser("empty-bills", help="Render empty car / home route waybills")
+    p_mt.add_argument("--traffic", "-t", help="Path to traffic YAML")
+    p_mt.add_argument("--output", "-o", default="output/empty_car_waybills.html", help="Output HTML path")
+    p_mt.set_defaults(func=cmd_empty_bills)
+
+    # bad-orders
+    p_bo = subparsers.add_parser("bad-orders", help="Render bad order overlay slips")
+    p_bo.add_argument("--traffic", "-t", help="Path to traffic YAML")
+    p_bo.add_argument("--output", "-o", default="output/bad_order_slips.html", help="Output HTML path")
+    p_bo.set_defaults(func=cmd_bad_orders)
+
+    # switchlist
+    p_sw = subparsers.add_parser("switchlist", help="Generate prototypical train switch list")
+    p_sw.add_argument("--layout", "-l", help="Path to layout YAML")
+    p_sw.add_argument("--roster", "-r", help="Path to roster YAML")
+    p_sw.add_argument("--traffic", "-t", help="Path to traffic YAML")
+    p_sw.add_argument("--train", help="Train ID name")
+    p_sw.add_argument("--engine", help="Engine number and type")
+    p_sw.add_argument("--conductor", help="Conductor name")
+    p_sw.add_argument("--half-sheet", action="store_true", help="Format as 5.5x8.5 half-sheets (2 per page)")
+    p_sw.add_argument("--output", "-o", default="output/switch_list.html", help="Output HTML path")
+    p_sw.set_defaults(func=cmd_switchlist)
+
+    # opsig
+    p_opsig = subparsers.add_parser("opsig", help="Import, search, and generate waybills from the OpSIG Industry Database")
+    opsig_subs = p_opsig.add_subparsers(dest="opsig_sub")
+
+    p_fetch = opsig_subs.add_parser("fetch", help="Download regional OpSIG Industry Database files from opsig.org")
+    p_fetch.add_argument("--region", choices=["wst", "mwc", "sth", "est", "all"], default="wst", help="Region to download (default: wst)")
+    p_fetch.add_argument("--cache-dir", default=".opsig_cache", help="Directory to store downloaded files")
+    p_fetch.add_argument("--force", "-f", action="store_true", help="Re-download even if cached")
+    p_fetch.set_defaults(func=cmd_opsig_fetch)
+
+    p_search = opsig_subs.add_parser("search", help="Search OpSIG Industry Database records")
+    p_search.add_argument("--file", help="Path to custom OpSIG TSV file (uses cache or built-in sample if omitted)")
+    p_search.add_argument("--commodity", "-c", help="Filter by commodity keyword (e.g. 'Lumber', 'Celery')")
+    p_search.add_argument("--state", "-s", help="Filter by 2-letter state/province code (e.g. 'CA', 'IL')")
+    p_search.add_argument("--railroad", "-r", help="Filter by serving railroad (e.g. 'SP', 'UP', 'PRR')")
+    p_search.add_argument("--direction", "-d", choices=["S", "R", "s", "r"], help="Filter by S (ships) or R (receives)")
+    p_search.add_argument("--max-year", type=int, help="Maximum observation year (e.g. 1960)")
+    p_search.add_argument("--min-year", type=int, help="Minimum observation year (e.g. 1940)")
+    p_search.add_argument("--include-model-rr", action="store_true", help="Include model railroad listings (marked with *)")
+    p_search.add_argument("--limit", "-n", type=int, default=25, help="Max records to display (default: 25)")
+    p_search.set_defaults(func=cmd_opsig_search)
+
+    p_gen = opsig_subs.add_parser("generate-waybills", help="Auto-generate waybills pairing layout industries with OpSIG off-layout industries")
+    p_gen.add_argument("--file", help="Path to OpSIG TSV file (uses cache or built-in sample if omitted)")
+    p_gen.add_argument("--layout", "-l", help="Path to layout YAML")
+    p_gen.add_argument("--roster", "-r", help="Path to roster YAML")
+    p_gen.add_argument("--count", "-n", type=int, default=9, help="Number of waybills to generate (default: 9, one full 3x3 page)")
+    p_gen.add_argument("--max-year", type=int, help="Maximum era year for OpSIG industries (e.g. 1960)")
+    p_gen.add_argument("--seed", type=int, help="Random seed for reproducible generation")
+    p_gen.add_argument("--yaml-out", help="Optional path to save generated waybills as YAML traffic file")
+    p_gen.add_argument("--output", "-o", default="output/opsig_waybills.html", help="Output HTML path")
+    p_gen.set_defaults(func=cmd_opsig_generate)
+
+    # serve
+    p_srv = subparsers.add_parser("serve", help="Launch local web application & mobile conductor screen")
+    p_srv.add_argument("--port", "-p", type=int, default=8000, help="Port to listen on (default 8000)")
+    p_srv.add_argument("--host", default="0.0.0.0", help="Host binding (default 0.0.0.0)")
+    p_srv.set_defaults(func=cmd_serve)
+
+    return parser
+
+
+def main():
+    parser = build_parser()
+    args = parser.parse_args()
+    if not hasattr(args, "func"):
+        parser.print_help()
+        sys.exit(1)
+    args.func(args)
+
+
+if __name__ == "__main__":
+    main()

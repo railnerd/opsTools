@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>opsTools - Tony Thompson Style Operations</title>
+<style>
+  :root {
+    --primary: #1e3a8a;
+    --primary-hover: #1e40af;
+    --sp-red: #991b1b;
+    --accent: #d97706;
+    --bg: #f8fafc;
+    --card-bg: #ffffff;
+    --text: #0f172a;
+    --border: #e2e8f0;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+  }
+  header {
+    background: #0f172a;
+    color: white;
+    padding: 1.25rem 2rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 3px solid var(--accent);
+  }
+  .brand-title {
+    font-size: 1.35rem;
+    font-weight: 800;
+    letter-spacing: 0.5px;
+  }
+  .brand-sub {
+    font-size: 0.85rem;
+    color: #94a3b8;
+  }
+  .nav-btn {
+    background: #0284c7;
+    color: white;
+    text-decoration: none;
+    padding: 0.5rem 1rem;
+    border-radius: 6px;
+    font-weight: 600;
+    font-size: 0.9rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  .nav-btn:hover { background: #0369a1; }
+
+  main {
+    max-width: 1200px;
+    margin: 2rem auto;
+    padding: 0 1.5rem;
+  }
+
+  .grid-stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 1rem;
+    margin-bottom: 2rem;
+  }
+  .stat-card {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 1.25rem;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+  }
+  .stat-num {
+    font-size: 2rem;
+    font-weight: 800;
+    color: var(--primary);
+  }
+  .stat-label {
+    font-size: 0.85rem;
+    color: #64748b;
+    font-weight: 600;
+    text-transform: uppercase;
+  }
+
+  .section-title {
+    font-size: 1.25rem;
+    font-weight: 700;
+    margin-bottom: 1rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .action-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+    gap: 1.5rem;
+    margin-bottom: 2.5rem;
+  }
+  .action-card {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 1.5rem;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.04);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  .action-header {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin-bottom: 0.75rem;
+  }
+  .action-icon {
+    font-size: 1.5rem;
+  }
+  .action-desc {
+    font-size: 0.9rem;
+    color: #475569;
+    margin-bottom: 1.25rem;
+  }
+  .btn-action {
+    display: inline-block;
+    text-align: center;
+    background: var(--primary);
+    color: white;
+    text-decoration: none;
+    font-weight: 600;
+    padding: 0.6rem 1rem;
+    border-radius: 6px;
+    transition: background 0.15s;
+  }
+  .btn-action:hover { background: var(--primary-hover); }
+  .btn-alt { background: #334155; }
+  .btn-alt:hover { background: #1e293b; }
+  .btn-sp { background: var(--sp-red); }
+  .btn-sp:hover { background: #7f1d1d; }
+
+  /* Virtual Baseball Sleeve Interactive Preview */
+  .preview-section {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 1.5rem;
+    margin-bottom: 2.5rem;
+  }
+  .sleeves-container {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2rem;
+    justify-content: center;
+    margin-top: 1.5rem;
+  }
+  /* Physical 2.5 x 3.5 ratio simulation */
+  .virtual-sleeve {
+    width: 220px;
+    height: 308px;
+    border: 3px solid rgba(255, 255, 255, 0.7);
+    outline: 2px solid #94a3b8;
+    border-radius: 8px;
+    background: rgba(240, 249, 255, 0.25);
+    box-shadow: 0 10px 20px rgba(0,0,0,0.12), inset 0 0 15px rgba(255,255,255,0.6);
+    position: relative;
+    padding: 8px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    backdrop-filter: blur(1px);
+  }
+  .sleeve-notch {
+    position: absolute;
+    top: -2px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 60px;
+    height: 6px;
+    background: #cbd5e1;
+    border-bottom-left-radius: 4px;
+    border-bottom-right-radius: 4px;
+  }
+  .sleeve-wb-insert {
+    background: #fffdf7;
+    border: 1px solid #333;
+    padding: 6px;
+    border-radius: 3px;
+    font-size: 7pt;
+    line-height: 1.2;
+    flex: 1;
+    margin-bottom: 6px;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.06);
+  }
+  .sleeve-bottom-label {
+    background: #111;
+    color: white;
+    padding: 5px 8px;
+    border-radius: 3px;
+    font-family: "Courier New", Courier, monospace;
+    font-weight: 900;
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    font-size: 11pt;
+  }
+  .typewriter {
+    font-family: "Courier New", Courier, monospace;
+    font-weight: bold;
+  }
+
+  table.simple-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.9rem;
+    margin-top: 1rem;
+  }
+  table.simple-table th {
+    background: #f1f5f9;
+    padding: 0.6rem;
+    text-align: left;
+    border-bottom: 2px solid var(--border);
+  }
+  table.simple-table td {
+    padding: 0.6rem;
+    border-bottom: 1px solid var(--border);
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <div class="brand-title">opsTools &bull; Model Railroad Operations</div>
+    <div class="brand-sub">Tony Thompson Baseball-Card Sleeves (2.5" x 3.5") & Prototypical Switch Lists</div>
+  </div>
+  <a href="/conductor" class="nav-btn">📱 Launch Mobile Conductor View</a>
+</header>
+
+<main>
+  <!-- Summary Metrics -->
+  <div class="grid-stats">
+    <div class="stat-card">
+      <div class="stat-num">{{ cars|length }}</div>
+      <div class="stat-label">Freight Cars</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-num">{{ layout.stations|length }}</div>
+      <div class="stat-label">Stations</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-num">{{ waybills|length }}</div>
+      <div class="stat-label">Loaded Waybills</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-num">{{ empty_cars|length }}</div>
+      <div class="stat-label">Empty Slips</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-num">{{ bad_orders|length }}</div>
+      <div class="stat-label">Bad Orders</div>
+    </div>
+  </div>
+
+  <!-- Virtual Baseball Sleeve Preview -->
+  <div class="preview-section">
+    <div class="section-title">
+      <span>⚾ Virtual Baseball Card Sleeve Simulator</span>
+    </div>
+    <p style="font-size: 0.9rem; color: #475569;">
+      Demonstrating Tony Thompson's operational system: Ultra-PRO 2.5" x 3.5" clear plastic sleeve with prototype AAR waybill inserted above the high-contrast car ID band.
+    </p>
+
+    <div class="sleeves-container">
+      {% for wb in waybills[:3] %}
+      <div class="virtual-sleeve">
+        <div class="sleeve-notch"></div>
+        <div class="sleeve-wb-insert">
+          <div style="font-size: 6.5pt; font-weight: 900; text-align: center; border-bottom: 1px solid #111; padding-bottom: 2px; margin-bottom: 3px;">
+            {{ wb.origin_road }} &bull; FREIGHT WAYBILL
+          </div>
+          <div style="display: flex; justify-content: space-between; font-size: 6pt; margin-bottom: 2px;">
+            <span>TO: <strong class="typewriter">{{ wb.destination_station }}</strong></span>
+            <span>DATE: {{ wb.date }}</span>
+          </div>
+          <div style="font-size: 6pt; margin-bottom: 2px;">
+            CONSIGNEE: <strong class="typewriter">{{ wb.consignee }}</strong>
+          </div>
+          <div style="font-size: 6pt; margin-bottom: 2px;">
+            TRACK: <strong class="typewriter">{{ wb.destination_track or 'HOLD' }}</strong>
+          </div>
+          <div style="font-size: 6pt; margin-bottom: 2px;">
+            ROUTE: <span class="typewriter">{{ wb.route }}</span>
+          </div>
+          <div style="border-top: 1px dotted #888; padding-top: 2px; margin-top: 2px; font-size: 5.5pt;">
+            COMMODITY: <strong class="typewriter">{{ wb.commodity }}</strong>
+          </div>
+        </div>
+
+        <div class="sleeve-bottom-label">
+          <span>{{ wb.car_reporting_marks or 'SP' }} {{ wb.car_number or '94821' }}</span>
+          <span style="color: #f59e0b; font-size: 9pt;">{{ wb.car_aar_type }}</span>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- Print Actions -->
+  <div class="section-title">
+    <span>🖨️ Printable Operations Paperwork</span>
+  </div>
+
+  <div class="action-grid">
+    <div class="action-card">
+      <div>
+        <div class="action-header">
+          <span class="action-icon">🏷️</span>
+          <h3>Sleeve Backer Cards (2.5" x 3.5")</h3>
+        </div>
+        <p class="action-desc">
+          Full 2.5" x 3.5" cardstock backer inserts that fit inside sleeves with car specs and bold bottom ID band. 9 cards per 8.5" x 11" sheet with hairline cut marks.
+        </p>
+      </div>
+      <a href="/print/backers" target="_blank" class="btn-action">Print Sleeve Backers</a>
+    </div>
+
+    <div class="action-card">
+      <div>
+        <div class="action-header">
+          <span class="action-icon">🔖</span>
+          <h3>Sleeve Bottom Labels</h3>
+        </div>
+        <p class="action-desc">
+          2.5" x 0.75" high-contrast adhesive label strips to attach directly to the bottom exterior of clear plastic sleeves.
+        </p>
+      </div>
+      <a href="/print/labels" target="_blank" class="btn-action btn-alt">Print Bottom Labels</a>
+    </div>
+
+    <div class="action-card">
+      <div>
+        <div class="action-header">
+          <span class="action-icon">📋</span>
+          <h3>AAR Loaded Waybills</h3>
+        </div>
+        <p class="action-desc">
+          Prototypical loaded freight waybills featuring authentic vintage railroad typography, shipper/consignee data, and routing.
+        </p>
+      </div>
+      <a href="/print/waybills" target="_blank" class="btn-action">Print Loaded Waybills</a>
+    </div>
+
+    <div class="action-card">
+      <div>
+        <div class="action-header">
+          <span class="action-icon">📜</span>
+          <h3>Empty Car Waybills (Manila)</h3>
+        </div>
+        <p class="action-desc">
+          Authentic yellow/manila empty car slip bills and home route paperwork for return equipment under Car Service Rules.
+        </p>
+      </div>
+      <a href="/print/empty" target="_blank" class="btn-action btn-alt">Print Empty Car Bills</a>
+    </div>
+
+    <div class="action-card">
+      <div>
+        <div class="action-header">
+          <span class="action-icon">⚠️</span>
+          <h3>Bad Order Slips (Red)</h3>
+        </div>
+        <p class="action-desc">
+          Salmon/red overlays that slide into the baseball card sleeve in front of the waybill to mandate setout for mechanical repairs.
+        </p>
+      </div>
+      <a href="/print/badorders" target="_blank" class="btn-action btn-sp">Print Bad Order Slips</a>
+    </div>
+
+    <div class="action-card">
+      <div>
+        <div class="action-header">
+          <span class="action-icon">📝</span>
+          <h3>Conductor's Switch List (Full Sheet)</h3>
+        </div>
+        <p class="action-desc">
+          Southern Pacific Form 2603 style tabular switch list listing sequential train moves, track spots, and hazmat/refrigeration notes.
+        </p>
+      </div>
+      <div style="display: flex; gap: 0.5rem;">
+        <a href="/print/switchlist" target="_blank" class="btn-action btn-sp" style="flex: 1;">Full Sheet</a>
+        <a href="/print/switchlist-half" target="_blank" class="btn-action btn-alt" style="flex: 1;">Half-Sheet (2x)</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Roster Snapshot -->
+  <div class="section-title">
+    <span>🚂 Rolling Stock Roster</span>
+  </div>
+  <table class="simple-table">
+    <thead>
+      <tr>
+        <th>Initials & Road No.</th>
+        <th>AAR</th>
+        <th>Description</th>
+        <th>Length</th>
+        <th>Color</th>
+        <th>Home Road / Pool</th>
+        <th>Date</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for car in cars %}
+      <tr>
+        <td class="typewriter"><strong>{{ car.reporting_marks }} {{ car.car_number }}</strong></td>
+        <td><span style="background: {{ car.color_accent }}; color: white; padding: 2px 6px; border-radius: 3px; font-weight: bold; font-size: 0.8rem;">{{ car.aar_type }}</span></td>
+        <td>{{ car.car_type_desc or car.aar_description }}</td>
+        <td>{{ car.length }}'</td>
+        <td>{{ car.color or '&mdash;' }}</td>
+        <td>{{ car.home_division or car.home_road }}</td>
+        <td>{{ car.built_date or '&mdash;' }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</main>
+
+</body>
+</html>

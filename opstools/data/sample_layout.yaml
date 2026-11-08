@@ -1,0 +1,73 @@
+# Sample Layout Topology: SP Coast Division Branch Line
+railroad_name: "Southern Pacific - Coast Division"
+era: "October 1953"
+stations:
+  - name: "Guadalupe"
+    code: "GPE"
+    order: 1
+    tracks:
+      - name: "Class Yard Track 1"
+        track_type: "yard"
+        capacity_cars: 8
+      - name: "Class Yard Track 2"
+        track_type: "yard"
+        capacity_cars: 8
+      - name: "Interchange Track"
+        track_type: "interchange"
+        capacity_cars: 6
+        industry_name: "Santa Maria Valley RR Interchange"
+      - name: "Rip Track"
+        track_type: "yard"
+        capacity_cars: 3
+
+  - name: "Santa Maria"
+    code: "SMA"
+    order: 2
+    tracks:
+      - name: "Packing House Spur"
+        track_type: "industry"
+        capacity_cars: 4
+        industry_name: "Santa Maria Citrus & Vegetable Assn"
+        commodities_shipped: ["Crated Celery", "Lettuce in Ice", "Valencia Oranges"]
+        commodities_received: ["Box Shook", "Paper Wrappers", "Ice"]
+        spots:
+          - name: "Door 1"
+            description: "Citrus loading"
+          - name: "Door 2"
+            description: "Vegetable iced loading"
+          - name: "Icing Dock"
+            description: "Top icing"
+
+      - name: "Union Oil Bulk Plant"
+        track_type: "industry"
+        capacity_cars: 3
+        industry_name: "Union Oil Distributing"
+        commodities_received: ["Refined Gasoline", "Fuel Oil", "Lubricants"]
+        spots:
+          - name: "Rack 1"
+            description: "Gasoline unloading standpipe"
+          - name: "Rack 2"
+            description: "Fuel oil unloading"
+
+      - name: "House Track / Team Track"
+        track_type: "team"
+        capacity_cars: 4
+        industry_name: "Public Delivery & Freight House"
+        commodities_received: ["General Merchandise", "Lumber", "Farm Machinery", "Fertilizer"]
+        commodities_shipped: ["Bagged Beans", "Grain"]
+
+      - name: "Passing Siding"
+        track_type: "siding"
+        capacity_cars: 10
+
+  - name: "Surf"
+    code: "SRF"
+    order: 3
+    tracks:
+      - name: "Main Line Passing Track"
+        track_type: "siding"
+        capacity_cars: 12
+      - name: "Team Track"
+        track_type: "team"
+        capacity_cars: 3
+        industry_name: "Local Public Delivery"

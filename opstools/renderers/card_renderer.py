@@ -1,0 +1,63 @@
+from pathlib import Path
+from typing import List
+from jinja2 import Environment, FileSystemLoader
+
+from opstools.models.roster import Car
+from opstools.models.waybill import WaybillRecord, EmptyCarRecord, BadOrderRecord
+
+TEMPLATE_DIR = Path(__file__).resolve().parent.parent / "templates" / "cards"
+
+
+def get_jinja_env() -> Environment:
+    return Environment(
+        loader=FileSystemLoader(str(TEMPLATE_DIR)),
+        autoescape=True,
+        trim_blocks=True,
+        lstrip_blocks=True,
+    )
+
+
+def render_sleeve_backers(cars: List[Car]) -> str:
+    """
+    Renders 2.5" x 3.5" cardstock backer inserts for baseball card sleeves.
+    Prints 9 cards per 8.5" x 11" page (3x3 grid) with cut guidelines.
+    """
+    env = get_jinja_env()
+    template = env.get_template("sleeve_backer.html.j2")
+    return template.render(cars=cars)
+
+
+def render_sleeve_labels(cars: List[Car]) -> str:
+    """
+    Renders 2.5" x 0.75" bottom adhesive labels for clear sleeves.
+    """
+    env = get_jinja_env()
+    template = env.get_template("sleeve_label.html.j2")
+    return template.render(cars=cars)
+
+
+def render_prototype_waybills(waybills: List[WaybillRecord]) -> str:
+    """
+    Renders prototype AAR freight waybills sized for 2.5" x 3.5" baseball card sleeves.
+    """
+    env = get_jinja_env()
+    template = env.get_template("prototype_waybill.html.j2")
+    return template.render(waybills=waybills)
+
+
+def render_empty_car_waybills(empty_cars: List[EmptyCarRecord]) -> str:
+    """
+    Renders empty car / home route waybills on yellow/manila stock.
+    """
+    env = get_jinja_env()
+    template = env.get_template("empty_car_waybill.html.j2")
+    return template.render(empty_cars=empty_cars)
+
+
+def render_bad_orders(bad_orders: List[BadOrderRecord]) -> str:
+    """
+    Renders bad order slips with red/salmon styling.
+    """
+    env = get_jinja_env()
+    template = env.get_template("bad_order_slip.html.j2")
+    return template.render(bad_orders=bad_orders)
