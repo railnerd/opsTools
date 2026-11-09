@@ -5,6 +5,7 @@ from opstools.renderers.card_renderer import (
     render_sleeve_backers,
     render_sleeve_labels,
     render_prototype_waybills,
+    render_empty_car_bills,
     render_empty_car_waybills,
     render_bad_orders,
 )
@@ -63,7 +64,7 @@ def test_render_prototype_waybills():
     assert "Celery" in html
 
 
-def test_render_empty_car_waybills():
+def test_render_empty_car_bills():
     empty = [
         EmptyCarRecord(
             reporting_marks="PFE",
@@ -75,13 +76,15 @@ def test_render_empty_car_waybills():
             billing_station="Guadalupe",
         )
     ]
-    html = render_empty_car_waybills(empty)
+    html = render_empty_car_bills(empty)
     assert "EMPTY CAR BILL" in html
     assert "Form 151" in html
     assert "FOR HOME" in html
     assert "FOR LOADING" in html
     assert "Santa Maria" in html
     assert "Guadalupe" in html
+    # Also test backwards compatibility alias
+    assert render_empty_car_waybills(empty) == html
 
 
 def test_render_bad_orders():

@@ -83,9 +83,9 @@ ops cards label --output output/sleeve_labels.html
 ops waybills --output output/prototype_waybills.html
 ```
 
-### Generate Empty Car Waybills (SP Form 151 Canary Stock)
+### Generate Empty Car Bills (SP Form 151 Canary Stock)
 ```bash
-ops empty-bills --output output/empty_car_waybills.html
+ops empty-bills --output output/empty_car_bills.html
 ```
 
 ### Generate Bad Order Slips (SP Form 156 Coral Stock)

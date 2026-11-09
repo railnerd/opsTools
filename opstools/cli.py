@@ -12,7 +12,7 @@ from opstools.renderers.card_renderer import (
     render_sleeve_backers,
     render_sleeve_labels,
     render_prototype_waybills,
-    render_empty_car_waybills,
+    render_empty_car_bills,
     render_bad_orders,
 )
 from opstools.renderers.switch_list_renderer import render_switch_list
@@ -118,11 +118,11 @@ def cmd_empty_bills(args):
     traffic_path = Path(args.traffic) if args.traffic else DATA_DIR / "sample_traffic.yaml"
     data = load_yaml(traffic_path)
     empty_cars = [EmptyCarRecord(**item) for item in data.get("empty_cars", [])]
-    html = render_empty_car_waybills(empty_cars)
+    html = render_empty_car_bills(empty_cars)
     out = Path(args.output)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(html, encoding="utf-8")
-    print(f"Successfully rendered {len(empty_cars)} empty car waybills to: {out}")
+    print(f"Successfully rendered {len(empty_cars)} empty car bills to: {out}")
 
 
 def cmd_bad_orders(args):
@@ -295,9 +295,9 @@ def build_parser():
     p_wb.set_defaults(func=cmd_waybills)
 
     # empty-bills
-    p_mt = subparsers.add_parser("empty-bills", help="Render empty car / home route waybills")
+    p_mt = subparsers.add_parser("empty-bills", help="Render empty car / home route bills")
     p_mt.add_argument("--traffic", "-t", help="Path to traffic YAML")
-    p_mt.add_argument("--output", "-o", default="output/empty_car_waybills.html", help="Output HTML path")
+    p_mt.add_argument("--output", "-o", default="output/empty_car_bills.html", help="Output HTML path")
     p_mt.set_defaults(func=cmd_empty_bills)
 
     # bad-orders

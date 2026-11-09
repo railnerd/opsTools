@@ -12,7 +12,7 @@ RAILROAD_WAYBILL_STYLES: Dict[str, Dict[str, Any]] = {
         "full_name": "721 SOUTHERN PACIFIC COMPANY 721",
         "form_no": "Form C.S. 102",
         "font_class": "font-sp",
-        "paper_tint": "#fffdf7",
+        "paper_tint": "#ffffff",
     },
     "ATSF": {
         "road_code": "022",
@@ -20,7 +20,7 @@ RAILROAD_WAYBILL_STYLES: Dict[str, Dict[str, Any]] = {
         "full_name": "022 SANTA FE RAILWAY 022",
         "form_no": "Form 504 Std",
         "font_class": "font-atsf",
-        "paper_tint": "#fdfcf7",
+        "paper_tint": "#ffffff",
     },
     "UP": {
         "road_code": "802",
@@ -28,7 +28,7 @@ RAILROAD_WAYBILL_STYLES: Dict[str, Dict[str, Any]] = {
         "full_name": "802 UNION PACIFIC R.R. CO. 802",
         "form_no": "Form 3102-A",
         "font_class": "font-up",
-        "paper_tint": "#fffef6",
+        "paper_tint": "#ffffff",
     },
     "WP": {
         "road_code": "840",
@@ -36,7 +36,7 @@ RAILROAD_WAYBILL_STYLES: Dict[str, Dict[str, Any]] = {
         "full_name": "840 WESTERN PACIFIC R.R. CO. 840",
         "form_no": "Form A.D. 104",
         "font_class": "font-wp",
-        "paper_tint": "#fbfaf5",
+        "paper_tint": "#ffffff",
     },
     "PRR": {
         "road_code": "620",
@@ -44,7 +44,7 @@ RAILROAD_WAYBILL_STYLES: Dict[str, Dict[str, Any]] = {
         "full_name": "620 PENNSYLVANIA RAILROAD 620",
         "form_no": "Form A.D. 7101",
         "font_class": "font-prr",
-        "paper_tint": "#fcfaf5",
+        "paper_tint": "#ffffff",
     },
     "NYC": {
         "road_code": "540",
@@ -52,7 +52,7 @@ RAILROAD_WAYBILL_STYLES: Dict[str, Dict[str, Any]] = {
         "full_name": "540 NEW YORK CENTRAL SYSTEM 540",
         "form_no": "Form A.R. 10",
         "font_class": "font-nyc",
-        "paper_tint": "#fafaf8",
+        "paper_tint": "#ffffff",
     },
     "CBQ": {
         "road_code": "195",
@@ -60,7 +60,7 @@ RAILROAD_WAYBILL_STYLES: Dict[str, Dict[str, Any]] = {
         "full_name": "195 BURLINGTON ROUTE 195",
         "form_no": "Form 14-B",
         "font_class": "font-cbq",
-        "paper_tint": "#fdfcf8",
+        "paper_tint": "#ffffff",
     },
     "GN": {
         "road_code": "310",
@@ -68,7 +68,7 @@ RAILROAD_WAYBILL_STYLES: Dict[str, Dict[str, Any]] = {
         "full_name": "310 GREAT NORTHERN RY. CO. 310",
         "form_no": "Form 1205",
         "font_class": "font-gn",
-        "paper_tint": "#fbfcf9",
+        "paper_tint": "#ffffff",
     },
 }
 
@@ -141,7 +141,7 @@ class WaybillRecord(BaseModel):
                 "full_name": f"000 {self.origin_road.upper()} 000",
                 "form_no": "A.A.R. Form AD-98",
                 "font_class": "font-generic",
-                "paper_tint": "#fffdf7",
+                "paper_tint": "#ffffff",
             }
 
         # Apply pink paper stock for perishable freight waybills (Tony Thompson style)
@@ -149,6 +149,7 @@ class WaybillRecord(BaseModel):
             style["paper_tint"] = "#fdf0f2"
             style["title_override"] = "PERISHABLE WAYBILL"
         else:
+            style["paper_tint"] = "#ffffff"
             style["title_override"] = "FREIGHT WAYBILL"
 
         return style

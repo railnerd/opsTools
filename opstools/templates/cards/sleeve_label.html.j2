@@ -75,13 +75,10 @@
   }
 
   .label-main {
-    display: grid;
-    grid-template-columns: 0.75in 1fr auto;
-    align-items: center;
-    column-gap: 6px;
+    display: flex;
+    align-items: baseline;
   }
-  .label-car-marks,
-  .label-car-num {
+  .label-car-id {
     font-family: "Special Elite", "American Typewriter", "Courier New", Courier, monospace;
     font-size: 19pt;
     font-weight: normal;
@@ -91,14 +88,19 @@
     white-space: nowrap;
   }
   .label-car-aar {
+    margin-left: auto;
     font-family: "Special Elite", "American Typewriter", "Courier New", Courier, monospace;
     font-size: 13.5pt;
     font-weight: normal;
     color: #000;
     border: 1.5px solid #000;
-    padding: 2px 6px 0px 6px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 19px;
+    padding: 2px 5px 0 5px;
     border-radius: 3px;
-    line-height: 1;
+    transform: translateY(-3.5px);
   }
 
   .controls-bar {
@@ -169,8 +171,7 @@
   {% for car in page_cars %}
   <div class="label-cell">
     <div class="label-main" data-car="{{ car.reporting_marks }} {{ car.car_number }}">
-      <span class="label-car-marks">{{ car.reporting_marks }}</span>
-      <span class="label-car-num">{{ car.car_number }}</span>
+      <span class="label-car-id">{{ car.reporting_marks }} {{ car.car_number }}</span>
       <span class="label-car-aar">{{ car.aar_type }}</span>
     </div>
   </div>

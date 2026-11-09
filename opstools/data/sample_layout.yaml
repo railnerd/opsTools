@@ -57,7 +57,7 @@ stations:
           - name: "Rack 2"
             description: "Fuel oil unloading"
 
-      - name: "House Track / Team Track"
+      - name: "Team Track"
         track_type: "team"
         capacity_cars: 4
         industry_name: "Public Delivery & Freight House"

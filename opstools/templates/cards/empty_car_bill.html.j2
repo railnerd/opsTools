@@ -48,19 +48,20 @@
     height: 3.5in;
     position: relative;
     border: 1px dashed #aaa;
-    padding: 0.05in;
-    background: #fff;
+    padding: 0;
+    background: transparent;
     overflow: hidden;
   }
 
   /* Authentic SP Form 151 Canary Yellow Stock */
   .bill-card {
     height: 100%;
+    width: 100%;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
     background: #f7ec78;
-    padding: 4px 6px 0 6px;
+    padding: 5px 6px 0 6px;
     color: #111;
     font-size: 7.5pt;
     line-height: 1.15;
@@ -79,52 +80,53 @@
   .company-header {
     text-align: center;
     font-family: "Helvetica Neue", Arial, sans-serif;
-    font-size: 8.5pt;
+    font-size: 8pt;
     font-weight: 900;
-    letter-spacing: 0.4px;
+    letter-spacing: 0.3px;
     text-transform: uppercase;
-    padding-bottom: 3px;
-    border-bottom: 3px double #111;
+    padding-bottom: 2px;
+    border-bottom: 2px double #111;
   }
 
   .main-bill-title {
     text-align: center;
     font-family: "Arial Narrow", "Trebuchet MS", Impact, sans-serif;
-    font-size: 16pt;
+    font-size: 13pt;
     font-weight: 900;
-    letter-spacing: 2.5px;
+    letter-spacing: 2px;
     text-transform: uppercase;
-    padding: 3px 0 2px 0;
-    border-bottom: 3px double #111;
-    line-height: 1.05;
+    padding: 2px 0 1px 0;
+    border-bottom: 2px double #111;
+    line-height: 1;
   }
 
   .class-row {
     display: flex;
     justify-content: space-between;
     align-items: flex-end;
-    padding: 2px 2px 3px 2px;
-    border-bottom: 3px double #111;
+    padding: 1.5px 2px;
+    border-bottom: 2px double #111;
   }
   .class-labels {
-    font-size: 6.5pt;
+    font-size: 6pt;
     font-weight: bold;
-    line-height: 1.15;
+    line-height: 1.1;
   }
   .class-val {
-    font-size: 11.5pt;
-    padding-right: 28px;
+    font-size: 10.5pt;
+    padding-right: 20px;
     line-height: 1;
   }
 
   .section-heading {
     text-align: center;
     font-family: Georgia, "Times New Roman", serif;
-    font-size: 9.5pt;
+    font-size: 8pt;
     font-weight: 900;
-    letter-spacing: 1.2px;
+    letter-spacing: 1px;
     text-transform: uppercase;
-    padding: 2px 0 1px 0;
+    padding: 1px 0;
+    margin-top: 1px;
   }
 
   .fill-line {
@@ -132,21 +134,21 @@
     align-items: baseline;
     justify-content: space-between;
     border-bottom: 1px solid #111;
-    min-height: 0.24in;
-    padding: 1px 2px;
+    min-height: 0.17in;
+    padding: 0.5px 2px;
   }
   .fill-line-double {
-    border-bottom: 3px double #111;
+    border-bottom: 2px double #111;
   }
   .line-label {
-    font-size: 6.5pt;
+    font-size: 6pt;
     font-weight: bold;
     white-space: nowrap;
-    margin-right: 6px;
+    margin-right: 4px;
   }
   .line-value {
     flex: 1;
-    font-size: 9.5pt;
+    font-size: 8.5pt;
     text-transform: uppercase;
     white-space: nowrap;
     overflow: hidden;
@@ -160,13 +162,47 @@
     letter-spacing: -0.2px;
   }
 
+  .agent-instructions-block {
+    margin: 4px 0 3px 0;
+    border: 1.5px solid #111;
+    background: rgba(0, 0, 0, 0.04);
+    padding: 4px 6px;
+    border-radius: 2px;
+    flex: 1;
+    min-height: 0.45in;
+    display: flex;
+    flex-direction: column;
+  }
+  .agent-instr-header {
+    font-size: 5.5pt;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: #222;
+    border-bottom: 1px dotted #444;
+    padding-bottom: 2px;
+    margin-bottom: 3px;
+  }
+  .agent-spot-text {
+    font-size: 8pt;
+    line-height: 1.25;
+    color: #000;
+    flex: 1;
+  }
+
+  .bill-bottom-group {
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+  }
   .instructions-para {
-    padding: 3px 4px;
-    font-size: 6pt;
+    padding: 2px 2px 3px 2px;
+    font-size: 5pt;
     font-weight: bold;
-    line-height: 1.18;
+    line-height: 1.1;
     text-align: justify;
-    text-indent: 14px;
+    text-indent: 10px;
+    color: #444;
   }
 
   /* Bottom 0.42" left unprinted behind the 0.375" clear car label on the plastic sleeve */
@@ -220,7 +256,7 @@
   {% for bill in page_bills %}
   <div class="bill-cell">
     <div class="bill-card">
-      <div>
+      <div class="bill-card-top">
         <div class="form-meta-top">
           <span>J-600M</span>
           <span>Form 151</span>
@@ -260,14 +296,33 @@
           <span class="line-label">To</span>
           <span class="typewriter line-value">{% if bill.is_for_loading %}AGENT {{ bill.destination_station }}{% endif %}</span>
         </div>
+      </div>
 
-        <div class="instructions-para">
-          INSTRUCTIONS&mdash;This form must accompany all empty foreign cars and must be used in billing private line cars under General Order Ten.
+      <!-- Agent's Spotting & Disposition Instructions (Expanded Box) -->
+      <div class="agent-instructions-block">
+        <div class="agent-instr-header">AGENT'S SPOTTING &amp; DISPOSITION ORDER</div>
+        <div class="typewriter agent-spot-text">
+          {% if bill.is_for_loading %}
+            {% if bill.destination_track and bill.instructions %}
+              <strong>SPOT:</strong> {{ bill.destination_track }} &mdash; {{ bill.instructions }}
+            {% elif bill.destination_track %}
+              <strong>SPOT:</strong> {{ bill.destination_track }}
+            {% else %}
+              {{ bill.instructions }}
+            {% endif %}
+          {% else %}
+            {{ bill.instructions }}
+          {% endif %}
         </div>
       </div>
 
-      <!-- Clear Bottom Zone so Sleeve Car Label (0.5") sits cleanly at the bottom -->
-      <div class="bill-sleeve-clearance"></div>
+      <!-- Bottom Group: Instructions aligned just above the sleeve label keepout area -->
+      <div class="bill-bottom-group">
+        <div class="instructions-para">
+          INSTRUCTIONS&mdash;This form must accompany all empty foreign cars and must be used in billing private line cars under General Order Ten.
+        </div>
+        <div class="bill-sleeve-clearance"></div>
+      </div>
     </div>
   </div>
   {% endfor %}

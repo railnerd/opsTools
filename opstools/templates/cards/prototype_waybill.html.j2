@@ -48,18 +48,19 @@
     height: 3.5in;
     position: relative;
     border: 1px dashed #aaa;
-    padding: 0.05in;
-    background: #fff;
+    padding: 0;
+    background: transparent;
     overflow: hidden;
   }
 
   /* Open-sided AAR / Tony Thompson Waybill Form */
   .waybill-card {
     height: 100%;
+    width: 100%;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    padding: 2px 4px 0 4px;
+    padding: 3px 5px 0 5px;
     color: #000;
     font-size: 7.5pt;
     line-height: 1.1;
@@ -107,18 +108,37 @@
     margin-top: 1px;
   }
 
+  .wb-body-top {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+  }
+
   /* 2-Column 50/50 Grid */
   .wb-row-2 {
     display: grid;
     grid-template-columns: 1fr 1fr;
     border-bottom: 1px solid #000;
   }
+  .wb-row-to-from {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    border-bottom: 1px solid #000;
+    height: 0.36in;
+  }
+  .wb-row-consignee {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    border-bottom: 1px solid #000;
+    height: 0.60in;
+    overflow: hidden;
+  }
   .wb-col-left {
     border-right: 1px solid #000;
-    padding: 1.5px 3px 1.5px 2px;
+    padding: 2px 3px 2px 2px;
   }
   .wb-col-right {
-    padding: 1.5px 2px 1.5px 3px;
+    padding: 2px 2px 2px 3px;
   }
 
   /* Labels */
@@ -180,24 +200,33 @@
     font-weight: 800;
     text-transform: uppercase;
     gap: 18px;
+    flex-shrink: 0;
   }
   .wb-articles-box {
     border-bottom: 1px solid #000;
-    padding: 3px 2px;
-    min-height: 0.36in;
+    padding: 2px 2px;
+    min-height: 0.28in;
     display: flex;
     align-items: center;
+    flex: 1;
+  }
+  .wb-bottom-group {
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
   }
   .wb-instructions-box {
     border-bottom: 1px solid #000;
-    padding: 2px 2px 3px 2px;
-    min-height: 0.42in;
+    padding: 3px 3px 4px 3px;
+    height: 0.54in;
+    flex-shrink: 0;
+    overflow: hidden;
   }
   .wb-instr-header {
-    font-size: 4.8pt;
+    font-size: 5pt;
     font-weight: 800;
-    line-height: 1.08;
-    margin-bottom: 1px;
+    line-height: 1.1;
+    margin-bottom: 2px;
   }
 
   /* Typewriter Text (Special Elite) */
@@ -211,6 +240,7 @@
   .val-station {
     font-size: 9.5pt;
     line-height: 1.02;
+    padding-top: 0.5pt;
   }
   .val-party {
     font-size: 8.5pt;
@@ -240,9 +270,9 @@
     line-height: 1.1;
   }
 
-  /* Bottom 0.42" left unprinted behind the 0.375" clear car label on the plastic sleeve */
+  /* Bottom clearance zone left unprinted behind the sleeve label */
   .wb-sleeve-clearance {
-    height: 0.42in;
+    height: 0.55in;
     flex-shrink: 0;
     border-top: 1px dashed rgba(0, 0, 0, 0.2);
   }
@@ -291,7 +321,7 @@
   {% set style = wb.road_style %}
   <div class="waybill-cell">
     <div class="waybill-card {{ style.font_class }}" style="background: {{ style.paper_tint }};">
-      <div>
+      <div class="wb-body-top">
         <!-- Header -->
         <div class="wb-header">
           <div class="wb-form-corner">{{ style.form_no }}</div>
@@ -305,7 +335,7 @@
         </div>
 
         <!-- Row 1: TO STATION STATE | FROM STATION STATE -->
-        <div class="wb-row-2">
+        <div class="wb-row-to-from">
           <div class="wb-col-left">
             <div class="wb-label-split">
               <span>TO</span><span>STATION</span><span>STATE</span>
@@ -320,8 +350,8 @@
           </div>
         </div>
 
-        <!-- Row 2: CONSIGNEE AND ADDRESS | SHIPPER -->
-        <div class="wb-row-2" style="min-height: 0.42in;">
+        <!-- Row 2: CONSIGNEE AND ADDRESS | SHIPPER (Uniform Height Across All Cards) -->
+        <div class="wb-row-consignee">
           <div class="wb-col-left">
             <span class="wb-label">CONSIGNEE AND ADDRESS</span>
             <div class="typewriter val-party">{{ wb.consignee }}</div>
@@ -361,7 +391,10 @@
         <div class="wb-articles-box">
           <div class="typewriter val-commodity">{{ wb.commodity }}</div>
         </div>
+      </div>
 
+      <!-- Bottom Group: Instructions justified directly against the sleeve label keepout area -->
+      <div class="wb-bottom-group">
         <!-- Row 5: ON C. L. TRAFFIC - INSTRUCTIONS & EXCEPTIONS -->
         <div class="wb-instructions-box">
           <div class="wb-instr-header">
@@ -373,10 +406,10 @@
           <div class="typewriter val-instr">{{ wb.special_instructions }}</div>
           {% endif %}
         </div>
-      </div>
 
-      <!-- Clear Bottom Zone so Sleeve Car Label (0.5") sits cleanly at the bottom -->
-      <div class="wb-sleeve-clearance"></div>
+        <!-- Clear Bottom Zone so Sleeve Car Label (0.5") sits cleanly at the bottom -->
+        <div class="wb-sleeve-clearance"></div>
+      </div>
     </div>
   </div>
   {% endfor %}

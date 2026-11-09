@@ -81,7 +81,7 @@ stations:
             description: "Fuel oil unloading"
 
       # 3. Public Team Track (serves multiple local businesses)
-      - name: "House Track / Team Track"
+      - name: "Team Track"
         track_type: "team"
         capacity_cars: 4
         industry_name: "Public Delivery & Freight House"
@@ -163,7 +163,7 @@ Here, the car originates at an **off-layout** factory (`Deere & Mansur Works` in
     origin_station: "Moline, IL"                       # Off-layout city & state
     shipper: "Deere & Mansur Works"                    # Off-layout shipper
     destination_station: "Santa Maria, CA"             # On-layout station
-    destination_track: "House Track / Team Track"      # On-layout track
+    destination_track: "Team Track"                   # On-layout track
     consignee: "Valley Farm Implement Co."             # On-layout consignee
     route: "ATSF - STOCKTON - SP"                      # Prototype routing
     commodity: "Agricultural Implements (Tractors & Plows)"
@@ -476,7 +476,7 @@ ops switchlist \
 3. **Generate and Insert Waybills**:
    ```bash
    ops waybills --output output/prototype_waybills.html
-   ops empty-bills --output output/empty_car_waybills.html
+   ops empty-bills --output output/empty_car_bills.html
    ops bad-orders --output output/bad_order_slips.html
    ```
    Print on bond paper or light cardstock, cut out, and slip into the top opening of the sleeve in front of the backer card. When the car delivers or moves empty, simply swap the insert!

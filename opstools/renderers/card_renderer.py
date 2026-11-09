@@ -45,13 +45,17 @@ def render_prototype_waybills(waybills: List[WaybillRecord]) -> str:
     return template.render(waybills=waybills)
 
 
-def render_empty_car_waybills(empty_cars: List[EmptyCarRecord]) -> str:
+def render_empty_car_bills(empty_cars: List[EmptyCarRecord]) -> str:
     """
-    Renders empty car / home route waybills on yellow/manila stock.
+    Renders empty car / home route bills on yellow/manila stock.
     """
     env = get_jinja_env()
-    template = env.get_template("empty_car_waybill.html.j2")
+    template = env.get_template("empty_car_bill.html.j2")
     return template.render(empty_cars=empty_cars)
+
+
+# Backwards compatibility alias
+render_empty_car_waybills = render_empty_car_bills
 
 
 def render_bad_orders(bad_orders: List[BadOrderRecord]) -> str:

@@ -12,7 +12,7 @@ from opstools.renderers.card_renderer import (
     render_sleeve_backers,
     render_sleeve_labels,
     render_prototype_waybills,
-    render_empty_car_waybills,
+    render_empty_car_bills,
     render_bad_orders,
 )
 from opstools.renderers.switch_list_renderer import render_switch_list
@@ -89,7 +89,7 @@ class OpsHttpHandler(http.server.BaseHTTPRequestHandler):
                 html = render_prototype_waybills(data["waybills"])
                 self._send_html(html)
             elif path == "/print/empty":
-                html = render_empty_car_waybills(data["empty_cars"])
+                html = render_empty_car_bills(data["empty_cars"])
                 self._send_html(html)
             elif path == "/print/badorders":
                 html = render_bad_orders(data["bad_orders"])

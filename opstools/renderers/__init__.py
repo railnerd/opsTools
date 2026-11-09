@@ -2,6 +2,7 @@ from .card_renderer import (
     render_sleeve_backers,
     render_sleeve_labels,
     render_prototype_waybills,
+    render_empty_car_bills,
     render_empty_car_waybills,
     render_bad_orders,
 )
@@ -11,6 +12,7 @@ __all__ = [
     "render_sleeve_backers",
     "render_sleeve_labels",
     "render_prototype_waybills",
+    "render_empty_car_bills",
     "render_empty_car_waybills",
     "render_bad_orders",
     "render_switch_list",
