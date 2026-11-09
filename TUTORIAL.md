@@ -233,7 +233,7 @@ bad_orders:
 
 ## 5. Defining Your Freight Car Roster (`sample_roster.yaml` or `.csv`)
 
-Each car in `sample_roster.yaml` (or a spreadsheet exported to `.csv` such as [`sample_roster.csv`](opstools/data/sample_roster.csv)) generates a 2.5" x 3.5" sleeve backer card (or 2.5" x 0.375" bottom sleeve label):
+Each car in `sample_roster.yaml` (or a spreadsheet exported to `.csv` such as [`sample_roster.csv`](opstools/data/sample_roster.csv)) generates a 2.5" x 3.5" sleeve backer card (or 1" x 2-5/8" Avery Presta 94200 / 5160 bottom sleeve label):
 
 ```yaml
 cars:

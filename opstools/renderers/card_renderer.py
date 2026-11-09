@@ -29,7 +29,7 @@ def render_sleeve_backers(cars: List[Car]) -> str:
 
 def render_sleeve_labels(cars: List[Car]) -> str:
     """
-    Renders 2.5" x 0.375" bottom adhesive labels for clear sleeves.
+    Renders 1" x 2-5/8" Avery Presta 94200 (or 5160/8160) adhesive labels for clear sleeves (30 per sheet).
     """
     env = get_jinja_env()
     template = env.get_template("sleeve_label.html.j2")

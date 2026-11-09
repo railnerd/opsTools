@@ -11,8 +11,8 @@
 ### Core Features
 
 - **Baseball Card Sleeves (2.5" x 3.5")**:
-  - **Sleeve Backers**: Full 2.5" x 3.5" cardstock backer cards containing car specifications with a high-contrast car ID block in the lower 0.375" (3/8") band.
-  - **Bottom Adhesive Labels**: 2.5" x 0.375" (3/8") adhesive strips designed for direct application to sleeve exteriors, featuring aligned 3-column typewriter typography (marks, road number, and AAR code).
+  - **Sleeve Backers**: Full 2.5" x 3.5" cardstock backer cards containing car specifications with a high-contrast car ID block in the lower band.
+  - **Bottom Adhesive Labels**: 1" x 2-5/8" adhesive strips designed for direct application to sleeve exteriors, formatted to fit **Avery Presta 94200** (as well as 5160/8160) 30-label sheets with aligned 3-column typewriter typography (marks, road number, and AAR code).
   - **Precision 3x3 Grid (Letter Sheet)**: Formatted for 8.5" x 11" paper (9 cards per sheet) with hairline cut guidelines.
 - **Prototypical Paperwork**:
   - **Loaded Freight Waybill**: Modeled after authentic open-sided prototype AAR / Southern Pacific Form C.S. 102 (`721 SOUTHERN PACIFIC COMPANY 721`) with multi-railroad accounting codes (`022 SANTA FE`, `802 UNION PACIFIC`, `840 WESTERN PACIFIC`, `620 PENNSYLVANIA`, `540 NEW YORK CENTRAL`, `195 BURLINGTON`, `310 GREAT NORTHERN`), 50/50 station grid, and authentic **pink paper stock** for perishable reefer (`RS`/`RP`) waybills. Leaves a 0.42" unprinted clearance zone at the bottom so sleeve labels never obscure waybill text (with a screen-only dashed outline that disappears on print).
@@ -73,7 +73,7 @@ This creates:
 ops cards backer --output output/sleeve_backers.html
 ```
 
-### Generate Sleeve Bottom Adhesive Labels (2.5" x 0.375")
+### Generate Sleeve Bottom Adhesive Labels (Avery Presta 94200 / 5160, 1" x 2-5/8")
 ```bash
 ops cards label --output output/sleeve_labels.html
 ```

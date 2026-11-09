@@ -27,7 +27,8 @@ def test_render_sleeve_labels():
     cars = [Car(reporting_marks="UP", car_number="185340", aar_type="XM", length=40)]
     html = render_sleeve_labels(cars)
     assert "UP 185340" in html
-    assert "0.375in" in html
+    assert "2.625in" in html
+    assert "94200" in html
 
 
 def test_render_prototype_waybills():

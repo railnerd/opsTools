@@ -283,7 +283,7 @@ def build_parser():
     p_backer.add_argument("--output", "-o", default="output/sleeve_backers.html", help="Output HTML path")
     p_backer.set_defaults(func=cmd_cards_backer)
 
-    p_label = cards_subs.add_parser("label", help="Render 2.5x0.375 bottom sleeve labels")
+    p_label = cards_subs.add_parser("label", help="Render Avery Presta 94200 (1x2-5/8) sleeve labels")
     p_label.add_argument("--roster", "-r", help="Path to roster YAML")
     p_label.add_argument("--output", "-o", default="output/sleeve_labels.html", help="Output HTML path")
     p_label.set_defaults(func=cmd_cards_label)

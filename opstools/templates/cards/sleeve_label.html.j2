@@ -2,14 +2,14 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<title>Sleeve Adhesive Labels (2.5" x 0.375")</title>
+<title>Avery Presta 94200 Sleeve Labels (1" x 2-5/8")</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Special+Elite&display=swap" rel="stylesheet">
 <style>
   @page {
     size: letter portrait;
-    margin: 0.4in 0.5in;
+    margin: 0;
   }
   * {
     box-sizing: border-box;
@@ -22,18 +22,23 @@
     padding: 0;
     background: #f0f0f0;
   }
+
+  /* Exact Avery Presta 94200 / 5160 / 8160 Specification (30 labels per sheet) */
   .print-page {
-    width: 7.5in;
-    min-height: 10in;
+    width: 8.5in;
+    height: 11in;
     margin: 0 auto 20px auto;
     background: white;
+    padding: 0.5in 0.1875in;
     display: grid;
-    grid-template-columns: repeat(3, 2.5in);
-    grid-auto-rows: 0.375in;
-    gap: 0.03in;
+    grid-template-columns: repeat(3, 2.625in);
+    grid-template-rows: repeat(10, 1.0in);
+    column-gap: 0.125in;
+    row-gap: 0;
     page-break-after: always;
     box-shadow: 0 0 10px rgba(0,0,0,0.1);
   }
+
   @media print {
     body { background: transparent; }
     .print-page {
@@ -42,30 +47,43 @@
       page-break-after: always;
     }
     .no-print { display: none !important; }
+    /* Pre-cut Avery label sheets: hide borders when printing */
+    body:not(.show-print-outlines) .label-cell {
+      border: none !important;
+    }
+    body.show-print-outlines .label-cell {
+      border: 1px dashed #aaa !important;
+    }
   }
 
-  /* Clear Label Stock Style: Large Black Text on Transparent Background */
+  /* 1" x 2-5/8" Label Cell with Avery 7.2pt (0.1in) rounded corners */
   .label-cell {
-    width: 2.5in;
-    height: 0.375in;
-    border: 1px dashed #bbb;
-    padding: 2px 0.15in 0px 0.15in;
+    width: 2.625in;
+    height: 1.0in;
+    border: 1px dashed #ccc;
+    border-radius: 0.1in;
+    padding: 0 0.1875in;
     background: transparent;
     color: #000;
     display: flex;
     flex-direction: column;
     justify-content: center;
   }
+
+  .label-cell-empty {
+    border: 1px dashed #ebebeb;
+  }
+
   .label-main {
     display: grid;
-    grid-template-columns: 0.68in 1fr auto;
+    grid-template-columns: 0.75in 1fr auto;
     align-items: center;
-    column-gap: 4px;
+    column-gap: 6px;
   }
   .label-car-marks,
   .label-car-num {
     font-family: "Special Elite", "American Typewriter", "Courier New", Courier, monospace;
-    font-size: 16.5pt;
+    font-size: 19pt;
     font-weight: normal;
     color: #000;
     letter-spacing: -0.2px;
@@ -74,25 +92,43 @@
   }
   .label-car-aar {
     font-family: "Special Elite", "American Typewriter", "Courier New", Courier, monospace;
-    font-size: 12.5pt;
+    font-size: 13.5pt;
     font-weight: normal;
     color: #000;
     border: 1.5px solid #000;
-    padding: 2px 4px 0px 4px;
-    border-radius: 2px;
+    padding: 2px 6px 0px 6px;
+    border-radius: 3px;
     line-height: 1;
   }
 
   .controls-bar {
-    max-width: 7.5in;
+    max-width: 8.5in;
     margin: 15px auto;
-    padding: 10px 15px;
+    padding: 10px 18px;
     background: #2c3e50;
     color: white;
     border-radius: 6px;
     display: flex;
     justify-content: space-between;
     align-items: center;
+  }
+  .controls-left {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .controls-title {
+    font-size: 14px;
+    font-weight: bold;
+  }
+  .controls-sub {
+    font-size: 11px;
+    color: #cbd5e1;
+  }
+  .controls-right {
+    display: flex;
+    align-items: center;
+    gap: 15px;
   }
   .btn-print {
     background: #27ae60;
@@ -104,19 +140,31 @@
     border-radius: 4px;
     cursor: pointer;
   }
+  .btn-print:hover { background: #219653; }
 </style>
 </head>
 <body>
 
 <div class="controls-bar no-print">
-  <div>
-    <strong>Tony Thompson Sleeve Bottom Labels (2.5" x 0.375")</strong> &mdash; 
-    <span>{{ cars|length }} Labels</span>
+  <div class="controls-left">
+    <div class="controls-title">
+      <strong>Avery Presta 94200 Template</strong> &mdash; 
+      <span>{{ cars|length }} Labels (1" &times; 2-5/8", 30 per sheet)</span>
+    </div>
+    <div class="controls-sub">
+      Print scale 100% &bull; Margins: None (or Default) &bull; Uncheck "Headers and footers"
+    </div>
   </div>
-  <button class="btn-print" onclick="window.print()">Print Labels</button>
+  <div class="controls-right">
+    <label style="font-size: 12px; display: inline-flex; align-items: center; gap: 5px; cursor: pointer;">
+      <input type="checkbox" id="toggleOutlines" onchange="document.body.classList.toggle('show-print-outlines', this.checked)">
+      <span>Print cut outlines (for plain paper)</span>
+    </label>
+    <button class="btn-print" onclick="window.print()">Print Labels</button>
+  </div>
 </div>
 
-{% for page_cars in cars | batch(72) %}
+{% for page_cars in cars | batch(30) %}
 <div class="print-page">
   {% for car in page_cars %}
   <div class="label-cell">
@@ -126,6 +174,9 @@
       <span class="label-car-aar">{{ car.aar_type }}</span>
     </div>
   </div>
+  {% endfor %}
+  {% for _ in range(30 - page_cars|length) %}
+  <div class="label-cell label-cell-empty"></div>
   {% endfor %}
 </div>
 {% endfor %}
