@@ -412,4 +412,73 @@ ops switchlist \
   --output output/opsig_switch_list.html
 ```
 
+---
+
+## 8. Physical Supplies, Sleeve Labels & Car Card Assembly
+
+`opsTools` uses a modern baseball card sleeve system that eliminates folded paper pockets, stapling, and tape:
+
+```text
++-----------------------------------+
+| [SOUTHERN PACIFIC]       [XM]     |  <-- Permanent Card Backer (2.5" x 3.5")
+| SP 124089               Boxcar    |      Inside clear sleeve
+| 40ft Steel Boxcar - Clean Rice    |
++-----------------------------------+
+|                                   |
+|      [ WAYBILL INSERT ]           |  <-- Slipped in and out during ops
+|      Shipper: Butte County Rice   |      (Prototype Waybill, Empty Bill,
+|      Consignee: Golden State Groc |       or Bad Order slip)
+|                                   |
++-----------------------------------+
+| SP 124089                 [XM]    |  <-- Adhesive Label (Avery Presta 94200)
++-----------------------------------+      Applied to bottom outside of sleeve
+```
+
+### Recommended Supplies
+
+1. **Clear Card Sleeves (2.5" x 3.5")**:
+   - Standard 2.5" x 3.5" clear plastic trading card sleeves (often called "penny sleeves" or clear deck protectors by **Ultra-PRO**, **BCW**, or **Dragon Shield**).
+   - Clear on both front and back.
+2. **Sleeve Bottom Labels**:
+   - **Template**: **Avery Presta 94200** (or standard **Avery 5160 / 8160** compatible sheets).
+   - **Dimensions**: **1" x 2-5/8"** rectangle labels with 0.1" (7.2pt) rounded corners, arranged in 3 columns of 10 rows (30 labels per 8.5" x 11" sheet).
+   - **Label Material Options**:
+     - **Glossy Clear Labels** (e.g., Avery Presta 94200 Clear / Avery 18660 / 15660): **Highly recommended!** When applied to the bottom front exterior of the clear sleeve, the car marks and AAR badge appear to be printed directly on the sleeve, allowing whatever is behind or inside to show cleanly.
+     - **Matte White Labels** (e.g., Avery 5160 / 8160 / Presta 94200 White): Opaque labels providing high contrast text on the sleeve.
+   - **Text Positioning**:
+     - The reporting mark, car number, and AAR car type badge are formatted along the bottom of the label with a small bottom margin, sitting neatly along the bottom edge of the sleeve.
+3. **Cardstock for Backers**:
+   - 65 lb to 110 lb white cardstock (Letter size 8.5" x 11").
+   - Cut along the dashed hairlines to 2.5" x 3.5" (9 per sheet).
+4. **Waybill & Slip Papers**:
+   - **Loaded Waybills (`ops waybills`)**: Standard 20–24 lb bond paper or 65 lb light cardstock. The bottom 1" margin is clear, ensuring the sleeve label remains visible.
+   - **Empty Car Waybills (`ops empty-bills`)**: Canary / yellow 20–24 lb paper (prototype SP Form 151).
+   - **Bad Order Slips (`ops bad-orders`)**: Coral / pink / salmon paper (prototype SP Form 156).
+
+---
+
+### Step-by-Step Assembly
+
+1. **Generate and Print Backers**:
+   ```bash
+   ops cards backer --output output/sleeve_backers.html
+   ```
+   Print on white cardstock (Scale: 100% / Actual Size, Enable Background Graphics). Cut cards out and slip one into each plastic sleeve. This stays in the sleeve permanently.
+
+2. **Generate and Print Sleeve Labels**:
+   ```bash
+   ops cards label --output output/sleeve_labels.html
+   ```
+   - Print onto your Avery Presta 94200 or 5160 label sheet.
+   - *Tip:* Check the **"Print with Alignment Outlines"** toggle in the browser toolbar if you want to test alignment on plain paper before feeding pre-cut label stock into your printer.
+   - Peel each label and stick it across the bottom front of the matching car's sleeve.
+
+3. **Generate and Insert Waybills**:
+   ```bash
+   ops waybills --output output/prototype_waybills.html
+   ops empty-bills --output output/empty_car_waybills.html
+   ops bad-orders --output output/bad_order_slips.html
+   ```
+   Print on bond paper or light cardstock, cut out, and slip into the top opening of the sleeve in front of the backer card. When the car delivers or moves empty, simply swap the insert!
+
 

@@ -147,6 +147,21 @@ Then open in your browser:
 
 ---
 
+## Physical Supplies & Sleeve Assembly
+
+`opsTools` is designed around standard, easily sourced trading card and office supplies:
+
+| Component | Recommended Supply | Dimensions / Specs | Notes |
+| :--- | :--- | :--- | :--- |
+| **Car Card Sleeves** | **Ultra-PRO** or **BCW** standard clear card sleeves | 2.5" x 3.5" (standard trading card size) | Soft "penny sleeves" or premium clear deck protector sleeves. |
+| **Bottom Sleeve Labels** | **Avery Presta 94200** (or **Avery 5160 / 8160**) | 1" x 2-5/8" (30 per sheet, 3 x 10) | **Glossy Clear** labels (e.g., Avery 94200 Clear / 18660) are recommended for a seamless look on clear sleeves. White matte labels also work. |
+| **Card Backers** | 65 lb to 110 lb white cardstock | 8.5" x 11" (9 cards per sheet, 3 x 3) | Slipped permanently into the sleeve behind inserted waybills. |
+| **Prototype Waybills** | 20–24 lb bond paper or 65 lb cardstock | 8.5" x 11" (9 bills per sheet, 3 x 3) | Slipped into the top of the sleeve; bottom clear area leaves car marks visible. |
+| **Empty Car Bills** | Canary / Yellow 20–24 lb paper or cardstock | 8.5" x 11" (SP Form 151) | Slipped into the sleeve when car moves empty under car service rules. |
+| **Bad Order Slips** | Coral / Pink / Salmon paper or cardstock | 8.5" x 11" (SP Form 156) | Slipped into the sleeve when a car needs mechanical repairs. |
+
+---
+
 ## Printing Tips
 
 1. Open any generated HTML file in **Google Chrome**, **Safari**, or **Firefox**.
@@ -154,8 +169,12 @@ Then open in your browser:
 3. In print settings:
    - Paper size: **Letter (8.5" x 11")**
    - Margins: **None** or **Default** (CSS provides exact inch margins)
+   - Scale: **100% / Actual Size** (do not select "Fit to printable area" to avoid scaling Avery label grids)
    - Options: **Enable "Background graphics"** (to print colored bands, manila tints, and badges)
-4. Cut along the dashed hairline borders. Cards slip directly into standard Ultra-PRO 2.5" x 3.5" baseball card collector sleeves!
+4. **Sleeve Labels on Avery Sheets**:
+   - Die-cut borders are hidden by default when printing so no outlines print on pre-cut Avery stock.
+   - To test-print alignment on plain paper first, check the **"Print with Alignment Outlines"** box in the toolbar before printing.
+5. Cut along the dashed hairline borders for backers, waybills, and slips. Cards slip directly into standard 2.5" x 3.5" baseball card collector sleeves!
 
 ---
 
