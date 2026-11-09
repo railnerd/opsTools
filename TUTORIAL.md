@@ -420,9 +420,9 @@ ops switchlist \
 
 ```text
 +-----------------------------------+
-| [SOUTHERN PACIFIC]       [XM]     |  <-- Permanent Card Backer (2.5" x 3.5")
-| SP 124089               Boxcar    |      Inside clear sleeve
-| 40ft Steel Boxcar - Clean Rice    |
+| SP 124089                [XM]     |  <-- Permanent Card Backer (2.5" x 3.5")
+| 40ft Steel Boxcar (Class B-50-24) |      Inside clear sleeve
+| 40ft * 50 Ton * Boxcar Red        |
 +-----------------------------------+
 |                                   |
 |      [ WAYBILL INSERT ]           |  <-- Slipped in and out during ops
