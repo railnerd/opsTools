@@ -283,7 +283,7 @@ def build_parser():
     p_backer.add_argument("--output", "-o", default="output/sleeve_backers.html", help="Output HTML path")
     p_backer.set_defaults(func=cmd_cards_backer)
 
-    p_label = cards_subs.add_parser("label", help="Render 2.5x0.75 bottom sleeve labels")
+    p_label = cards_subs.add_parser("label", help="Render 2.5x0.375 bottom sleeve labels")
     p_label.add_argument("--roster", "-r", help="Path to roster YAML")
     p_label.add_argument("--output", "-o", default="output/sleeve_labels.html", help="Output HTML path")
     p_label.set_defaults(func=cmd_cards_label)
@@ -314,7 +314,7 @@ def build_parser():
     p_sw.add_argument("--train", help="Train ID name")
     p_sw.add_argument("--engine", help="Engine number and type")
     p_sw.add_argument("--conductor", help="Conductor name")
-    p_sw.add_argument("--half-sheet", action="store_true", help="Format as 5.5x8.5 half-sheets (2 per page)")
+    p_sw.add_argument("--half-sheet", action="store_true", help="Format as 4.25x11 tall & narrow timetable half-sheets (2 per page)")
     p_sw.add_argument("--output", "-o", default="output/switch_list.html", help="Output HTML path")
     p_sw.set_defaults(func=cmd_switchlist)
 

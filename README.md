@@ -11,13 +11,13 @@
 ### Core Features
 
 - **Baseball Card Sleeves (2.5" x 3.5")**:
-  - **Sleeve Backers**: Full 2.5" x 3.5" cardstock backer cards containing car specifications with a high-contrast car ID block in the lower 0.75" band.
-  - **Bottom Adhesive Labels**: 2.5" x 0.75" adhesive strips designed for direct application to sleeve exteriors.
+  - **Sleeve Backers**: Full 2.5" x 3.5" cardstock backer cards containing car specifications with a high-contrast car ID block in the lower 0.375" (3/8") band.
+  - **Bottom Adhesive Labels**: 2.5" x 0.375" (3/8") adhesive strips designed for direct application to sleeve exteriors, featuring aligned 3-column typewriter typography (marks, road number, and AAR code).
   - **Precision 3x3 Grid (Letter Sheet)**: Formatted for 8.5" x 11" paper (9 cards per sheet) with hairline cut guidelines.
 - **Prototypical Paperwork**:
-  - **Loaded Freight Waybill**: High-legibility AAR standard format with multi-railroad vintage typography, AAR accounting road codes (`730 — SOUTHERN PACIFIC`, `022 — SANTA FE RAILWAY`, `802 — UNION PACIFIC R.R.`, `840 — WESTERN PACIFIC R.R.`, `620 — PENNSYLVANIA R.R.`, `540 — NEW YORK CENTRAL`, `195 — BURLINGTON ROUTE`, `310 — GREAT NORTHERN RY.`), and authentic **pink paper stock** for perishable reefer (`RS`/`RP`) waybills.
-  - **Empty Car Waybills**: Traditional yellow/manila stock empty car slip bills and home route routing under Car Service Rules.
-  - **Bad Order Overlays**: Red/salmon slip overlays inserted in front of car paperwork to signal repairs needed at rip tracks.
+  - **Loaded Freight Waybill**: Modeled after authentic open-sided prototype AAR / Southern Pacific Form C.S. 102 (`721 SOUTHERN PACIFIC COMPANY 721`) with multi-railroad accounting codes (`022 SANTA FE`, `802 UNION PACIFIC`, `840 WESTERN PACIFIC`, `620 PENNSYLVANIA`, `540 NEW YORK CENTRAL`, `195 BURLINGTON`, `310 GREAT NORTHERN`), 50/50 station grid, and authentic **pink paper stock** for perishable reefer (`RS`/`RP`) waybills. Leaves a 0.42" unprinted clearance zone at the bottom so sleeve labels never obscure waybill text (with a screen-only dashed outline that disappears on print).
+  - **Empty Car Waybills**: Modeled after **Southern Pacific Form 151 (EMPTY CAR BILL)** on canary yellow stock with distinct **FOR HOME** and **FOR LOADING** routing sections.
+  - **Bad Order Overlays**: Modeled after **Southern Pacific Form 156 (BAD ORDER CAR BILL)** on coral/salmon stock, featuring authentic handwriting fonts (`Homemade Apple`, `Rock Salt`, `Permanent Marker`) matched consistently to individual car inspectors who sign each report.
 - **Prototypical Switch Lists**:
   - Modeled after **Southern Pacific Form 2603 (Conductor's Switch List)**.
   - Available as **Full-Sheet** and **Tall & Narrow Timetable Half-Sheet (4.25" x 11", 2 side-by-side per Letter page)** designed to slip directly inside an Employee Timetable or coat pocket.
@@ -31,6 +31,8 @@
   - Interactive dashboard with Virtual Baseball Card Sleeve Preview.
   - One-click print links for all documents.
   - Touch-friendly **Mobile Conductor Mode** (`/conductor`) with large check targets, progress tracking, and vibration feedback for phones and tablets.
+- **Authentic Typography**:
+  - Prototypical typewriter text rendered using Google Fonts (`Special Elite`), with personalized handwriting fonts (`Homemade Apple`, `Rock Salt`, `Permanent Marker`) on bad order slips.
 
 ---
 
@@ -71,7 +73,7 @@ This creates:
 ops cards backer --output output/sleeve_backers.html
 ```
 
-### Generate Sleeve Bottom Adhesive Labels
+### Generate Sleeve Bottom Adhesive Labels (2.5" x 0.375")
 ```bash
 ops cards label --output output/sleeve_labels.html
 ```
@@ -81,12 +83,12 @@ ops cards label --output output/sleeve_labels.html
 ops waybills --output output/prototype_waybills.html
 ```
 
-### Generate Empty Car Waybills (Yellow / Manila Stock)
+### Generate Empty Car Waybills (SP Form 151 Canary Stock)
 ```bash
 ops empty-bills --output output/empty_car_waybills.html
 ```
 
-### Generate Bad Order Slips (Red / Salmon Overlay)
+### Generate Bad Order Slips (SP Form 156 Coral Stock)
 ```bash
 ops bad-orders --output output/bad_order_slips.html
 ```
@@ -97,7 +99,7 @@ Full-sheet Form 2603:
 ops switchlist --train "SP Local 502" --output output/switch_list.html
 ```
 
-Half-sheet (5.5" x 8.5" two per Letter page for clipboards):
+Tall & narrow timetable half-sheet (4.25" x 11", 2 per Letter page to slip inside timetables):
 ```bash
 ops switchlist --train "SP Local 502" --half-sheet --output output/switch_list_half.html
 ```

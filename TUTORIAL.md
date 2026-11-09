@@ -175,19 +175,21 @@ Here, the car originates at an **off-layout** factory (`Deere & Mansur Works` in
 ```
 
 ### Multi-Railroad Waybill Typography & Perishable Pink Stock
-Following Tony Thompson's prototype waybill practices, `opsTools` automatically varies the visual appearance of each waybill based on its `origin_road` (or `waybill_number` prefix) and car/commodity type—using large, clean, logo-free headers so every field stays readable at arm's length on a 2.5" x 3.5" card:
+Following Tony Thompson's prototype waybill practices, `opsTools` automatically varies the visual appearance of each waybill based on its `origin_road` (or `waybill_number` prefix) and car/commodity type—modeled directly after prototype open-sided AAR Standard Forms (such as Southern Pacific Form C.S. 102):
 
 | Originating Railroad (`origin_road`) | AAR Road Code & Header | Form Number | Visual Style |
 | :--- | :--- | :--- | :--- |
-| **Southern Pacific** (`SP`, `PFE`) | `730 — SOUTHERN PACIFIC — 730` | `Form C.S. 102` | Classic serif header, solid rule border |
-| **Santa Fe** (`ATSF`, `SANTA FE`) | `022 — SANTA FE RAILWAY — 022` | `Form 504 Std` | Sans-serif header, double-rule navy border |
-| **Union Pacific** (`UP`, `UNION PACIFIC`) | `802 — UNION PACIFIC R.R. — 802` | `Form 3102-A` | Bold display header, solid rule border |
-| **Western Pacific** (`WP`, `WESTERN PACIFIC`) | `840 — WESTERN PACIFIC R.R. — 840` | `Form A.D. 104` | Clean sans-serif header, solid rule border |
-| **Pennsylvania RR** (`PRR`, `PENNSYLVANIA`) | `620 — PENNSYLVANIA R.R. — 620` | `Form A.D. 7101` | Serif header, maroon rule border |
-| **New York Central** (`NYC`, `NEW YORK CENTRAL`) | `540 — NEW YORK CENTRAL — 540` | `Form A.R. 10` | Bold sans-serif header, heavy rule border |
-| **Burlington Route** (`CB&Q`, `CBQ`, `BURLINGTON`) | `195 — BURLINGTON ROUTE — 195` | `Form 14-B` | Classic serif header, solid rule border |
-| **Great Northern** (`GN`, `GREAT NORTHERN`) | `310 — GREAT NORTHERN RY. — 310` | `Form 1205` | Sans-serif header, deep green border |
+| **Southern Pacific** (`SP`, `PFE`) | `721 SOUTHERN PACIFIC COMPANY 721` | `Form C.S. 102` | Classic serif header, open-sided AAR grid |
+| **Santa Fe** (`ATSF`, `SANTA FE`) | `022 SANTA FE RAILWAY 022` | `Form 504 Std` | Sans-serif header, open-sided AAR grid |
+| **Union Pacific** (`UP`, `UNION PACIFIC`) | `802 UNION PACIFIC R.R. CO. 802` | `Form 3102-A` | Bold display header, open-sided AAR grid |
+| **Western Pacific** (`WP`, `WESTERN PACIFIC`) | `840 WESTERN PACIFIC R.R. CO. 840` | `Form A.D. 104` | Clean sans-serif header, open-sided AAR grid |
+| **Pennsylvania RR** (`PRR`, `PENNSYLVANIA`) | `620 PENNSYLVANIA RAILROAD 620` | `Form A.D. 7101` | Serif header, open-sided AAR grid |
+| **New York Central** (`NYC`, `NEW YORK CENTRAL`) | `540 NEW YORK CENTRAL SYSTEM 540` | `Form A.R. 10` | Bold sans-serif header, open-sided AAR grid |
+| **Burlington Route** (`CB&Q`, `CBQ`, `BURLINGTON`) | `195 BURLINGTON ROUTE 195` | `Form 14-B` | Classic serif header, open-sided AAR grid |
+| **Great Northern** (`GN`, `GREAT NORTHERN`) | `310 GREAT NORTHERN RY. CO. 310` | `Form 1205` | Sans-serif header, open-sided AAR grid |
 
+- **Open-Sided AAR Layout**: Organized with a 50/50 two-column grid (`TO STATION STATE` &bull; `FROM STATION STATE`), full-width `CONSIGNEE AND ADDRESS` and `SHIPPER`, `ROUTE` paired with stacked `AAR CLASS` and `LENGTH/CAPY` sub-boxes, and full-width `COMMODITY` and `INSTRUCTIONS` sections.
+- **Sleeve Label Clearance**: The bottom 0.42" of each waybill is kept unprinted so the sleeve exterior car label never covers any text (with a subtle screen-only dashed guideline that disappears when printed).
 - **Perishable Freight Pink Stock**: Any waybill assigned to a refrigerator car (`car_aar_type: "RS"` or `"RP"`) or containing icing/refrigeration instructions is automatically titled **`PERISHABLE WAYBILL`** and printed on authentic **pink paper stock** (`#fdf0f2`).
 
 ---
@@ -196,8 +198,8 @@ Following Tony Thompson's prototype waybill practices, `opsTools` automatically 
 
 Not every car on a railroad moves under a loaded waybill. `sample_traffic.yaml` also lets you specify:
 
-### Empty Car Waybills (Manila/Yellow Slips)
-Used to spot an empty car at an on-layout industry for loading, or to return an empty foreign car toward its home road:
+### Empty Car Waybills (SP Form 151 Canary Stock)
+Modeled directly on Southern Pacific Form 151 (`EMPTY CAR BILL`), printed on authentic canary yellow card stock. The form automatically fills either the **`FOR LOADING`** section (to spot an empty car at an on-layout industry) or the **`FOR HOME`** section (to route an empty foreign car toward its home road under Car Service Rules) while leaving the alternate section blank:
 
 ```yaml
 empty_cars:
@@ -213,8 +215,8 @@ empty_cars:
     instructions: "Spot at Santa Maria Citrus & Vegetable Assn for vegetable loading."
 ```
 
-### Bad Order Slips (Red/Salmon Overlays)
-Slipped into the clear plastic sleeve in front of the current waybill when a car develops a mechanical defect and must be set out to the Rip Track:
+### Bad Order Slips (SP Form 156 Coral Stock)
+Modeled after Southern Pacific Form 156 (`BAD ORDER CAR BILL`), printed on coral/salmon stock. Slipped into the clear plastic sleeve in front of the car card when equipment develops a mechanical defect and must be set out to the Rip Track. Features authentic ruled `PROBLEM` lines, `FOR HOME` routing, and personalized handwriting fonts (`Homemade Apple`, `Rock Salt`, `Permanent Marker`) matched consistently to individual car inspectors who sign each bill:
 
 ```yaml
 bad_orders:
@@ -231,7 +233,7 @@ bad_orders:
 
 ## 5. Defining Your Freight Car Roster (`sample_roster.yaml` or `.csv`)
 
-Each car in `sample_roster.yaml` (or a spreadsheet exported to `.csv` such as [`sample_roster.csv`](opstools/data/sample_roster.csv)) generates a 2.5" x 3.5" sleeve backer card (or 2.5" x 0.75" bottom sleeve label):
+Each car in `sample_roster.yaml` (or a spreadsheet exported to `.csv` such as [`sample_roster.csv`](opstools/data/sample_roster.csv)) generates a 2.5" x 3.5" sleeve backer card (or 2.5" x 0.375" bottom sleeve label):
 
 ```yaml
 cars:
@@ -282,7 +284,7 @@ ops waybills -t my_layout/sample_traffic.yaml -o output/waybills.html
 ops empty-bills -t my_layout/sample_traffic.yaml -o output/empty_bills.html
 ops bad-orders -t my_layout/sample_traffic.yaml -o output/bad_orders.html
 
-# 4. Conductor Switch List (Full Sheet or Half-Sheet)
+# 4. Conductor Switch List (Full Sheet or Timetable Half-Sheet)
 ops switchlist \
   -l my_layout/sample_layout.yaml \
   -r my_layout/sample_roster.yaml \
@@ -290,7 +292,8 @@ ops switchlist \
   --train "Extra 2788 West (Local 502)" \
   --engine "SP 2788 (2-8-0)" \
   --conductor "J. D. Thompson" \
-  -o output/switch_list.html
+  --half-sheet \
+  -o output/switch_list_half.html
 ```
 
 ---
