@@ -174,21 +174,21 @@ Here, the car originates at an **off-layout** factory (`Deere & Mansur Works` in
     special_instructions: "Block wheels and check tie-down cables."
 ```
 
-### Multi-Railroad Waybill Typography, Heralds & Perishable Pink Stock
-Following Tony Thompson's prototype waybill practices, `opsTools` automatically varies the visual appearance of each waybill based on its `origin_road` (or `waybill_number` prefix) and car/commodity type:
+### Multi-Railroad Waybill Typography & Perishable Pink Stock
+Following Tony Thompson's prototype waybill practices, `opsTools` automatically varies the visual appearance of each waybill based on its `origin_road` (or `waybill_number` prefix) and car/commodity type—using large, clean, logo-free headers so every field stays readable at arm's length on a 2.5" x 3.5" card:
 
 | Originating Railroad (`origin_road`) | AAR Road Code & Header | Form Number | Visual Style |
 | :--- | :--- | :--- | :--- |
-| **Southern Pacific** (`SP`, `PFE`) | `730 — SOUTHERN PACIFIC COMPANY — 730` | `Form C.S. 102` | Serif header, circle `S.P. LINES` badge |
-| **Santa Fe** (`ATSF`, `SANTA FE`) | `022 — THE ATCHISON, TOPEKA AND SANTA FE RY. CO. — 022` | `Form 504 Standard` | Double-rule navy border, circle `Santa Fe` badge |
-| **Union Pacific** (`UP`, `UNION PACIFIC`) | `802 — UNION PACIFIC RAILROAD COMPANY — 802` | `Form 3102-A` | Bold display header, `UNION PACIFIC` shield badge |
-| **Western Pacific** (`WP`, `WESTERN PACIFIC`) | `840 — THE WESTERN PACIFIC RAILROAD COMPANY — 840` | `Form A.D. 104` | Condensed header, `FEATHER RIVER ROUTE` box badge |
-| **Pennsylvania RR** (`PRR`, `PENNSYLVANIA`) | `620 — THE PENNSYLVANIA RAILROAD — 620` | `Form A.D. 7101` | Maroon rule border, `PRR` keystone badge |
-| **New York Central** (`NYC`, `NEW YORK CENTRAL`) | `540 — NEW YORK CENTRAL SYSTEM — 540` | `Form A.R. 10` | Heavy rule border, `NEW YORK CENTRAL` oval badge |
-| **Burlington Route** (`CB&Q`, `CBQ`, `BURLINGTON`) | `195 — CHICAGO, BURLINGTON & QUINCY R.R. CO. — 195` | `Form 14-B` | Classic serif header, `Burlington Route` badge |
-| **Great Northern** (`GN`, `GREAT NORTHERN`) | `310 — GREAT NORTHERN RAILWAY COMPANY — 310` | `Form 1205` | Deep green border, `GREAT NORTHERN` badge |
+| **Southern Pacific** (`SP`, `PFE`) | `730 — SOUTHERN PACIFIC — 730` | `Form C.S. 102` | Classic serif header, solid rule border |
+| **Santa Fe** (`ATSF`, `SANTA FE`) | `022 — SANTA FE RAILWAY — 022` | `Form 504 Std` | Sans-serif header, double-rule navy border |
+| **Union Pacific** (`UP`, `UNION PACIFIC`) | `802 — UNION PACIFIC R.R. — 802` | `Form 3102-A` | Bold display header, solid rule border |
+| **Western Pacific** (`WP`, `WESTERN PACIFIC`) | `840 — WESTERN PACIFIC R.R. — 840` | `Form A.D. 104` | Clean sans-serif header, solid rule border |
+| **Pennsylvania RR** (`PRR`, `PENNSYLVANIA`) | `620 — PENNSYLVANIA R.R. — 620` | `Form A.D. 7101` | Serif header, maroon rule border |
+| **New York Central** (`NYC`, `NEW YORK CENTRAL`) | `540 — NEW YORK CENTRAL — 540` | `Form A.R. 10` | Bold sans-serif header, heavy rule border |
+| **Burlington Route** (`CB&Q`, `CBQ`, `BURLINGTON`) | `195 — BURLINGTON ROUTE — 195` | `Form 14-B` | Classic serif header, solid rule border |
+| **Great Northern** (`GN`, `GREAT NORTHERN`) | `310 — GREAT NORTHERN RY. — 310` | `Form 1205` | Sans-serif header, deep green border |
 
-- **Perishable Freight Pink Stock**: Any waybill assigned to a refrigerator car (`car_aar_type: "RS"` or `"RP"`) or containing icing/refrigeration instructions is automatically titled **`PERISHABLE FREIGHT WAYBILL`** and printed on authentic **pink paper stock** (`#fdf0f2`).
+- **Perishable Freight Pink Stock**: Any waybill assigned to a refrigerator car (`car_aar_type: "RS"` or `"RP"`) or containing icing/refrigeration instructions is automatically titled **`PERISHABLE WAYBILL`** and printed on authentic **pink paper stock** (`#fdf0f2`).
 
 ---
 

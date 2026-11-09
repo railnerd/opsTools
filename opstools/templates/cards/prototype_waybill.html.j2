@@ -3,6 +3,9 @@
 <head>
 <meta charset="UTF-8">
 <title>AAR Prototypical Freight Waybills (Tony Thompson Style)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Special+Elite&display=swap" rel="stylesheet">
 <style>
   @page {
     size: letter portrait;
@@ -14,7 +17,7 @@
     print-color-adjust: exact;
   }
   body {
-    font-family: "Times New Roman", Times, serif;
+    font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
     margin: 0;
     padding: 0;
     background: #f0f0f0;
@@ -45,205 +48,208 @@
     height: 3.5in;
     position: relative;
     border: 1px dashed #aaa;
-    padding: 0.06in;
+    padding: 0.05in;
     background: #fff;
     overflow: hidden;
   }
 
+  /* Open-sided AAR / Tony Thompson Waybill Form */
   .waybill-card {
-    border: 1.5px solid #111;
     height: 100%;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    font-size: 6.5pt;
-    line-height: 1.15;
-  }
-
-  /* Road-Specific Border & Header Typography Variations */
-  .border-sp { border: 2px solid #111; }
-  .border-atsf { border: 3px double #0f2c59; }
-  .border-up { border: 2px solid #1a1a1a; }
-  .border-prr { border: 2px solid #4a1212; }
-  .border-nyc { border: 2.5px solid #1c2833; }
-  .border-wp { border: 2px solid #2c3e50; }
-  .border-cbq { border: 2px solid #111; }
-  .border-gn { border: 2px solid #145a32; }
-
-  .font-sp .wb-carrier { font-family: Georgia, "Times New Roman", serif; letter-spacing: 0.4px; }
-  .font-atsf .wb-carrier { font-family: "Helvetica Neue", Arial, sans-serif; letter-spacing: 0.2px; color: #0f2c59; }
-  .font-up .wb-carrier { font-family: "Trebuchet MS", Impact, sans-serif; letter-spacing: 0.6px; }
-  .font-prr .wb-carrier { font-family: "Palatino Linotype", "Book Antiqua", Palatino, serif; color: #4a1212; }
-  .font-nyc .wb-carrier { font-family: "Gill Sans", "Segoe UI", Arial, sans-serif; letter-spacing: 0.8px; }
-  .font-wp .wb-carrier { font-family: "Arial Narrow", Arial, sans-serif; letter-spacing: 0.5px; }
-
-  /* Waybill Header */
-  .wb-header {
-    border-bottom: 1.5px solid #111;
-    padding: 2px 4px;
-  }
-  .wb-header-top {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 3px;
-  }
-  .wb-carrier {
-    font-size: 6.2pt;
-    font-weight: 900;
-    text-transform: uppercase;
-    text-align: center;
-    flex: 1;
+    padding: 2px 4px 0 4px;
+    color: #000;
+    font-size: 7.5pt;
     line-height: 1.1;
   }
-  .wb-title-row {
+
+  /* Header Section */
+  .wb-header {
+    text-align: center;
+    border-bottom: 1px solid #000;
+    padding-bottom: 2px;
+  }
+  .wb-form-corner {
+    text-align: right;
+    font-size: 4.5pt;
+    font-weight: 700;
+    line-height: 1;
+    color: #222;
+  }
+  .wb-carrier-row {
     display: flex;
     justify-content: space-between;
     align-items: baseline;
-    margin-top: 1px;
-  }
-  .wb-form-no {
-    font-family: Arial, sans-serif;
-    font-size: 4.8pt;
-    color: #333;
-  }
-  .wb-title {
-    font-size: 6.8pt;
-    font-weight: 800;
-    letter-spacing: 0.6px;
+    padding: 0 4px;
+    font-size: 8pt;
+    font-weight: 900;
+    letter-spacing: 0.3px;
     text-transform: uppercase;
   }
-  .wb-title-perishable {
-    color: #900;
-    text-decoration: underline;
+  .wb-title {
+    font-family: Georgia, "Times New Roman", Times, serif;
+    font-size: 11pt;
+    font-weight: 900;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    margin: 1px 0;
+    line-height: 1.05;
   }
-  .wb-meta-row {
+  .wb-subtitle {
+    font-family: "Arial Narrow", "Helvetica Neue", Helvetica, Arial, sans-serif;
+    font-size: 4.1pt;
+    font-weight: 800;
+    letter-spacing: -0.1px;
+    text-transform: uppercase;
+    white-space: nowrap;
+    margin-top: 1px;
+  }
+
+  /* 2-Column 50/50 Grid */
+  .wb-row-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    border-bottom: 1px solid #000;
+  }
+  .wb-col-left {
+    border-right: 1px solid #000;
+    padding: 1.5px 3px 1.5px 2px;
+  }
+  .wb-col-right {
+    padding: 1.5px 2px 1.5px 3px;
+  }
+
+  /* Labels */
+  .wb-label-split {
     display: flex;
     justify-content: space-between;
     font-size: 5.5pt;
+    font-weight: 800;
     text-transform: uppercase;
-    margin-top: 1px;
-    font-family: Arial, sans-serif;
-    border-top: 0.5px solid #555;
-    padding-top: 1px;
-  }
-
-  /* Miniature Railroad Heralds */
-  .herald-badge {
-    font-family: Arial, sans-serif;
-    font-size: 4.8pt;
-    font-weight: 900;
-    padding: 1px 3px;
+    margin-bottom: 1px;
     line-height: 1;
-    white-space: nowrap;
-    flex-shrink: 0;
   }
-  .herald-sp {
-    border: 1.2px solid #78281f;
-    border-radius: 50%;
-    color: #78281f;
-    padding: 2px 3px;
-  }
-  .herald-atsf {
-    border: 1.2px solid #0f2c59;
-    border-radius: 50%;
-    color: #0f2c59;
-    background: #fff;
-    padding: 2px 3px;
-  }
-  .herald-up {
-    border: 1.2px solid #b03a2e;
-    border-bottom-left-radius: 5px;
-    border-bottom-right-radius: 5px;
-    color: #0f2c59;
-    background: #fff;
-  }
-  .herald-prr {
-    border: 1.2px solid #641e16;
-    background: #641e16;
-    color: #fff;
-    clip-path: polygon(15% 0%, 85% 0%, 100% 35%, 80% 100%, 20% 100%, 0% 35%);
-    padding: 2px 4px;
-  }
-  .herald-nyc {
-    border: 1.2px solid #111;
-    border-radius: 50%;
-    padding: 1px 4px;
-  }
-  .herald-wp, .herald-cbq, .herald-gn, .herald-generic {
-    border: 1px solid #222;
-    padding: 1px 3px;
-  }
-
-  /* Typewriter Text Styling */
-  .typewriter {
-    font-family: "Courier New", Courier, monospace;
-    font-weight: bold;
-    color: #0b172a;
-    letter-spacing: -0.2px;
-  }
-
-  .wb-box {
-    border-bottom: 1px solid #222;
-    padding: 2px 4px;
-  }
-  .wb-box-label {
-    font-family: Arial, sans-serif;
-    font-size: 5pt;
+  .wb-label {
+    font-size: 5.5pt;
+    font-weight: 800;
     text-transform: uppercase;
-    font-weight: bold;
-    color: #444;
     display: block;
-    line-height: 1;
+    margin-bottom: 2px;
+    line-height: 1.05;
+  }
+  .wb-label-inline {
+    font-size: 5.5pt;
+    font-weight: 800;
+  }
+  .wb-label-inline small {
+    font-size: 4.8pt;
+    font-weight: 700;
+    text-transform: none;
   }
 
-  .wb-two-col {
-    display: flex;
-    border-bottom: 1px solid #222;
-  }
-  .wb-col-left {
-    flex: 1.2;
-    border-right: 1px solid #222;
-    padding: 2px 4px;
-  }
-  .wb-col-right {
-    flex: 0.8;
-    padding: 2px 4px;
-  }
-
-  .wb-car-block {
-    background: rgba(0,0,0,0.04);
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    border-bottom: 1.5px solid #111;
-    padding: 2px 4px;
-  }
-  .wb-car-id {
-    font-size: 9pt;
-  }
-  .wb-car-kind {
-    font-family: Arial, sans-serif;
-    font-size: 7.5pt;
-    font-weight: bold;
-    background: #222;
-    color: #fff;
-    padding: 0 4px;
-    border-radius: 2px;
-  }
-
-  .wb-body {
-    flex: 1;
+  /* Right-side stacked sub-boxes next to ROUTE */
+  .wb-route-right {
     display: flex;
     flex-direction: column;
   }
+  .wb-subbox {
+    border-bottom: 1px solid #000;
+    padding: 2px 2px 2px 3px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .wb-subbox:last-child {
+    border-bottom: none;
+  }
+  .wb-subbox-label {
+    font-size: 4.6pt;
+    font-weight: 800;
+    text-transform: uppercase;
+    line-height: 1.05;
+  }
 
-  .wb-instructions {
-    background: rgba(255,255,255,0.45);
-    padding: 2px 4px;
+  /* Full-width Commodity & Instructions sections */
+  .wb-pkgs-bar {
+    display: flex;
+    border-bottom: 1px solid #000;
+    padding: 1.5px 2px;
     font-size: 5.5pt;
-    border-top: 1px solid #555;
-    min-height: 24px;
+    font-weight: 800;
+    text-transform: uppercase;
+    gap: 18px;
+  }
+  .wb-articles-box {
+    border-bottom: 1px solid #000;
+    padding: 3px 2px;
+    min-height: 0.36in;
+    display: flex;
+    align-items: center;
+  }
+  .wb-instructions-box {
+    border-bottom: 1px solid #000;
+    padding: 2px 2px 3px 2px;
+    min-height: 0.42in;
+  }
+  .wb-instr-header {
+    font-size: 4.8pt;
+    font-weight: 800;
+    line-height: 1.08;
+    margin-bottom: 1px;
+  }
+
+  /* Typewriter Text (Special Elite) */
+  .typewriter {
+    font-family: "Special Elite", "American Typewriter", "Courier New", Courier, monospace;
+    font-weight: normal;
+    color: #000;
+    letter-spacing: -0.2px;
+  }
+
+  .val-station {
+    font-size: 9.5pt;
+    line-height: 1.02;
+  }
+  .val-party {
+    font-size: 8.5pt;
+    line-height: 1.1;
+  }
+  .val-spot {
+    font-size: 7.5pt;
+    line-height: 1.08;
+    color: #222;
+  }
+  .val-route {
+    font-size: 8.5pt;
+    line-height: 1.12;
+    margin-top: 2px;
+  }
+  .val-subbox {
+    font-size: 8.5pt;
+    line-height: 1;
+    padding-right: 2px;
+  }
+  .val-commodity {
+    font-size: 9pt;
+    line-height: 1.12;
+  }
+  .val-instr {
+    font-size: 7.5pt;
+    line-height: 1.1;
+  }
+
+  /* Bottom 0.42" left unprinted behind the 0.375" clear car label on the plastic sleeve */
+  .wb-sleeve-clearance {
+    height: 0.42in;
+    flex-shrink: 0;
+    border-top: 1px dashed rgba(0, 0, 0, 0.2);
+  }
+  @media print {
+    .wb-sleeve-clearance {
+      border-top: none !important;
+    }
   }
 
   .controls-bar {
@@ -274,7 +280,7 @@
 <div class="controls-bar no-print">
   <div>
     <strong>AAR Prototypical Freight Waybills (2.5" x 3.5")</strong> &mdash; 
-    <span>{{ waybills|length }} Waybills (Multi-Road Typography & Perishable Pink Stock)</span>
+    <span>{{ waybills|length }} Waybills</span>
   </div>
   <button class="btn-print" onclick="window.print()">Print Waybills (Letter 3x3)</button>
 </div>
@@ -284,77 +290,93 @@
   {% for wb in page_wbs %}
   {% set style = wb.road_style %}
   <div class="waybill-cell">
-    <div class="waybill-card {{ style.border_style }} {{ style.font_class }}" style="background: {{ style.paper_tint }};">
+    <div class="waybill-card {{ style.font_class }}" style="background: {{ style.paper_tint }};">
       <div>
-        <div class="wb-header" style="background: {{ style.header_tint }};">
-          <div class="wb-header-top">
-            <span class="herald-badge herald-{{ style.herald }}">{{ style.herald_text }}</span>
-            <div class="wb-carrier">{{ style.full_name }}</div>
+        <!-- Header -->
+        <div class="wb-header">
+          <div class="wb-form-corner">{{ style.form_no }}</div>
+          <div class="wb-carrier-row" data-carrier="{{ style.full_name }}">
+            <span>{{ style.road_code }}</span>
+            <span>{{ style.carrier_name }}</span>
+            <span>{{ style.road_code }}</span>
           </div>
-          <div class="wb-title-row">
-            <span class="wb-form-no">{{ style.form_no }}</span>
-            <span class="wb-title {% if wb.is_perishable %}wb-title-perishable{% endif %}">{{ style.title_override }}</span>
-          </div>
-          <div class="wb-meta-row">
-            <span>WB NO: <strong class="typewriter">{{ wb.waybill_number }}</strong></span>
-            <span>DATE: <strong class="typewriter">{{ wb.date }}</strong></span>
-          </div>
+          <div class="wb-title">{{ style.title_override }}</div>
+          <div class="wb-subtitle">TO BE USED FOR SINGLE CONSIGNMENTS, CARLOAD AND LESS CARLOAD</div>
         </div>
 
-        <div class="wb-car-block">
-          <div>
-            <span class="wb-box-label">Car Initial & Number</span>
-            <span class="typewriter wb-car-id">{{ wb.car_reporting_marks or 'POOL' }} {{ wb.car_number or '' }}</span>
-          </div>
-          <span class="wb-car-kind">{{ wb.car_aar_type }}</span>
-        </div>
-
-        <div class="wb-two-col">
+        <!-- Row 1: TO STATION STATE | FROM STATION STATE -->
+        <div class="wb-row-2">
           <div class="wb-col-left">
-            <span class="wb-box-label">TO STATION, STATE</span>
-            <div class="typewriter">{{ wb.destination_station }}</div>
+            <div class="wb-label-split">
+              <span>TO</span><span>STATION</span><span>STATE</span>
+            </div>
+            <div class="typewriter val-station">{{ wb.destination_station }}</div>
           </div>
           <div class="wb-col-right">
-            <span class="wb-box-label">TRACK / SPOT</span>
-            <div class="typewriter" style="font-size: 5.5pt;">{{ wb.destination_track or 'HOLD' }}</div>
+            <div class="wb-label-split">
+              <span>FROM</span><span>STATION</span><span>STATE</span>
+            </div>
+            <div class="typewriter val-station">{{ wb.origin_station }}</div>
           </div>
         </div>
 
-        <div class="wb-box">
-          <span class="wb-box-label">CONSIGNEE</span>
-          <div class="typewriter">{{ wb.consignee }}</div>
-        </div>
-
-        <div class="wb-box">
-          <span class="wb-box-label">ROUTE</span>
-          <div class="typewriter" style="font-size: 6pt;">{{ wb.route }}</div>
-        </div>
-
-        <div class="wb-box">
-          <span class="wb-box-label">FROM STATION, STATE & SHIPPER</span>
-          <div class="typewriter">{{ wb.origin_station }}</div>
-          <div class="typewriter" style="font-size: 6pt;">{{ wb.shipper }}</div>
-        </div>
-      </div>
-
-      <div class="wb-body">
-        <div class="wb-box" style="flex: 1;">
-          <span class="wb-box-label">DESCRIPTION OF ARTICLES / COMMODITY</span>
-          <div class="typewriter" style="margin-top: 1px;">{{ wb.commodity }}</div>
-          {% if wb.weight_lbs %}
-          <div style="font-size: 5.5pt; color: #555; margin-top: 2px;">
-            WEIGHT: <span class="typewriter">{{ wb.weight_lbs }} LBS</span>
+        <!-- Row 2: CONSIGNEE AND ADDRESS | SHIPPER -->
+        <div class="wb-row-2" style="min-height: 0.42in;">
+          <div class="wb-col-left">
+            <span class="wb-label">CONSIGNEE AND ADDRESS</span>
+            <div class="typewriter val-party">{{ wb.consignee }}</div>
+            {% if wb.destination_track %}
+            <div class="typewriter val-spot">{{ wb.destination_track }}</div>
+            {% endif %}
           </div>
+          <div class="wb-col-right">
+            <span class="wb-label">SHIPPER</span>
+            <div class="typewriter val-party">{{ wb.shipper }}</div>
+          </div>
+        </div>
+
+        <!-- Row 3: ROUTE | AAR CLASS / LENGTH-CAPY -->
+        <div class="wb-row-2">
+          <div class="wb-col-left">
+            <div class="wb-label-inline">ROUTE <small>Show in route order</small></div>
+            <div class="typewriter val-route">{{ wb.route }}</div>
+          </div>
+          <div class="wb-route-right">
+            <div class="wb-subbox">
+              <div class="wb-subbox-label">AAR CLASS OF<br>CAR ORDERED</div>
+              <div class="typewriter val-subbox">{{ wb.car_aar_type }}</div>
+            </div>
+            <div class="wb-subbox">
+              <div class="wb-subbox-label">LENGTH/CAPY OF<br>CAR ORDERED</div>
+              <div class="typewriter val-subbox">40' 50T</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Row 4: NO. PKGS. | DESCRIPTION OF ARTICLES -->
+        <div class="wb-pkgs-bar">
+          <span>NO. PKGS.</span>
+          <span>DESCRIPTION OF ARTICLES</span>
+        </div>
+        <div class="wb-articles-box">
+          <div class="typewriter val-commodity">{{ wb.commodity }}</div>
+        </div>
+
+        <!-- Row 5: ON C. L. TRAFFIC - INSTRUCTIONS & EXCEPTIONS -->
+        <div class="wb-instructions-box">
+          <div class="wb-instr-header">
+            ON C. L. TRAFFIC - INSTRUCTIONS<br>
+            (Regarding Icing, Ventilation, Etc.)<br>
+            &amp; EXCEPTIONS
+          </div>
+          {% if wb.special_instructions %}
+          <div class="typewriter val-instr">{{ wb.special_instructions }}</div>
           {% endif %}
         </div>
-
-        {% if wb.special_instructions %}
-        <div class="wb-instructions">
-          <span class="wb-box-label" style="color: #a00;">SPECIAL INSTRUCTIONS</span>
-          <div class="typewriter" style="font-size: 5.5pt;">{{ wb.special_instructions }}</div>
-        </div>
-        {% endif %}
       </div>
+
+      <!-- Clear Bottom Zone so Sleeve Car Label (0.5") sits cleanly at the bottom -->
+      <div class="wb-sleeve-clearance"></div>
     </div>
   </div>
   {% endfor %}

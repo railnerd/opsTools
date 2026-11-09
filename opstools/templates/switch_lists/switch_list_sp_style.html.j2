@@ -3,6 +3,9 @@
 <head>
 <meta charset="UTF-8">
 <title>{{ sheet.form_number }} - {{ sheet.train_id }}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Special+Elite&display=swap" rel="stylesheet">
 <style>
   @page {
     size: letter portrait;
@@ -82,8 +85,8 @@
     color: #555;
   }
   .meta-val {
-    font-family: "Courier New", Courier, monospace;
-    font-weight: bold;
+    font-family: "Special Elite", "American Typewriter", "Courier New", Courier, monospace;
+    font-weight: normal;
     font-size: 9.5pt;
   }
 
@@ -109,9 +112,9 @@
     vertical-align: middle;
   }
 
-  .typewriter {
-    font-family: "Courier New", Courier, monospace;
-    font-weight: bold;
+  .typewriter, .typewriter strong {
+    font-family: "Special Elite", "American Typewriter", "Courier New", Courier, monospace;
+    font-weight: normal;
   }
 
   .badge-action {

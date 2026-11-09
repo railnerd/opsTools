@@ -95,9 +95,10 @@ def test_generate_waybills_from_opsig():
 
 
 def test_cli_opsig_commands(tmp_path):
+    sample_db = str(Path(__file__).resolve().parent.parent / "opstools" / "data" / "sample_opsig_db.txt")
     # 1. Test search
     res_search = subprocess.run(
-        [sys.executable, "-m", "opstools.cli", "opsig", "search", "--commodity", "Celery"],
+        [sys.executable, "-m", "opstools.cli", "opsig", "search", "--file", sample_db, "--commodity", "Celery"],
         capture_output=True,
         text=True,
     )
@@ -114,6 +115,8 @@ def test_cli_opsig_commands(tmp_path):
             "opstools.cli",
             "opsig",
             "generate-waybills",
+            "--file",
+            sample_db,
             "--count",
             "6",
             "--max-year",
@@ -131,4 +134,5 @@ def test_cli_opsig_commands(tmp_path):
     assert res_gen.returncode == 0
     assert out_html.exists()
     assert out_yaml.exists()
-    assert "FREIGHT WAYBILL" in out_html.read_text(encoding="utf-8")
+    html_text = out_html.read_text(encoding="utf-8")
+    assert "FREIGHT WAYBILL" in html_text or "PERISHABLE WAYBILL" in html_text

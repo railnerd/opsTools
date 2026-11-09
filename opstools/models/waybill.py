@@ -1,96 +1,74 @@
+import hashlib
+import random
 from typing import Optional, Dict, Any
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 
-# Prototype Railroad Accounting Codes, Form Numbers, Heralds, and Typography Styles
+# Prototype Railroad Accounting Codes, Form Numbers, and Typography Styles (No Logos)
 RAILROAD_WAYBILL_STYLES: Dict[str, Dict[str, Any]] = {
     "SP": {
-        "road_code": "730",
-        "full_name": "730 — SOUTHERN PACIFIC COMPANY — 730",
-        "form_no": "Form C.S. 102 (Rev. 4-50)",
-        "herald": "sp",
-        "herald_text": "S.P. LINES",
+        "road_code": "721",
+        "carrier_name": "SOUTHERN PACIFIC COMPANY",
+        "full_name": "721 SOUTHERN PACIFIC COMPANY 721",
+        "form_no": "Form C.S. 102",
         "font_class": "font-sp",
-        "border_style": "border-sp",
         "paper_tint": "#fffdf7",
-        "header_tint": "#f5f1e4",
     },
     "ATSF": {
         "road_code": "022",
-        "full_name": "022 — THE ATCHISON, TOPEKA AND SANTA FE RY. CO. — 022",
-        "form_no": "Form 504 Standard",
-        "herald": "atsf",
-        "herald_text": "Santa Fe",
+        "carrier_name": "SANTA FE RAILWAY",
+        "full_name": "022 SANTA FE RAILWAY 022",
+        "form_no": "Form 504 Std",
         "font_class": "font-atsf",
-        "border_style": "border-atsf",
         "paper_tint": "#fdfcf7",
-        "header_tint": "#eef3f7",
     },
     "UP": {
         "road_code": "802",
-        "full_name": "802 — UNION PACIFIC RAILROAD COMPANY — 802",
+        "carrier_name": "UNION PACIFIC R.R. CO.",
+        "full_name": "802 UNION PACIFIC R.R. CO. 802",
         "form_no": "Form 3102-A",
-        "herald": "up",
-        "herald_text": "UNION PACIFIC",
         "font_class": "font-up",
-        "border_style": "border-up",
         "paper_tint": "#fffef6",
-        "header_tint": "#f9f3d9",
     },
     "WP": {
         "road_code": "840",
-        "full_name": "840 — THE WESTERN PACIFIC RAILROAD COMPANY — 840",
+        "carrier_name": "WESTERN PACIFIC R.R. CO.",
+        "full_name": "840 WESTERN PACIFIC R.R. CO. 840",
         "form_no": "Form A.D. 104",
-        "herald": "wp",
-        "herald_text": "FEATHER RIVER ROUTE",
         "font_class": "font-wp",
-        "border_style": "border-wp",
         "paper_tint": "#fbfaf5",
-        "header_tint": "#f2efe6",
     },
     "PRR": {
         "road_code": "620",
-        "full_name": "620 — THE PENNSYLVANIA RAILROAD — 620",
+        "carrier_name": "PENNSYLVANIA RAILROAD",
+        "full_name": "620 PENNSYLVANIA RAILROAD 620",
         "form_no": "Form A.D. 7101",
-        "herald": "prr",
-        "herald_text": "PRR",
         "font_class": "font-prr",
-        "border_style": "border-prr",
         "paper_tint": "#fcfaf5",
-        "header_tint": "#f5ebe9",
     },
     "NYC": {
         "road_code": "540",
-        "full_name": "540 — NEW YORK CENTRAL SYSTEM — 540",
+        "carrier_name": "NEW YORK CENTRAL SYSTEM",
+        "full_name": "540 NEW YORK CENTRAL SYSTEM 540",
         "form_no": "Form A.R. 10",
-        "herald": "nyc",
-        "herald_text": "NEW YORK CENTRAL",
         "font_class": "font-nyc",
-        "border_style": "border-nyc",
         "paper_tint": "#fafaf8",
-        "header_tint": "#eceff1",
     },
     "CBQ": {
         "road_code": "195",
-        "full_name": "195 — CHICAGO, BURLINGTON & QUINCY R.R. CO. — 195",
+        "carrier_name": "BURLINGTON ROUTE",
+        "full_name": "195 BURLINGTON ROUTE 195",
         "form_no": "Form 14-B",
-        "herald": "cbq",
-        "herald_text": "Burlington Route",
         "font_class": "font-cbq",
-        "border_style": "border-cbq",
         "paper_tint": "#fdfcf8",
-        "header_tint": "#f3efe8",
     },
     "GN": {
         "road_code": "310",
-        "full_name": "310 — GREAT NORTHERN RAILWAY COMPANY — 310",
+        "carrier_name": "GREAT NORTHERN RY. CO.",
+        "full_name": "310 GREAT NORTHERN RY. CO. 310",
         "form_no": "Form 1205",
-        "herald": "gn",
-        "herald_text": "GREAT NORTHERN",
         "font_class": "font-gn",
-        "border_style": "border-gn",
         "paper_tint": "#fbfcf9",
-        "header_tint": "#eaf2ed",
     },
 }
 
@@ -131,7 +109,7 @@ class WaybillRecord(BaseModel):
     def road_style(self) -> Dict[str, Any]:
         """
         Resolves the originating railroad's typography, accounting road code,
-        form number, and herald badge from `origin_road` or `waybill_number`.
+        and form number from `origin_road` or `waybill_number`.
         """
         orig = self.origin_road.upper()
         wb_prefix = (self.waybill_number or "").split("-")[0].upper()
@@ -159,21 +137,17 @@ class WaybillRecord(BaseModel):
         else:
             style = {
                 "road_code": "000",
-                "full_name": self.origin_road.upper(),
-                "form_no": "A.A.R. Standard Form No. AD-98",
-                "herald": "generic",
-                "herald_text": orig.split()[0] if orig else "RR",
+                "carrier_name": self.origin_road.upper(),
+                "full_name": f"000 {self.origin_road.upper()} 000",
+                "form_no": "A.A.R. Form AD-98",
                 "font_class": "font-generic",
-                "border_style": "border-generic",
                 "paper_tint": "#fffdf7",
-                "header_tint": "#f7f4ea",
             }
 
         # Apply pink paper stock for perishable freight waybills (Tony Thompson style)
         if self.is_perishable:
             style["paper_tint"] = "#fdf0f2"
-            style["header_tint"] = "#f9dce1"
-            style["title_override"] = "PERISHABLE FREIGHT WAYBILL"
+            style["title_override"] = "PERISHABLE WAYBILL"
         else:
             style["title_override"] = "FREIGHT WAYBILL"
 
@@ -182,8 +156,8 @@ class WaybillRecord(BaseModel):
 
 class EmptyCarRecord(BaseModel):
     """
-    Empty car slip / home route card.
-    Historically printed on yellow / manila card stock.
+    Empty car slip / home route card (SP Form 151 style).
+    Historically printed on canary yellow card stock.
     """
     reporting_marks: str = Field(..., description="Car initial")
     car_number: str = Field(..., description="Car number")
@@ -194,12 +168,32 @@ class EmptyCarRecord(BaseModel):
     destination_track: Optional[str] = Field("Holding Yard", description="Track or classification")
     billing_station: str = Field(..., description="Station issuing the empty slip")
     date: Optional[str] = Field("OCT 15 1953", description="Date issued")
+    purpose: Optional[str] = Field(None, description="'loading' or 'home' (auto-inferred if omitted)")
     instructions: str = Field("Return empty via Reverse Route or direct to home rails under Car Service Rules.")
+
+    @property
+    def is_for_loading(self) -> bool:
+        """
+        Determines whether the empty car is moving 'FOR LOADING' vs 'FOR HOME' on Form 151.
+        """
+        if self.purpose:
+            return self.purpose.lower().startswith("load")
+        text = f"{self.instructions} {self.destination_track or ''}".lower()
+        return any(k in text for k in ("load", "spot", "spur", "packing", "house", "industry"))
+
+
+# Roster of Car Inspectors and their distinct handwriting styles
+INSPECTOR_HANDWRITING_MAP: Dict[str, str] = {
+    "E. H. Miller": "hand-apple",
+    "C. R. Vance": "hand-rocksalt",
+    "W. J. O'Brien": "hand-marker",
+}
+HANDWRITING_CLASSES = ["hand-apple", "hand-rocksalt", "hand-marker"]
 
 
 class BadOrderRecord(BaseModel):
     """
-    Bad order slip overlay.
+    Bad order slip overlay (SP Form 156 style).
     Historically red/salmon colored slip inserted in front of car paperwork.
     """
     reporting_marks: str = Field(...)
@@ -208,4 +202,42 @@ class BadOrderRecord(BaseModel):
     station_set_out: str = Field(..., description="Station where car must be set out")
     track: str = Field("Rip Track", description="Repair / Rip track")
     date: Optional[str] = Field("OCT 15 1953")
-    inspector: Optional[str] = Field("E. H. Miller, Car Foreman")
+    inspector: Optional[str] = Field(None, description="Car inspector name; randomly assigned if omitted")
+    handwriting_font: Optional[str] = Field(None, description="Optional override: 'apple', 'rocksalt', or 'marker'")
+
+    @model_validator(mode="after")
+    def assign_inspector_if_missing(self) -> "BadOrderRecord":
+        if not self.inspector:
+            self.inspector = random.choice(list(INSPECTOR_HANDWRITING_MAP.keys()))
+        return self
+
+    @property
+    def inspector_signature(self) -> str:
+        """
+        Returns the clean signature name (stripping titles like ', Car Inspector' if present).
+        """
+        if not self.inspector:
+            return "E. H. Miller"
+        return self.inspector.split(",")[0].strip()
+
+    @property
+    def handwriting_class(self) -> str:
+        """
+        Keeps handwriting consistent for a given inspector across all reports they write and sign.
+        """
+        if self.handwriting_font:
+            key = self.handwriting_font.lower()
+            if "rock" in key or "salt" in key:
+                return "hand-rocksalt"
+            if "marker" in key or "perm" in key:
+                return "hand-marker"
+            return "hand-apple"
+
+        sig = self.inspector_signature
+        for known_name, font_cls in INSPECTOR_HANDWRITING_MAP.items():
+            if known_name.lower() in sig.lower():
+                return font_cls
+
+        # Deterministic fallback for any custom employee name so their handwriting never changes
+        digest = int(hashlib.md5(sig.lower().encode("utf-8")).hexdigest(), 16)
+        return HANDWRITING_CLASSES[digest % len(HANDWRITING_CLASSES)]

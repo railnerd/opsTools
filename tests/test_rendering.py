@@ -27,7 +27,7 @@ def test_render_sleeve_labels():
     cars = [Car(reporting_marks="UP", car_number="185340", aar_type="XM", length=40)]
     html = render_sleeve_labels(cars)
     assert "UP 185340" in html
-    assert "0.75in" in html
+    assert "0.375in" in html
 
 
 def test_render_prototype_waybills():
@@ -54,10 +54,10 @@ def test_render_prototype_waybills():
         ),
     ]
     html = render_prototype_waybills(wb)
-    assert "PERISHABLE FREIGHT WAYBILL" in html
-    assert "730 — SOUTHERN PACIFIC COMPANY — 730" in html
-    assert "022 — THE ATCHISON, TOPEKA AND SANTA FE RY. CO. — 022" in html
-    assert "Form 504 Standard" in html
+    assert "PERISHABLE WAYBILL" in html
+    assert "721 SOUTHERN PACIFIC COMPANY 721" in html
+    assert "022 SANTA FE RAILWAY 022" in html
+    assert "Form 504 Std" in html
     assert "Santa Maria, CA" in html
     assert "Celery" in html
 
@@ -75,8 +75,12 @@ def test_render_empty_car_waybills():
         )
     ]
     html = render_empty_car_waybills(empty)
-    assert "EMPTY CAR WAYBILL" in html
-    assert "PFE 66120" in html
+    assert "EMPTY CAR BILL" in html
+    assert "Form 151" in html
+    assert "FOR HOME" in html
+    assert "FOR LOADING" in html
+    assert "Santa Maria" in html
+    assert "Guadalupe" in html
 
 
 def test_render_bad_orders():
@@ -117,5 +121,18 @@ def test_render_switch_lists():
     assert "SP 94821" in full_html
 
     half_html = render_switch_list(sheet, half_sheet=True)
-    assert "ENGINEMAN COPY" in half_html
-    assert "5.5 x 8.5" in half_html
+    assert "4.25 x 11" in half_html
+    assert "SP 94821" in half_html
+    assert "ENGINEMAN COPY" not in half_html
+
+    # Also test multi-train side-by-side batching (2 trains on 1 Letter page)
+    sheet2 = SwitchListSheet(
+        train_id="Local 504",
+        engine="SP 2827",
+        conductor="W. R. Davis",
+        station="Coast Division",
+        moves=[move],
+    )
+    multi_html = render_switch_list([sheet, sheet2], half_sheet=True)
+    assert "Local 502" in multi_html
+    assert "Local 504" in multi_html

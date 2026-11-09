@@ -2,7 +2,10 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<title>Empty Car Waybills (Tony Thompson Style)</title>
+<title>EMPTY CAR WAYBILL - Form 151 (Tony Thompson Style)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Special+Elite&display=swap" rel="stylesheet">
 <style>
   @page {
     size: letter portrait;
@@ -14,7 +17,7 @@
     print-color-adjust: exact;
   }
   body {
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+    font-family: Georgia, "Times New Roman", Times, serif;
     margin: 0;
     padding: 0;
     background: #f0f0f0;
@@ -45,89 +48,137 @@
     height: 3.5in;
     position: relative;
     border: 1px dashed #aaa;
-    padding: 0.06in;
+    padding: 0.05in;
     background: #fff;
     overflow: hidden;
   }
 
-  /* Manila / Canary Yellow Paper Style */
+  /* Authentic SP Form 151 Canary Yellow Stock */
   .bill-card {
-    border: 1.5px solid #333;
     height: 100%;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    background: #fcf4cf; /* Authentic Manila / Canary Yellow tone */
-    font-size: 6.5pt;
+    background: #f7ec78;
+    padding: 4px 6px 0 6px;
+    color: #111;
+    font-size: 7.5pt;
     line-height: 1.15;
   }
 
-  .bill-header {
-    background: #f7e28b;
-    border-bottom: 2px solid #222;
-    padding: 3px;
-    text-align: center;
-  }
-  .bill-header-carrier {
-    font-size: 7.5pt;
-    font-weight: 900;
+  .form-meta-top {
+    display: flex;
+    justify-content: space-between;
+    font-family: "Courier New", Courier, serif;
+    font-size: 6pt;
+    font-weight: bold;
     letter-spacing: 0.5px;
+    margin-bottom: 1px;
   }
-  .bill-header-title {
-    font-size: 8pt;
+
+  .company-header {
+    text-align: center;
+    font-family: "Helvetica Neue", Arial, sans-serif;
+    font-size: 8.5pt;
     font-weight: 900;
-    letter-spacing: 1px;
-    color: #900;
+    letter-spacing: 0.4px;
     text-transform: uppercase;
+    padding-bottom: 3px;
+    border-bottom: 3px double #111;
+  }
+
+  .main-bill-title {
+    text-align: center;
+    font-family: "Arial Narrow", "Trebuchet MS", Impact, sans-serif;
+    font-size: 16pt;
+    font-weight: 900;
+    letter-spacing: 2.5px;
+    text-transform: uppercase;
+    padding: 3px 0 2px 0;
+    border-bottom: 3px double #111;
+    line-height: 1.05;
+  }
+
+  .class-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    padding: 2px 2px 3px 2px;
+    border-bottom: 3px double #111;
+  }
+  .class-labels {
+    font-size: 6.5pt;
+    font-weight: bold;
+    line-height: 1.15;
+  }
+  .class-val {
+    font-size: 11.5pt;
+    padding-right: 28px;
+    line-height: 1;
+  }
+
+  .section-heading {
+    text-align: center;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 9.5pt;
+    font-weight: 900;
+    letter-spacing: 1.2px;
+    text-transform: uppercase;
+    padding: 2px 0 1px 0;
+  }
+
+  .fill-line {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    border-bottom: 1px solid #111;
+    min-height: 0.24in;
+    padding: 1px 2px;
+  }
+  .fill-line-double {
+    border-bottom: 3px double #111;
+  }
+  .line-label {
+    font-size: 6.5pt;
+    font-weight: bold;
+    white-space: nowrap;
+    margin-right: 6px;
+  }
+  .line-value {
+    flex: 1;
+    font-size: 9.5pt;
+    text-transform: uppercase;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   .typewriter {
-    font-family: "Courier New", Courier, monospace;
+    font-family: "Special Elite", "American Typewriter", "Courier New", Courier, monospace;
+    font-weight: normal;
+    color: #000;
+    letter-spacing: -0.2px;
+  }
+
+  .instructions-para {
+    padding: 3px 4px;
+    font-size: 6pt;
     font-weight: bold;
-    color: #111;
+    line-height: 1.18;
+    text-align: justify;
+    text-indent: 14px;
   }
 
-  .bill-row {
-    border-bottom: 1px solid #444;
-    padding: 2px 4px;
+  /* Bottom 0.42" left unprinted behind the 0.375" clear car label on the plastic sleeve */
+  .bill-sleeve-clearance {
+    height: 0.42in;
+    flex-shrink: 0;
+    border-top: 1px dashed rgba(0,0,0,0.2);
   }
-  .bill-label {
-    font-size: 5pt;
-    text-transform: uppercase;
-    font-weight: 700;
-    color: #555;
-    display: block;
-  }
-
-  .car-highlight {
-    background: #edd87b;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 3px 5px;
-    border-bottom: 1.5px solid #222;
-  }
-  .car-id-text {
-    font-size: 10pt;
-  }
-  .car-aar-badge {
-    background: #222;
-    color: #fff;
-    padding: 1px 4px;
-    font-weight: bold;
-    font-size: 7pt;
-  }
-
-  .watermark {
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%) rotate(-30deg);
-    font-size: 28pt;
-    font-weight: 900;
-    color: rgba(180, 50, 50, 0.12);
-    pointer-events: none;
-    letter-spacing: 3px;
+  @media print {
+    .bill-sleeve-clearance {
+      border-top: none !important;
+    }
   }
 
   .controls-bar {
@@ -140,6 +191,7 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
   }
   .btn-print {
     background: #27ae60;
@@ -157,7 +209,7 @@
 
 <div class="controls-bar no-print">
   <div>
-    <strong>Empty Car / Home Route Waybills (Manila Stock)</strong> &mdash; 
+    <strong>SP Form 151 Empty Car Bills (Canary Stock)</strong> &mdash; 
     <span>{{ empty_cars|length }} Bills</span>
   </div>
   <button class="btn-print" onclick="window.print()">Print Empty Bills</button>
@@ -168,45 +220,54 @@
   {% for bill in page_bills %}
   <div class="bill-cell">
     <div class="bill-card">
-      <div class="watermark">EMPTY</div>
       <div>
-        <div class="bill-header">
-          <div class="bill-header-carrier">{{ bill.home_road }} LINES</div>
-          <div class="bill-header-title">EMPTY CAR WAYBILL</div>
+        <div class="form-meta-top">
+          <span>J-600M</span>
+          <span>Form 151</span>
         </div>
 
-        <div class="car-highlight">
-          <span class="typewriter car-id-text">{{ bill.reporting_marks }} {{ bill.car_number }}</span>
-          <span class="car-aar-badge">{{ bill.aar_type }}</span>
+        <div class="company-header">SOUTHERN PACIFIC COMPANY</div>
+
+        <div class="main-bill-title">EMPTY CAR BILL</div>
+
+        <div class="class-row">
+          <div class="class-labels">
+            <div>Classification</div>
+            <div>Kind &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; AAR Class</div>
+          </div>
+          <div class="typewriter class-val">{{ bill.aar_type }}</div>
         </div>
 
-        <div class="bill-row">
-          <span class="bill-label">DESTINATION / TO STATION</span>
-          <div class="typewriter" style="font-size: 8pt;">{{ bill.destination_station }}</div>
+        <!-- FOR HOME section -->
+        <div class="section-heading">FOR HOME</div>
+        <div class="fill-line">
+          <span class="line-label">Billed from</span>
+          <span class="typewriter line-value">{% if not bill.is_for_loading %}{{ bill.billing_station }}{% endif %}</span>
+        </div>
+        <div class="fill-line fill-line-double">
+          <span class="line-label">To or Via</span>
+          <span class="typewriter line-value">{% if not bill.is_for_loading %}{{ bill.destination_station }} ({{ bill.home_road }}){% endif %}</span>
+          <span class="line-label" style="margin-right: 0; margin-left: 4px;">R. R.</span>
         </div>
 
-        <div class="bill-row">
-          <span class="bill-label">TRACK / DISPOSITION</span>
-          <div class="typewriter">{{ bill.destination_track or 'HOLDING YARD' }}</div>
+        <!-- FOR LOADING section -->
+        <div class="section-heading">FOR LOADING</div>
+        <div class="fill-line">
+          <span class="line-label">Billed from</span>
+          <span class="typewriter line-value">{% if bill.is_for_loading %}{{ bill.billing_station }}{% endif %}</span>
+        </div>
+        <div class="fill-line fill-line-double">
+          <span class="line-label">To</span>
+          <span class="typewriter line-value">{% if bill.is_for_loading %}AGENT {{ bill.destination_station }}{% endif %}</span>
         </div>
 
-        <div class="bill-row">
-          <span class="bill-label">HOME ROAD & JUNCTION</span>
-          <div class="typewriter">{{ bill.home_road }} &bull; {{ bill.home_junction }}</div>
-        </div>
-
-        <div class="bill-row">
-          <span class="bill-label">ISSUING STATION & DATE</span>
-          <div class="typewriter">{{ bill.billing_station }} &bull; {{ bill.date }}</div>
+        <div class="instructions-para">
+          INSTRUCTIONS&mdash;This form must accompany all empty foreign cars and must be used in billing private line cars under General Order Ten.
         </div>
       </div>
 
-      <div class="bill-row" style="background: rgba(0,0,0,0.03); flex: 1;">
-        <span class="bill-label">ROUTING INSTRUCTIONS</span>
-        <div class="typewriter" style="font-size: 5.5pt; margin-top: 2px;">
-          {{ bill.instructions }}
-        </div>
-      </div>
+      <!-- Clear Bottom Zone so Sleeve Car Label (0.5") sits cleanly at the bottom -->
+      <div class="bill-sleeve-clearance"></div>
     </div>
   </div>
   {% endfor %}

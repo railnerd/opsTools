@@ -15,12 +15,12 @@
   - **Bottom Adhesive Labels**: 2.5" x 0.75" adhesive strips designed for direct application to sleeve exteriors.
   - **Precision 3x3 Grid (Letter Sheet)**: Formatted for 8.5" x 11" paper (9 cards per sheet) with hairline cut guidelines.
 - **Prototypical Paperwork**:
-  - **Loaded Freight Waybill**: AAR standard format with multi-railroad vintage typography, AAR accounting road codes (`730 — SOUTHERN PACIFIC`, `022 — SANTA FE`, `802 — UNION PACIFIC`, `840 — WESTERN PACIFIC`, `620 — PRR`, `540 — NYC`, `195 — CB&Q`, `310 — GN`), railroad herald badges, and authentic **pink paper stock** for perishable reefer (`RS`/`RP`) waybills.
+  - **Loaded Freight Waybill**: High-legibility AAR standard format with multi-railroad vintage typography, AAR accounting road codes (`730 — SOUTHERN PACIFIC`, `022 — SANTA FE RAILWAY`, `802 — UNION PACIFIC R.R.`, `840 — WESTERN PACIFIC R.R.`, `620 — PENNSYLVANIA R.R.`, `540 — NEW YORK CENTRAL`, `195 — BURLINGTON ROUTE`, `310 — GREAT NORTHERN RY.`), and authentic **pink paper stock** for perishable reefer (`RS`/`RP`) waybills.
   - **Empty Car Waybills**: Traditional yellow/manila stock empty car slip bills and home route routing under Car Service Rules.
   - **Bad Order Overlays**: Red/salmon slip overlays inserted in front of car paperwork to signal repairs needed at rip tracks.
 - **Prototypical Switch Lists**:
   - Modeled after **Southern Pacific Form 2603 (Conductor's Switch List)**.
-  - Available as **Full-Sheet** and **Half-Sheet (5.5" x 8.5", 2 per Letter page)** ideal for mini-clipboards.
+  - Available as **Full-Sheet** and **Tall & Narrow Timetable Half-Sheet (4.25" x 11", 2 side-by-side per Letter page)** designed to slip directly inside an Employee Timetable or coat pocket.
   - Step-by-step sequential actions: Set Out, Pick Up, Hold, Off-Spot, and Runaround.
 - **Interchanges & Off-Layout Staging**:
   - Dedicated support for `interchange` and `staging` gateway tracks (plus specialized marine `car_float` barges—see [CAR_FLOATS.md](CAR_FLOATS.md)).

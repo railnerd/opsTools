@@ -2,11 +2,14 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<title>Sleeve Adhesive Labels (2.5" x 0.75")</title>
+<title>Sleeve Adhesive Labels (2.5" x 0.375")</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Special+Elite&display=swap" rel="stylesheet">
 <style>
   @page {
     size: letter portrait;
-    margin: 0.5in;
+    margin: 0.4in 0.5in;
   }
   * {
     box-sizing: border-box;
@@ -26,8 +29,8 @@
     background: white;
     display: grid;
     grid-template-columns: repeat(3, 2.5in);
-    grid-auto-rows: 0.75in;
-    gap: 0.05in;
+    grid-auto-rows: 0.375in;
+    gap: 0.03in;
     page-break-after: always;
     box-shadow: 0 0 10px rgba(0,0,0,0.1);
   }
@@ -41,38 +44,43 @@
     .no-print { display: none !important; }
   }
 
+  /* Clear Label Stock Style: Large Black Text on Transparent Background */
   .label-cell {
     width: 2.5in;
-    height: 0.75in;
-    border: 1px dashed #aaa;
-    padding: 3px 6px;
-    background: #1a1a1a;
-    color: #fff;
+    height: 0.375in;
+    border: 1px dashed #bbb;
+    padding: 2px 0.15in 0px 0.15in;
+    background: transparent;
+    color: #000;
     display: flex;
     flex-direction: column;
-    justify-content: space-between;
+    justify-content: center;
   }
   .label-main {
-    display: flex;
-    justify-content: space-between;
-    align-items: baseline;
+    display: grid;
+    grid-template-columns: 0.68in 1fr auto;
+    align-items: center;
+    column-gap: 4px;
   }
-  .label-car-id {
-    font-family: "Courier New", Courier, monospace;
-    font-size: 13pt;
-    font-weight: 900;
+  .label-car-marks,
+  .label-car-num {
+    font-family: "Special Elite", "American Typewriter", "Courier New", Courier, monospace;
+    font-size: 16.5pt;
+    font-weight: normal;
+    color: #000;
+    letter-spacing: -0.2px;
+    line-height: 1;
+    white-space: nowrap;
   }
   .label-car-aar {
-    font-size: 11pt;
-    font-weight: 800;
-    color: #f1c40f;
-  }
-  .label-sub {
-    display: flex;
-    justify-content: space-between;
-    font-size: 6.5pt;
-    color: #ccc;
-    text-transform: uppercase;
+    font-family: "Special Elite", "American Typewriter", "Courier New", Courier, monospace;
+    font-size: 12.5pt;
+    font-weight: normal;
+    color: #000;
+    border: 1.5px solid #000;
+    padding: 2px 4px 0px 4px;
+    border-radius: 2px;
+    line-height: 1;
   }
 
   .controls-bar {
@@ -102,23 +110,20 @@
 
 <div class="controls-bar no-print">
   <div>
-    <strong>Tony Thompson Sleeve Bottom Labels (2.5" x 0.75")</strong> &mdash; 
+    <strong>Tony Thompson Sleeve Bottom Labels (2.5" x 0.375")</strong> &mdash; 
     <span>{{ cars|length }} Labels</span>
   </div>
   <button class="btn-print" onclick="window.print()">Print Labels</button>
 </div>
 
-{% for page_cars in cars | batch(36) %}
+{% for page_cars in cars | batch(72) %}
 <div class="print-page">
   {% for car in page_cars %}
   <div class="label-cell">
-    <div class="label-main">
-      <span class="label-car-id">{{ car.reporting_marks }} {{ car.car_number }}</span>
+    <div class="label-main" data-car="{{ car.reporting_marks }} {{ car.car_number }}">
+      <span class="label-car-marks">{{ car.reporting_marks }}</span>
+      <span class="label-car-num">{{ car.car_number }}</span>
       <span class="label-car-aar">{{ car.aar_type }}</span>
-    </div>
-    <div class="label-sub">
-      <span>{{ car.length }}' {{ car.car_type_desc or car.aar_description }}</span>
-      <span>{{ car.color or '' }}</span>
     </div>
   </div>
   {% endfor %}

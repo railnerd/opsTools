@@ -2,7 +2,10 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<title>Bad Order Slips (Tony Thompson Style)</title>
+<title>Bad Order Car Bills - Form 156 (Tony Thompson Style)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Homemade+Apple&family=Permanent+Marker&family=Rock+Salt&family=Special+Elite&display=swap" rel="stylesheet">
 <style>
   @page {
     size: letter portrait;
@@ -14,7 +17,7 @@
     print-color-adjust: exact;
   }
   body {
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+    font-family: Georgia, "Times New Roman", Times, serif;
     margin: 0;
     padding: 0;
     background: #f0f0f0;
@@ -41,65 +44,147 @@
     height: 3.5in;
     position: relative;
     border: 1px dashed #aaa;
-    padding: 0.06in;
+    padding: 0.05in;
     background: #fff;
     overflow: hidden;
   }
 
-  /* Salmon / Red Card Stock for Bad Orders */
+  /* Authentic SP Form 156 Coral / Salmon-Red Card Stock */
   .slip-card {
-    border: 2px solid #900;
     height: 100%;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    background: #fbeee6;
-    font-size: 6.5pt;
-    line-height: 1.2;
+    background: #fa8872;
+    padding: 4px 6px 0 6px;
+    color: #111;
+    font-size: 7.5pt;
+    line-height: 1.15;
   }
 
-  .slip-header {
-    background: #c0392b;
-    color: white;
-    padding: 4px;
-    text-align: center;
-  }
-  .slip-title {
-    font-size: 9pt;
-    font-weight: 900;
-    letter-spacing: 1px;
-    text-transform: uppercase;
-  }
-  .slip-warning {
-    font-size: 6.5pt;
+  .form-meta-top {
+    display: flex;
+    justify-content: space-between;
+    font-family: "Courier New", Courier, serif;
+    font-size: 6pt;
     font-weight: bold;
     letter-spacing: 0.5px;
+    margin-bottom: 1px;
   }
 
-  .typewriter {
-    font-family: "Courier New", Courier, monospace;
+  .company-header {
+    text-align: center;
+    font-family: "Helvetica Neue", Arial, sans-serif;
+    font-size: 8.5pt;
+    font-weight: 900;
+    letter-spacing: 0.4px;
+    text-transform: uppercase;
+    padding-bottom: 3px;
+    border-bottom: 3px double #111;
+  }
+
+  .main-slip-title {
+    text-align: center;
+    font-family: "Arial Narrow", "Trebuchet MS", Impact, sans-serif;
+    font-size: 14pt;
+    font-weight: 900;
+    letter-spacing: 1.8px;
+    text-transform: uppercase;
+    padding: 4px 0 3px 0;
+    border-bottom: 3px double #111;
+    line-height: 1.05;
+  }
+
+  .section-heading {
+    text-align: center;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 9.5pt;
+    font-weight: 900;
+    letter-spacing: 1.2px;
+    text-transform: uppercase;
+    padding: 2px 0 1px 0;
+  }
+
+  .fill-line {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    border-bottom: 1px solid #111;
+    min-height: 0.22in;
+    padding: 1px 2px;
+  }
+  .fill-line-double {
+    border-bottom: 3px double #111;
+  }
+  .line-label {
+    font-size: 6.5pt;
     font-weight: bold;
+    white-space: nowrap;
+    margin-right: 6px;
+  }
+  .line-value {
+    flex: 1;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    line-height: 1.1;
+  }
+
+  /* 3 ruled lines for handwritten PROBLEM description with bottom single rule */
+  .problem-lines {
+    min-height: 0.66in;
+    line-height: 0.22in;
+    padding: 0 4px;
+    background-image: repeating-linear-gradient(
+      to bottom,
+      transparent 0,
+      transparent calc(0.22in - 1px),
+      #111 calc(0.22in - 1px),
+      #111 0.22in
+    );
     color: #111;
   }
 
-  .slip-car {
-    background: #fadbd8;
-    padding: 3px 5px;
-    font-size: 11pt;
-    text-align: center;
-    border-bottom: 1.5px solid #900;
+  /* Inspector-Matched Handwriting Font Variants */
+  .hand-apple {
+    font-family: "Homemade Apple", cursive;
+    font-size: 8pt;
+  }
+  .hand-rocksalt {
+    font-family: "Rock Salt", cursive;
+    font-size: 6.8pt;
+  }
+  .hand-marker {
+    font-family: "Permanent Marker", cursive;
+    font-size: 9.5pt;
   }
 
-  .slip-row {
-    border-bottom: 1px solid #d98880;
-    padding: 2px 4px;
+  .typewriter {
+    font-family: "Special Elite", "American Typewriter", "Courier New", Courier, monospace;
+    font-weight: normal;
+    color: #000;
+    letter-spacing: -0.2px;
   }
-  .slip-label {
-    font-size: 5pt;
-    text-transform: uppercase;
+
+  .instructions-para {
+    padding: 3px 4px;
+    font-size: 6pt;
     font-weight: bold;
-    color: #78281f;
-    display: block;
+    line-height: 1.18;
+    text-align: justify;
+    text-indent: 14px;
+  }
+
+  /* Bottom 0.42" left unprinted behind the 0.375" clear car label on the plastic sleeve */
+  .slip-sleeve-clearance {
+    height: 0.42in;
+    flex-shrink: 0;
+    border-top: 1px dashed rgba(0, 0, 0, 0.2);
+  }
+  @media print {
+    .slip-sleeve-clearance {
+      border-top: none !important;
+    }
   }
 
   .controls-bar {
@@ -112,6 +197,7 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
   }
   .btn-print {
     background: #27ae60;
@@ -129,7 +215,7 @@
 
 <div class="controls-bar no-print">
   <div>
-    <strong>Bad Order Slips (Red/Salmon Overlay)</strong> &mdash; 
+    <strong>SP Form 156 Bad Order Car Bills (Coral Stock)</strong> &mdash; 
     <span>{{ bad_orders|length }} Slips</span>
   </div>
   <button class="btn-print" onclick="window.print()">Print Bad Orders</button>
@@ -141,34 +227,41 @@
   <div class="slip-cell">
     <div class="slip-card">
       <div>
-        <div class="slip-header">
-          <div class="slip-title">BAD ORDER</div>
-          <div class="slip-warning">DO NOT MOVE UNTIL REPAIRED</div>
+        <div class="form-meta-top">
+          <span>J-600F</span>
+          <span>Form 156</span>
         </div>
 
-        <div class="slip-car typewriter">
-          {{ slip.reporting_marks }} {{ slip.car_number }}
+        <div class="company-header">SOUTHERN PACIFIC COMPANY</div>
+
+        <div class="main-slip-title">BAD ORDER CAR BILL</div>
+
+        <div class="fill-line fill-line-double" style="margin-top: 2px;">
+          <span class="line-label">Date</span>
+          <span class="line-value {{ slip.handwriting_class }}">{{ slip.date or '' }}</span>
         </div>
 
-        <div class="slip-row">
-          <span class="slip-label">SET OUT AT STATION / TRACK</span>
-          <div class="typewriter" style="font-size: 7.5pt;">{{ slip.station_set_out }} &bull; {{ slip.track }}</div>
+        <div class="section-heading">FOR HOME</div>
+        <div class="fill-line fill-line-double">
+          <span class="line-label">Billed from</span>
+          <span class="line-value {{ slip.handwriting_class }}">{{ slip.station_set_out }}</span>
         </div>
 
-        <div class="slip-row">
-          <span class="slip-label">DEFECT / NATURE OF REPAIR</span>
-          <div class="typewriter" style="font-size: 6.5pt; color: #900;">{{ slip.defect }}</div>
+        <div class="section-heading">PROBLEM</div>
+        <div class="problem-lines {{ slip.handwriting_class }}">{{ slip.defect }}</div>
+
+        <div class="fill-line fill-line-double">
+          <span class="line-label">Inspector</span>
+          <span class="line-value {{ slip.handwriting_class }}" style="text-align: right; padding-right: 4px;">{{ slip.inspector_signature }}</span>
         </div>
 
-        <div class="slip-row">
-          <span class="slip-label">DATE & INSPECTOR</span>
-          <div class="typewriter">{{ slip.date }} &bull; {{ slip.inspector }}</div>
+        <div class="instructions-para">
+          INSTRUCTIONS&mdash;This form must accompany all bad order cars and must be used in billing private line cars under General Order Ten.
         </div>
       </div>
 
-      <div style="padding: 4px; text-align: center; font-size: 5.5pt; color: #78281f; text-transform: uppercase; font-weight: bold;">
-        Return this card to Trainmaster upon repair
-      </div>
+      <!-- Clear Bottom Zone so Sleeve Car Label (0.5") stays clearly visible -->
+      <div class="slip-sleeve-clearance"></div>
     </div>
   </div>
   {% endfor %}
