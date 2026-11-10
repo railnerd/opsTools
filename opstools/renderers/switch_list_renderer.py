@@ -51,13 +51,16 @@ def render_yard_list(sheet: YardListSheet) -> str:
     return template.render(sheet=sheet)
 
 
-def render_car_float_manifest(manifest: CarFloatManifest) -> str:
+def render_car_float_manifest(manifest: Union[CarFloatManifest, List[CarFloatManifest]]) -> str:
     """
     Renders a prototypical Marine Car Float Transfer Manifest (Form 3201).
+    Supports a single manifest or a multi-page packet for all scheduled marine transfers.
     """
     env = get_switch_env()
+    manifests = manifest if isinstance(manifest, list) else [manifest]
+    primary_manifest = manifests[0]
     template = env.get_template("marine/car_float_manifest.html.j2")
-    return template.render(manifest=manifest)
+    return template.render(manifest=primary_manifest, manifests=manifests)
 
 
 def render_mole_staging_sheet(sheet: MoleStagingSheet) -> str:

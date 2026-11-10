@@ -1,6 +1,6 @@
-from typing import List, Optional, Dict
+from typing import List, Optional, Dict, Union
 from opstools.models.roster import Car
-from opstools.models.layout import Layout, TrackType, Station, Track, Train
+from opstools.models.layout import Layout, TrackType, Station, Track, Train, MarineTransfer
 from opstools.models.waybill import WaybillRecord, EmptyCarRecord, BadOrderRecord
 from opstools.models.switchlist import (
     SwitchListSheet,
@@ -477,34 +477,86 @@ class OpsEngine:
     def generate_car_float_manifest(
         self,
         track_name: Optional[str] = None,
-        float_name: str = "SP Float No. 18",
-        tugboat: str = "Tug 'Sea Wolf'",
+        transfer: Optional[Union[MarineTransfer, str]] = None,
+        float_name: Optional[str] = None,
+        tugboat: Optional[str] = None,
         date: str = "OCTOBER 15, 1953",
-        departure_time: str = "08:15 AM",
+        departure_time: Optional[str] = None,
     ) -> CarFloatManifest:
+        matched_transfer: Optional[MarineTransfer] = None
+        if isinstance(transfer, MarineTransfer):
+            matched_transfer = transfer
+        elif isinstance(transfer, str):
+            matched_transfer = self.layout.find_marine_transfer(transfer)
+
+        effective_track_name = track_name
+        effective_float_name = float_name
+        effective_tugboat = tugboat
+        effective_departure = departure_time
+        effective_capacity = None
+        filter_rrs = []
+        destination_terminal = None
+        transfer_id = None
+        transfer_name = None
+
+        if matched_transfer:
+            transfer_id = matched_transfer.transfer_id
+            transfer_name = matched_transfer.name
+            destination_terminal = matched_transfer.destination_terminal
+            effective_track_name = effective_track_name or matched_transfer.apron_track
+            effective_float_name = effective_float_name or matched_transfer.float_name
+            effective_tugboat = effective_tugboat or matched_transfer.tugboat
+            effective_departure = effective_departure or matched_transfer.departure_time
+            effective_capacity = matched_transfer.capacity_cars
+            filter_rrs = [r.upper() for r in matched_transfer.connecting_railroads]
+
+        effective_float_name = effective_float_name or "SP Float No. 18"
+        effective_tugboat = effective_tugboat or "Tug 'Sea Wolf'"
+        effective_departure = effective_departure or "08:15 AM"
+
         # Find car float track
         float_track = None
         for stn in self.layout.stations:
             for trk in stn.tracks:
                 if trk.track_type == TrackType.CAR_FLOAT:
-                    if not track_name or track_name.lower() in trk.name.lower():
+                    if not effective_track_name or effective_track_name.lower() in trk.name.lower():
                         float_track = trk
                         break
             if float_track:
                 break
 
         if not float_track:
-            raise ValueError(f"No car float track found on layout matching '{track_name or ''}'")
+            raise ValueError(f"No car float track found on layout matching '{effective_track_name or ''}'")
 
-        # Gather cars routed via car float or general gateway cars
-        float_rrs = [r.upper() for r in float_track.connecting_railroads]
+        capacity = effective_capacity or float_track.capacity_cars
+        float_rrs = filter_rrs if filter_rrs else [r.upper() for r in float_track.connecting_railroads]
         candidate_cars = []
 
-        # Check waybills
+        # Check waybills matching float routes
         for wb in self.waybills:
             route_u = wb.route.upper()
             is_float_match = any(r in route_u for r in float_rrs) or "FLOAT" in route_u or "BARGE" in route_u
-            if is_float_match or len(candidate_cars) < float_track.capacity_cars:
+            if is_float_match:
+                gross_tons = round(wb.weight_lbs / 2000.0, 1) if wb.weight_lbs else 45.0
+                candidate_cars.append(
+                    {
+                        "car_initials": wb.car_reporting_marks,
+                        "car_number": wb.car_number,
+                        "car_kind": wb.car_aar_type,
+                        "contents": wb.commodity,
+                        "gross_tons": gross_tons,
+                        "destination": wb.destination_station,
+                        "remarks": wb.special_instructions,
+                    }
+                )
+
+        # If not enough specific route matches, backfill from candidate waybills or empty cars
+        if len(candidate_cars) < capacity:
+            for wb in self.waybills:
+                if len(candidate_cars) >= capacity:
+                    break
+                if any(c["car_initials"] == wb.car_reporting_marks and c["car_number"] == wb.car_number for c in candidate_cars):
+                    continue
                 gross_tons = round(wb.weight_lbs / 2000.0, 1) if wb.weight_lbs else 45.0
                 candidate_cars.append(
                     {
@@ -520,7 +572,7 @@ class OpsEngine:
 
         # Check empty cars if more capacity
         for ec in self.empty_cars:
-            if len(candidate_cars) >= float_track.capacity_cars:
+            if len(candidate_cars) >= capacity:
                 break
             candidate_cars.append(
                 {
@@ -542,7 +594,7 @@ class OpsEngine:
 
         # Sort cars by descending weight so greedy partition balances best
         sorted_candidates = sorted(candidate_cars, key=lambda c: c["gross_tons"], reverse=True)
-        max_per_track = max(float_track.capacity_cars // 2, 1)
+        max_per_track = max(capacity // 2, 1)
 
         for c in sorted_candidates:
             if (port_tons <= starboard_tons and len(port_cars) < max_per_track) or len(starboard_cars) >= max_per_track:
@@ -567,10 +619,13 @@ class OpsEngine:
         return CarFloatManifest(
             railroad=self.layout.railroad_name.upper(),
             form_number="FORM 3201 - CAR FLOAT TRANSFER MANIFEST",
-            float_name=float_name,
-            tugboat=tugboat,
+            transfer_id=transfer_id,
+            transfer_name=transfer_name,
+            destination_terminal=destination_terminal,
+            float_name=effective_float_name,
+            tugboat=effective_tugboat,
             date=date,
-            departure_time=departure_time,
+            departure_time=effective_departure,
             apron_track=float_track.name,
             port_cut=port_cut,
             center_cut=None,
@@ -587,6 +642,23 @@ class OpsEngine:
                 "Step 4: Load outbound cuts in reverse sequence (inner Port -> Starboard -> outer Port).",
             ],
         )
+
+    def generate_all_car_float_manifests(self, date: str = "OCTOBER 15, 1953") -> List[CarFloatManifest]:
+        """
+        Generates individual car float transfer manifests for all scheduled marine transfers
+        (or all car float slips configured on the layout).
+        """
+        if self.layout.marine_transfers:
+            return [self.generate_car_float_manifest(transfer=t, date=date) for t in self.layout.marine_transfers]
+
+        float_tracks = []
+        for stn in self.layout.stations:
+            for trk in stn.tracks:
+                if trk.track_type == TrackType.CAR_FLOAT:
+                    float_tracks.append(trk)
+        if float_tracks:
+            return [self.generate_car_float_manifest(track_name=t.name, date=date) for t in float_tracks]
+        return [self.generate_car_float_manifest(date=date)]
 
     def generate_mole_staging_sheet(
         self,

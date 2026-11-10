@@ -1,5 +1,5 @@
 from opstools.models.roster import Car
-from opstools.models.layout import Layout, Station, Track, TrackType
+from opstools.models.layout import Layout, Station, Track, TrackType, MarineTransfer
 from opstools.models.waybill import WaybillRecord, EmptyCarRecord, BadOrderRecord
 from opstools.models.switchlist import MoveAction
 from opstools.engine.ops_engine import OpsEngine
@@ -390,6 +390,43 @@ def test_car_float_manifest_generation():
     assert manifest.weight_delta_tons <= 15.0
     assert manifest.is_balanced is True
     assert len(manifest.unloading_steps) == 4
+
+    # Test scheduled MarineTransfer
+    transfer_atsf = MarineTransfer(
+        transfer_id="F-101",
+        name="Morning Richmond Transfer",
+        float_name="ATSF Barge No. 5",
+        tugboat="Tug 'Paul P. Hastings'",
+        apron_track="China Basin Float Slip 2",
+        connecting_railroads=["ATSF"],
+        origin_terminal="Richmond Yard, CA",
+        destination_terminal="Richmond Yard, CA",
+        departure_time="08:45 AM",
+        capacity_cars=4,
+    )
+    transfer_wp = MarineTransfer(
+        transfer_id="F-102",
+        name="Mid-Day Oakland Transfer",
+        float_name="WP Float No. 2",
+        tugboat="Tug 'Sea Wolf'",
+        apron_track="China Basin Float Slip 2",
+        connecting_railroads=["WP"],
+        origin_terminal="Oakland Yard, CA",
+        destination_terminal="Oakland Yard, CA",
+        departure_time="12:30 PM",
+        capacity_cars=4,
+    )
+    layout.marine_transfers = [transfer_atsf, transfer_wp]
+
+    m_atsf = engine.generate_car_float_manifest(transfer="F-101")
+    assert m_atsf.transfer_id == "F-101"
+    assert m_atsf.float_name == "ATSF Barge No. 5"
+    assert m_atsf.destination_terminal == "Richmond Yard, CA"
+
+    all_manifests = engine.generate_all_car_float_manifests()
+    assert len(all_manifests) == 2
+    assert all_manifests[0].transfer_id == "F-101"
+    assert all_manifests[1].transfer_id == "F-102"
 
 
 def test_mole_staging_sheet_generation():

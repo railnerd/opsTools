@@ -231,11 +231,18 @@
 </head>
 <body>
 
+{% for manifest in manifests %}
 <div class="page">
   <div class="header">
     <div class="railroad">{{ manifest.railroad }}</div>
     <div class="marine-dept">MARINE TRANSPORTATION DEPARTMENT &bull; FLOAT BRIDGE OPERATIONS</div>
     <div class="form-title">{{ manifest.form_number }}</div>
+    {% if manifest.transfer_id %}
+    <div style="font-size: 8.5pt; font-weight: bold; color: #555; margin-top: 2px;">
+      MARINE TRANSFER #{{ manifest.transfer_id }}{% if manifest.transfer_name %}: {{ manifest.transfer_name }}{% endif %}
+      {% if manifest.destination_terminal %} &bull; CONNECTING VIA {{ manifest.destination_terminal.upper() }}{% endif %}
+    </div>
+    {% endif %}
   </div>
 
   <div class="info-bar">
@@ -357,6 +364,7 @@
     </div>
   </div>
 </div>
+{% endfor %}
 
 </body>
 </html>

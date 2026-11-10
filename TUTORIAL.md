@@ -687,7 +687,11 @@ ops yardlist --station "Guadalupe" --output output/yard_list.html
 Car floats are marine barges fitted with tracks (typically 2 or 3 tracks) used to transport railroad cars across waterways (such as San Francisco Bay, New York Harbor, or Norfolk). Because weight imbalance can cause a barge to list or capsize, car float switching requires strict safety paperwork:
 
 ```bash
-ops float-manifest --output output/car_float_manifest.html
+# Specific scheduled marine transfer (e.g. ATSF Richmond)
+ops float-manifest --transfer F-101 --output output/manifest_f101.html
+
+# Multi-page packet for all scheduled marine transfers across the session
+ops float-manifest --all --output output/car_float_packet.html
 ```
 
 - **Multi-Track Barge Loading Grid**: Displays cars separated into Port Track (West) and Starboard Track (East) cuts with positions from inshore/apron to barge end.

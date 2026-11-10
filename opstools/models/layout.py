@@ -62,11 +62,33 @@ class Train(BaseModel):
     tracks: List[str] = Field(default_factory=list, description="Specific tracks or industries served (empty = all tracks at served stations)")
 
 
+class MarineTransfer(BaseModel):
+    transfer_id: str = Field(..., description="Unique transfer identifier, e.g. 'F-101'")
+    name: str = Field(..., description="Transfer service name, e.g. 'Morning Richmond Transfer'")
+    float_name: str = Field("SP Float No. 18", description="Name or number of car float barge")
+    tugboat: str = Field("Tug 'Sea Wolf'", description="Assigned tugboat name")
+    apron_track: str = Field("China Basin Float Slip", description="Serving float slip / bridge apron track name")
+    connecting_railroads: List[str] = Field(default_factory=list, description="Railroads reached via this transfer, e.g. ['ATSF']")
+    origin_terminal: str = Field("Richmond Yard, CA", description="Off-layout marine origin terminal")
+    destination_terminal: Optional[str] = Field(None, description="Off-layout destination terminal")
+    arrival_time: Optional[str] = Field("07:30 AM", description="Scheduled barge arrival time at slip")
+    departure_time: Optional[str] = Field("08:45 AM", description="Scheduled barge departure / cast-off time")
+    capacity_cars: int = Field(8, description="Capacity of this car float barge in cars")
+
+
 class Layout(BaseModel):
     railroad_name: str = Field("Southern Pacific - Coast Division", description="Layout railroad name")
     era: Optional[str] = Field("October 1953", description="Modeled era/date")
     stations: List[Station] = Field(default_factory=list)
     trains: List[Train] = Field(default_factory=list, description="Scheduled trains operating on the layout")
+    marine_transfers: List[MarineTransfer] = Field(default_factory=list, description="Scheduled car float marine transfers")
+
+    def find_marine_transfer(self, query: str) -> Optional[MarineTransfer]:
+        q = query.strip().lower()
+        for t in self.marine_transfers:
+            if t.transfer_id.lower() == q or q in t.name.lower() or q in t.float_name.lower():
+                return t
+        return None
 
     def find_gateway_for_route(self, route: str) -> Optional[tuple]:
         """

@@ -91,6 +91,9 @@ class CarFloatCut(BaseModel):
 class CarFloatManifest(BaseModel):
     railroad: str = Field("SOUTHERN PACIFIC COMPANY - MARINE DEPARTMENT", description="Operating marine entity")
     form_number: str = Field("FORM 3201 - CAR FLOAT TRANSFER MANIFEST", description="Prototypical marine form")
+    transfer_id: Optional[str] = Field(None, description="Scheduled marine transfer symbol, e.g. 'F-101'")
+    transfer_name: Optional[str] = Field(None, description="Transfer service name, e.g. 'Morning Richmond Transfer'")
+    destination_terminal: Optional[str] = Field(None, description="Connecting terminal across water, e.g. 'Richmond Yard, CA'")
     float_name: str = Field("SP Float No. 18", description="Name/Number of barge")
     tugboat: str = Field("Tug 'Sea Wolf'", description="Tugboat assigned")
     date: str = Field("OCTOBER 15, 1953", description="Manifest date")

@@ -240,19 +240,32 @@ def cmd_float_manifest(args):
         bad_orders=bad_orders,
     )
 
+    if getattr(args, "all", False):
+        manifests = engine.generate_all_car_float_manifests(date=args.date or "OCTOBER 15, 1953")
+        html = render_car_float_manifest(manifests)
+        out = Path(args.output)
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(html, encoding="utf-8")
+        print(f"Successfully generated Car Float Packet ({len(manifests)} marine transfers) to: {out}")
+        return
+
+    transfer_query = getattr(args, "transfer", None) or getattr(args, "voyage", None)
+
     manifest = engine.generate_car_float_manifest(
         track_name=args.track,
-        float_name=args.float_name or "SP Float No. 18",
-        tugboat=args.tugboat or "Tug 'Sea Wolf'",
+        transfer=transfer_query,
+        float_name=args.float_name if args.float_name != "SP Float No. 18" else None,
+        tugboat=args.tugboat if args.tugboat != "Tug 'Sea Wolf'" else None,
         date=args.date or "OCTOBER 15, 1953",
-        departure_time=args.time or "08:15 AM",
+        departure_time=args.time if args.time != "08:15 AM" else None,
     )
 
     html = render_car_float_manifest(manifest)
     out = Path(args.output)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(html, encoding="utf-8")
-    print(f"Successfully generated Car Float Manifest ({manifest.float_name} @ {manifest.apron_track}) to: {out}")
+    transfer_label = f" [Transfer #{manifest.transfer_id}]" if manifest.transfer_id else ""
+    print(f"Successfully generated Car Float Manifest ({manifest.float_name} @ {manifest.apron_track}{transfer_label}) to: {out}")
 
 
 def cmd_mole_sheet(args):
@@ -451,6 +464,8 @@ def build_parser():
     p_float.add_argument("--layout", "-l", help="Path to layout YAML")
     p_float.add_argument("--traffic", "-t", help="Path to traffic YAML")
     p_float.add_argument("--roster", "-r", help="Path to roster YAML")
+    p_float.add_argument("--transfer", "--voyage", help="Scheduled marine transfer ID (e.g. 'F-101') or name")
+    p_float.add_argument("--all", "-a", action="store_true", help="Generate manifests for all scheduled marine transfers as a packet")
     p_float.add_argument("--track", help="Car float track/slip name (defaults to first CAR_FLOAT track)")
     p_float.add_argument("--float-name", default="SP Float No. 18", help="Name or number of barge")
     p_float.add_argument("--tugboat", default="Tug 'Sea Wolf'", help="Name of assigned tugboat")

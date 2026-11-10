@@ -58,3 +58,68 @@ When [`OpsEngine`](opstools/engine/ops_engine.py) generates a train switch list 
 ## 3. Direct Barge Spotting & OpSIG Waybills
 
 If you want `ops opsig generate-waybills` to generate traffic terminating or originating directly at the car float slip itself (for example, when modeling a dedicated marine terminal switching layout where the barge is the primary interchange), you can also add `commodities_shipped` and `commodities_received` directly to the `car_float` track entry.
+
+---
+
+## 4. Multiple Routes & Scheduled Marine Transfers (`marine_transfers:`)
+
+In prototype railroading, a car float is not a static piece of track; **it is a floating marine train (a "marine transfer" or "float run")**.
+
+Throughout an operating session, you may have:
+- **Multiple Connecting Railroads & Routes**: For example, in San Francisco Bay, Santa Fe floats connected to Richmond, Western Pacific floats connected to Oakland, and Northwestern Pacific floats connected to Tiburon.
+- **Multiple Sequential Arrivals & Departures**: Even on a layout with only **one physical float slip**, multiple scheduled transfers can arrive, unload, reload, and cast off across the session.
+
+### Configuring Scheduled Marine Transfers (`layout.yaml`)
+
+Just as `trains:` models scheduled trains on the rails, you can define `marine_transfers:` in your layout configuration:
+
+```yaml
+# Scheduled Marine Car Float Transfers
+marine_transfers:
+  - transfer_id: "F-101"
+    name: "Morning Richmond Transfer (Santa Fe)"
+    float_name: "ATSF Barge No. 5"
+    tugboat: "Tug 'Paul P. Hastings'"
+    apron_track: "China Basin Float Slip"
+    connecting_railroads: ["ATSF"]
+    origin_terminal: "Richmond Yard, CA"
+    destination_terminal: "Richmond Yard, CA"
+    arrival_time: "07:30 AM"
+    departure_time: "08:45 AM"
+    capacity_cars: 8
+
+  - transfer_id: "F-102"
+    name: "Mid-Day Oakland Transfer (Western Pacific)"
+    float_name: "WP Float No. 2"
+    tugboat: "Tug 'Sea Wolf'"
+    apron_track: "China Basin Float Slip"
+    connecting_railroads: ["WP"]
+    origin_terminal: "Oakland Yard, CA"
+    destination_terminal: "Oakland Yard, CA"
+    arrival_time: "11:15 AM"
+    departure_time: "12:30 PM"
+    capacity_cars: 8
+```
+
+---
+
+## 5. Generating Marine Transfer Paperwork (Form 3201)
+
+### A. Specific Scheduled Transfer
+To generate a transfer manifest for a specific scheduled float arrival:
+```bash
+ops float-manifest --transfer F-101 --output output/manifest_f101.html
+```
+
+### B. Full Session Marine Packet (`--all`)
+To generate a multi-page packet containing Form 3201 manifests for **every scheduled marine transfer** during the operating session:
+```bash
+ops float-manifest --all --output output/car_float_packet.html
+```
+
+Each transfer sheet includes:
+- **Transfer Header**: Transfer ID (`#F-101`), Barge Name, Tugboat, Apron Slip, Arrival/Departure times, and connecting marine destination.
+- **Port and Starboard Cuts**: Car road numbers, AAR mechanical types, contents, gross tonnage, and final destinations.
+- **Lateral Balance Safety Check**: Weight verification ensuring the delta between Port and Starboard does not exceed 15.0 tons.
+- **Idler/Reach Car Warning**: Mandatory notice that locomotives must not pass over the floating apron.
+- **4-Step Stability Unloading/Loading Sequence**: Explicit instructions for the apron switch crew to maintain stability while pulling and shoving cars.

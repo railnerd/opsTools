@@ -1,5 +1,5 @@
 from .roster import Car, AAR_DESIGNATIONS, AAR_COLOR_CODES
-from .layout import Layout, Station, Track, TrackType, Spot, Train
+from .layout import Layout, Station, Track, TrackType, Spot, Train, MarineTransfer
 from .waybill import WaybillRecord, EmptyCarRecord, BadOrderRecord
 from .switchlist import (
     SwitchListSheet,
@@ -26,6 +26,7 @@ __all__ = [
     "TrackType",
     "Spot",
     "Train",
+    "MarineTransfer",
     "WaybillRecord",
     "EmptyCarRecord",
     "BadOrderRecord",

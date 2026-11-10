@@ -118,7 +118,11 @@ ops yardlist --station "Guadalupe" --output output/yard_list.html
 ### Generate Marine Car Float Manifest (Form 3201)
 Prototypical marine car float barge transfer slip with Port/Starboard track balancing and idler flatcar reach instructions:
 ```bash
-ops float-manifest --output output/car_float_manifest.html
+# Specific scheduled marine transfer
+ops float-manifest --transfer F-101 --output output/manifest_f101.html
+
+# Multi-page packet for all scheduled marine transfers across the session
+ops float-manifest --all --output output/car_float_packet.html
 ```
 
 ### Generate Active Staging Yardmaster Sheet (Form 2610)

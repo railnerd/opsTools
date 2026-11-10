@@ -124,6 +124,27 @@ def test_cli_float_manifest_render(tmp_path):
     assert "China Basin Float Slip" in content
     assert "IDLER CAR REQUIRED" in content
 
+    # Test --all for multi-page packet
+    out_all = tmp_path / "float_packet.html"
+    res_all = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "opstools.cli",
+            "float-manifest",
+            "--all",
+            "--output",
+            str(out_all),
+        ],
+        capture_output=True,
+        text=True,
+    )
+    assert res_all.returncode == 0
+    assert out_all.exists()
+    content_all = out_all.read_text(encoding="utf-8")
+    assert "F-101" in content_all
+    assert "F-102" in content_all
+
 
 def test_cli_mole_sheet_render(tmp_path):
     out_file = tmp_path / "mole_sheet.html"

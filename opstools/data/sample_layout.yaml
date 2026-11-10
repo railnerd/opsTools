@@ -135,3 +135,29 @@ trains:
     conductor: "R. M. Martinez"
     engineer: "E. V. Kelly"
     stations: ["Guadalupe"]
+
+# Scheduled Marine Car Float Transfers
+marine_transfers:
+  - transfer_id: "F-101"
+    name: "Morning Richmond Transfer (Santa Fe)"
+    float_name: "ATSF Barge No. 5"
+    tugboat: "Tug 'Paul P. Hastings'"
+    apron_track: "China Basin Float Slip"
+    connecting_railroads: ["ATSF"]
+    origin_terminal: "Richmond Yard, CA"
+    destination_terminal: "Richmond Yard, CA"
+    arrival_time: "07:30 AM"
+    departure_time: "08:45 AM"
+    capacity_cars: 8
+
+  - transfer_id: "F-102"
+    name: "Mid-Day Oakland Transfer (Western Pacific)"
+    float_name: "WP Float No. 2"
+    tugboat: "Tug 'Sea Wolf'"
+    apron_track: "China Basin Float Slip"
+    connecting_railroads: ["WP"]
+    origin_terminal: "Oakland Yard, CA"
+    destination_terminal: "Oakland Yard, CA"
+    arrival_time: "11:15 AM"
+    departure_time: "12:30 PM"
+    capacity_cars: 8
