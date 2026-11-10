@@ -119,6 +119,8 @@ Gateway tracks (`interchange` and `staging`) bridge your on-layout industries wi
    ```
 
 > ⛴️ **Modeling a Car Float or Marine Terminal?** See [CAR_FLOATS.md](CAR_FLOATS.md) for configuring `track_type: "car_float"`, multi-track barges, and apron idler flatcars.
+> 
+> 🚉 **Operating Staging Tracks or "The Mole"?** See [STAGING_GUIDE.md](STAGING_GUIDE.md) for traditional multi-track staging vs. active staging, train blocking, and why waybills never reference staging yards.
 
 #### How Gateway Routing Works on Your Switch Lists
 When a waybill's `route` contains one of a gateway track's `connecting_railroads` (e.g., `"ATSF - GUADALUPE - SP"` or `"SP - OGDEN - UP"`):
@@ -189,7 +191,7 @@ Following Tony Thompson's prototype waybill practices, `opsTools` automatically 
 | **Great Northern** (`GN`, `GREAT NORTHERN`) | `310 GREAT NORTHERN RY. CO. 310` | `Form 1205` | Sans-serif header, open-sided AAR grid |
 
 - **Open-Sided AAR Layout**: Organized with a 50/50 two-column grid (`TO STATION STATE` &bull; `FROM STATION STATE`), full-width `CONSIGNEE AND ADDRESS` and `SHIPPER`, `ROUTE` paired with stacked `AAR CLASS` and `LENGTH/CAPY` sub-boxes, and full-width `COMMODITY` and `INSTRUCTIONS` sections.
-- **Sleeve Label Clearance**: The bottom 0.42" of each waybill is kept unprinted so the sleeve exterior car label never covers any text (with a subtle screen-only dashed guideline that disappears when printed).
+- **Sleeve Label Clearance**: The bottom margin (0.42"–0.55") of each waybill is kept unprinted so the sleeve exterior car label never covers any text (with a subtle screen-only dashed guideline that disappears when printed).
 - **Perishable Freight Pink Stock**: Any waybill assigned to a refrigerator car (`car_aar_type: "RS"` or `"RP"`) or containing icing/refrigeration instructions is automatically titled **`PERISHABLE WAYBILL`** and printed on authentic **pink paper stock** (`#fdf0f2`).
 
 ---
@@ -445,13 +447,13 @@ ops switchlist \
    - **Label Material Options**:
      - **Glossy Clear Labels** (e.g., Avery Presta 94200 Clear / Avery 18660 / 15660): **Highly recommended!** When applied to the bottom front exterior of the clear sleeve, the car marks and AAR badge appear to be printed directly on the sleeve, allowing whatever is behind or inside to show cleanly.
      - **Matte White Labels** (e.g., Avery 5160 / 8160 / Presta 94200 White): Opaque labels providing high contrast text on the sleeve.
-   - **Text Positioning**:
-     - The reporting mark, car number, and AAR car type badge are formatted along the bottom of the label with a small bottom margin, sitting neatly along the bottom edge of the sleeve.
+   - **Text Layout**:
+     - Features a left-aligned, single-spaced car ID in large typewriter text (e.g. `SP 94821` at 19pt) and a right-aligned boxed AAR mechanical badge (e.g. `[XM]`), vertically centered along the bottom edge of the label so it is legible at a glance when cards are filed in staging or caboose boxes.
 3. **Cardstock for Backers**:
    - 65 lb to 110 lb white cardstock (Letter size 8.5" x 11").
    - Cut along the dashed hairlines to 2.5" x 3.5" (9 per sheet).
 4. **Waybill & Slip Papers**:
-   - **Loaded Waybills (`ops waybills`)**: Standard 20–24 lb bond paper or 65 lb light cardstock. The bottom 1" margin is clear, ensuring the sleeve label remains visible.
+   - **Loaded Waybills (`ops waybills`)**: Standard 20–24 lb bond paper or 65 lb light cardstock. The bottom margin is kept clear of text, ensuring the sleeve label remains completely visible.
    - **Empty Car Waybills (`ops empty-bills`)**: Canary / yellow 20–24 lb paper (prototype SP Form 151).
    - **Bad Order Slips (`ops bad-orders`)**: Coral / pink / salmon paper (prototype SP Form 156).
 
@@ -630,6 +632,10 @@ trains:
     caboose: "SP 1024"
     conductor: "J. D. Thompson"
     engineer: "W. C. Myers"
+    staging_track: "West Staging Track 1 (Mole)"
+    departure_time: "07:30 AM"
+    arrival_time: "11:45 AM"
+    direction: "WESTBOUND"
     stations: ["Guadalupe", "Santa Maria"]
 
   - name: "SP Local 502 (Surf Branch Freight)"
@@ -638,6 +644,10 @@ trains:
     caboose: "SP 1088"
     conductor: "H. A. Davis"
     engineer: "G. R. Adams"
+    staging_track: "West Staging Track 2 (Mole)"
+    departure_time: "08:15 AM"
+    arrival_time: "12:30 PM"
+    direction: "EASTBOUND"
     stations: ["Guadalupe", "Surf"]
 
   - name: "Guadalupe Yard Switcher (Job 101)"
@@ -684,7 +694,38 @@ ops yardlist --station "Guadalupe" --output output/yard_list.html
 
 ### Marine Car Float Transfer Manifest (`ops float-manifest`)
 
-Car floats are marine barges fitted with tracks (typically 2 or 3 tracks) used to transport railroad cars across waterways (such as San Francisco Bay, New York Harbor, or Norfolk). Because weight imbalance can cause a barge to list or capsize, car float switching requires strict safety paperwork:
+Car floats are marine barges fitted with tracks (typically 2 or 3 tracks) used to transport railroad cars across waterways (such as San Francisco Bay, New York Harbor, or Norfolk). Because weight imbalance can cause a barge to list or capsize, car float switching requires strict safety paperwork.
+
+You can configure scheduled marine transfers in `sample_layout.yaml` using the `marine_transfers:` list:
+
+```yaml
+marine_transfers:
+  - transfer_id: "F-101"
+    name: "Morning Richmond Transfer (Santa Fe)"
+    float_name: "ATSF Barge No. 5"
+    tugboat: "Tug 'Paul P. Hastings'"
+    apron_track: "China Basin Float Slip"
+    connecting_railroads: ["ATSF"]
+    origin_terminal: "Richmond Yard, CA"
+    destination_terminal: "Richmond Yard, CA"
+    arrival_time: "07:30 AM"
+    departure_time: "08:45 AM"
+    capacity_cars: 8
+
+  - transfer_id: "F-102"
+    name: "Mid-Day Oakland Transfer (Western Pacific)"
+    float_name: "WP Float No. 2"
+    tugboat: "Tug 'Sea Wolf'"
+    apron_track: "China Basin Float Slip"
+    connecting_railroads: ["WP"]
+    origin_terminal: "Oakland Yard, CA"
+    destination_terminal: "Oakland Yard, CA"
+    arrival_time: "11:15 AM"
+    departure_time: "12:30 PM"
+    capacity_cars: 8
+```
+
+Generate Form 3201 transfer manifests using `ops float-manifest`:
 
 ```bash
 # Specific scheduled marine transfer (e.g. ATSF Richmond)

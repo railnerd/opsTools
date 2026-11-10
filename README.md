@@ -12,10 +12,10 @@
 
 - **Baseball Card Sleeves (2.5" x 3.5")**:
   - **Sleeve Backers**: Full 2.5" x 3.5" cardstock backer cards containing car specifications with a high-contrast car ID block in the lower band.
-  - **Bottom Adhesive Labels**: 1" x 2-5/8" adhesive strips designed for direct application to sleeve exteriors, formatted to fit **Avery Presta 94200** (as well as 5160/8160) 30-label sheets with aligned 3-column typewriter typography (marks, road number, and AAR code).
+  - **Bottom Adhesive Labels**: 1" x 2-5/8" adhesive strips designed for direct application to sleeve exteriors, formatted to fit **Avery Presta 94200** (as well as 5160/8160) 30-label sheets with high-contrast car ID typography (e.g. single-space road initials and number `SP 94821`) and a vertically aligned boxed AAR code badge (`[XM]`).
   - **Precision 3x3 Grid (Letter Sheet)**: Formatted for 8.5" x 11" paper (9 cards per sheet) with hairline cut guidelines.
 - **Prototypical Paperwork**:
-  - **Loaded Freight Waybill**: Modeled after authentic open-sided prototype AAR / Southern Pacific Form C.S. 102 (`721 SOUTHERN PACIFIC COMPANY 721`) with multi-railroad accounting codes (`022 SANTA FE`, `802 UNION PACIFIC`, `840 WESTERN PACIFIC`, `620 PENNSYLVANIA`, `540 NEW YORK CENTRAL`, `195 BURLINGTON`, `310 GREAT NORTHERN`), 50/50 station grid, and authentic **pink paper stock** for perishable reefer (`RS`/`RP`) waybills. Leaves a 0.42" unprinted clearance zone at the bottom so sleeve labels never obscure waybill text (with a screen-only dashed outline that disappears on print).
+  - **Loaded Freight Waybill**: Modeled after authentic open-sided prototype AAR / Southern Pacific Form C.S. 102 (`721 SOUTHERN PACIFIC COMPANY 721`) with multi-railroad accounting codes (`022 SANTA FE`, `802 UNION PACIFIC`, `840 WESTERN PACIFIC`, `620 PENNSYLVANIA`, `540 NEW YORK CENTRAL`, `195 BURLINGTON`, `310 GREAT NORTHERN`), 50/50 station grid, and authentic **pink paper stock** for perishable reefer (`RS`/`RP`) waybills. Leaves an unprinted clearance zone (0.42"–0.55") at the bottom so sleeve labels never obscure waybill text (with a screen-only dashed outline that disappears on print).
   - **Empty Car Waybills**: Modeled after **Southern Pacific Form 151 (EMPTY CAR BILL)** on canary yellow stock with distinct **FOR HOME** and **FOR LOADING** routing sections.
   - **Bad Order Overlays**: Modeled after **Southern Pacific Form 156 (BAD ORDER CAR BILL)** on coral/salmon stock, featuring authentic handwriting fonts (`Homemade Apple`, `Rock Salt`, `Permanent Marker`) matched consistently to individual car inspectors who sign each report.
 - **Prototypical Switch Lists**:
@@ -23,7 +23,7 @@
   - Available as **Full-Sheet** and **Tall & Narrow Timetable Half-Sheet (4.25" x 11", 2 side-by-side per Letter page)** designed to slip directly inside an Employee Timetable or coat pocket.
   - Step-by-step sequential actions: Set Out, Pick Up, Hold, Off-Spot, and Runaround.
 - **Interchanges & Off-Layout Staging**:
-  - Dedicated support for `interchange` and `staging` gateway tracks (plus specialized marine `car_float` barges—see [CAR_FLOATS.md](CAR_FLOATS.md)).
+  - Dedicated support for `interchange` and `staging` gateway tracks (see [STAGING_GUIDE.md](STAGING_GUIDE.md)), plus specialized marine `car_float` barges (see [CAR_FLOATS.md](CAR_FLOATS.md)).
   - Automatic gateway routing via `connecting_railroads` and `junction_name` on train switch lists.
 - **OpSIG Industry Database Integration**:
   - Built-in downloader, search tool, and automatic waybill generator for the 40,000+ industry [OpSIG Industry Database](https://www.opsig.org/resources/industryDB).
@@ -160,6 +160,9 @@ ops opsig search --commodity "Lumber" --direction S --max-year 1960
 
 # Auto-pair your on-layout industries with OpSIG off-layout industries
 ops opsig generate-waybills --count 9 --max-year 1960 --yaml-out output/opsig_traffic.yaml --output output/opsig_waybills.html
+
+# Auto-generate a varied shipment deck (e.g. 4 prototype shipments) for every car in your roster
+ops opsig generate-waybills --per-car 4 --max-year 1960 --yaml-out output/varied_decks.yaml --output output/varied_waybills.html
 ```
 
 
