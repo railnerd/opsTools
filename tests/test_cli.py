@@ -132,7 +132,7 @@ def test_cli_mole_sheet_render(tmp_path):
             sys.executable,
             "-m",
             "opstools.cli",
-            "mole-sheet",
+            "active-staging",
             "--output",
             str(out_file),
         ],
@@ -144,4 +144,22 @@ def test_cli_mole_sheet_render(tmp_path):
     content = out_file.read_text(encoding="utf-8")
     assert "FORM 2610" in content
     assert "STAGING LINEUP" in content
-    assert "The Mole Session Turnover Checklist" in content
+    assert "Active Staging Session Turnover Checklist" in content
+    assert "The Mole" in content
+
+    # Test alias 'staging'
+    out_alias = tmp_path / "staging_alias.html"
+    res_alias = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "opstools.cli",
+            "staging",
+            "--output",
+            str(out_alias),
+        ],
+        capture_output=True,
+        text=True,
+    )
+    assert res_alias.returncode == 0
+    assert out_alias.exists()

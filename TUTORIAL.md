@@ -698,17 +698,24 @@ ops float-manifest --output output/car_float_manifest.html
 
 ---
 
-### The Mole Staging Lineup & Turnover Sheet (`ops mole-sheet`)
+### Active Staging Lineup & Turnover Sheet (`ops active-staging`)
 
-In realistic operations, "The Mole" is the staging yardmaster or fiddle-yard operator stationed in hidden staging tracks. The Mole manages arriving and departing trains to maintain session-to-session continuity:
+In model railroad operations, an **Active Staging Yard** connects your modeled world with off-layout destinations. In hobby operating circles, this role is affectionately known as **"The Mole"**, paying homage to John Armstrong's seminal article *"The Mole: Secret Agent of Staging"* (*Model Railroader*, December 1978, later collected in *Track Planning for Realistic Operation*).
+
+The Active Staging Yardmaster manages arriving and departing trains, power servicing, block cuts, and car sleeve rotation between operating sessions:
 
 ```bash
-ops mole-sheet --output output/mole_staging_sheet.html
+# Primary command
+ops active-staging --output output/active_staging_sheet.html
+
+# Short aliases also supported
+ops staging
+ops mole-sheet
 ```
 
 - **Staging Track Lineup**: Track-by-track lineup for all staging tracks showing assigned train symbol, departure time, timetable direction, locomotive power, and caboose.
 - **Block Order from Head-End to Rear**: Sequential listing of cars in train makeup order (station-by-station blocks) from the locomotive to the caboose.
-- **Between-Session Turnover Checklist**: An interactive and printable checklist for the staging operator:
+- **Between-Session Turnover Checklist**: An interactive and printable checklist for the staging yardmaster:
   - `[ ]` Inbound train verified: All cars accounted for on lineup.
   - `[ ]` Card sleeve turnover: Rotate active waybill to rear of deck inside sleeve.
   - `[ ]` Bad order check: Set out defective cars to staging rip track.

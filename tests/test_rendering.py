@@ -296,4 +296,5 @@ def test_render_mole_staging_sheet():
     assert "SP Local 501" in html
     assert "STAGING TRACK 1" in html or "Staging Track 1" in html
     assert "SP 94821" in html
-    assert "The Mole Session Turnover Checklist" in html
+    assert "Active Staging Session Turnover Checklist" in html
+    assert "The Mole" in html

@@ -148,7 +148,7 @@ class OpsHttpHandler(http.server.BaseHTTPRequestHandler):
                 manifest = data["engine"].generate_car_float_manifest(track_name=trk_name)
                 html = render_car_float_manifest(manifest)
                 self._send_html(html)
-            elif path in ("/print/mole-sheet", "/mole-sheet"):
+            elif path in ("/print/mole-sheet", "/mole-sheet", "/print/active-staging", "/active-staging", "/print/staging", "/staging"):
                 stn_name = query.get("station", [None])[0]
                 mole_sheet = data["engine"].generate_mole_staging_sheet(staging_station=stn_name)
                 html = render_mole_staging_sheet(mole_sheet)

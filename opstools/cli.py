@@ -278,14 +278,14 @@ def cmd_mole_sheet(args):
     sheet = engine.generate_mole_staging_sheet(
         staging_station=args.station,
         date=args.date or "OCTOBER 15, 1953",
-        mole_operator=args.operator or "Active Staging Yardmaster",
+        mole_operator=args.operator or "Active Staging Yardmaster (\"The Mole\")",
     )
 
     html = render_mole_staging_sheet(sheet)
     out = Path(args.output)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(html, encoding="utf-8")
-    print(f"Successfully generated Mole Staging Sheet ({len(sheet.tracks)} staging tracks) to: {out}")
+    print(f"Successfully generated Active Staging Sheet ({len(sheet.tracks)} staging tracks) to: {out}")
 
 
 def cmd_opsig_fetch(args):
@@ -459,16 +459,20 @@ def build_parser():
     p_float.add_argument("--output", "-o", default="output/car_float_manifest.html", help="Output HTML path")
     p_float.set_defaults(func=cmd_float_manifest)
 
-    # mole-sheet
-    p_mole = subparsers.add_parser("mole-sheet", help="Generate active staging yardmaster lineup & turnover sheet (Form 2610)")
-    p_mole.add_argument("--layout", "-l", help="Path to layout YAML")
-    p_mole.add_argument("--traffic", "-t", help="Path to traffic YAML")
-    p_mole.add_argument("--roster", "-r", help="Path to roster YAML")
-    p_mole.add_argument("--station", "-s", help="Filter by staging station name")
-    p_mole.add_argument("--operator", default="Active Staging Yardmaster", help="Mole operator name/title")
-    p_mole.add_argument("--date", default="OCTOBER 15, 1953", help="Operating session date")
-    p_mole.add_argument("--output", "-o", default="output/mole_staging_sheet.html", help="Output HTML path")
-    p_mole.set_defaults(func=cmd_mole_sheet)
+    # active-staging / staging (tribute to John Armstrong's classic 1978 concept "The Mole")
+    p_staging = subparsers.add_parser(
+        "active-staging",
+        aliases=["staging", "mole-sheet"],
+        help="Generate active staging yardmaster lineup & turnover sheet (Form 2610, aka 'The Mole')",
+    )
+    p_staging.add_argument("--layout", "-l", help="Path to layout YAML")
+    p_staging.add_argument("--traffic", "-t", help="Path to traffic YAML")
+    p_staging.add_argument("--roster", "-r", help="Path to roster YAML")
+    p_staging.add_argument("--station", "-s", help="Filter by staging station name")
+    p_staging.add_argument("--operator", default="Active Staging Yardmaster (\"The Mole\")", help="Staging operator title")
+    p_staging.add_argument("--date", default="OCTOBER 15, 1953", help="Operating session date")
+    p_staging.add_argument("--output", "-o", default="output/active_staging_sheet.html", help="Output HTML path")
+    p_staging.set_defaults(func=cmd_mole_sheet)
 
     # opsig
     p_opsig = subparsers.add_parser("opsig", help="Import, search, and generate waybills from the OpSIG Industry Database")

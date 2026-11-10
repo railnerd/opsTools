@@ -121,10 +121,14 @@ Prototypical marine car float barge transfer slip with Port/Starboard track bala
 ops float-manifest --output output/car_float_manifest.html
 ```
 
-### Generate The Mole Staging Yardmaster Sheet (Form 2610)
-Active staging yardmaster lineup sheet with head-end to caboose train blocking and session sleeve turnover checklist:
+### Generate Active Staging Yardmaster Sheet (Form 2610)
+Active staging yardmaster lineup sheet with head-end to caboose train blocking and session sleeve turnover checklist (paying homage to John Armstrong's classic 1978 concept of *"The Mole"*):
 ```bash
-ops mole-sheet --output output/mole_staging_sheet.html
+# Primary command
+ops active-staging --output output/active_staging_sheet.html
+
+# Short aliases: ops staging or ops mole-sheet
+ops staging
 ```
 
 ### CSV / Spreadsheet Import
