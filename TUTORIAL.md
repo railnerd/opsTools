@@ -479,11 +479,125 @@ ops switchlist \
    ops empty-bills --output output/empty_car_bills.html
    ops bad-orders --output output/bad_order_slips.html
    ```
-   Print on bond paper or light cardstock, cut out, and slip into the top opening of the sleeve in front of the backer card. When the car delivers or moves empty, simply swap the insert!
+   Print on bond paper or light cardstock, cut out, and slip into the top opening of the sleeve in front of the backer card. When the car delivers or moves empty, simply swap or cycle the insert!
 
 ---
 
-## 9. Operating Session Dispatching & Yardmaster Reports
+## 9. Multi-Waybill Cycles & Waybill Stacking per Car
+
+One of the great advantages of Tony Thompson's baseball card sleeve system is that clear plastic sleeves comfortably hold **3 to 5 paper waybills** stacked together. This enables rich, session-to-session traffic turnover without needing complex card boxes or re-filing between operating sessions.
+
+```text
++------------------------------------+
+| SP 94821                  [XM]     |  <-- Permanent Card Backer (stays at back)
++------------------------------------+
+|                                    |
+|   [ WAYBILL #1: INBOUND LOAD ]     |  <-- Active Front Waybill (Visible)
+|   From: Eugene, OR (Lumber)        |
+|   To: Santa Maria Team Track       |
+|                                    |
+|   - - - - - - - - - - - - - - -    |
+|   [ Waybill #2: Outbound Load ]    |  <-- Stacked behind #1 inside the sleeve
+|   [ Waybill #3: Inbound Shook ]    |
+|   [ Waybill #4: Empty Return  ]    |
+|                                    |
++------------------------------------+
+| SP 94821                  [XM]     |  <-- Bottom Sleeve Label (Always Visible)
++------------------------------------+
+```
+
+### How Session-to-Session Turnover Works
+
+1. **During the Session**: Train crews and conductors read only the front-most waybill in the sleeve.
+2. **At Destination Spot**: The crew spots the car at its assigned industry or team track spot.
+3. **Between Sessions**: The conductor or yardmaster pulls the active front waybill out of the sleeve and slides it to the **very back of the stack** (right in front of the card backer).
+4. **Next Session**: The next waybill in the sequence is now at the front and immediately visible for the upcoming operating session!
+
+---
+
+### Operational Cycle Patterns
+
+#### Pattern A: Prototypical 4-Cycle Closed Loop
+In a classic 4-cycle loop, each car follows a logical sequence of loaded and empty movements:
+
+- **Cycle 1 (Inbound Load)**: Off-layout shipper delivers raw materials or merchandise to an on-layout industry.
+  - *Example:* Box shook from Weed, CA to Santa Maria Citrus & Vegetable Assn.
+- **Cycle 2 (Outbound Load)**: On-layout industry ships finished products or produce to an off-layout market.
+  - *Example:* Crated Celery from Santa Maria to Chicago Produce Terminal.
+- **Cycle 3 (Secondary Load or Local Move)**: Off-layout supplier delivers goods to a public team track or another industry.
+  - *Example:* Bagged Fertilizer from Richmond, CA to Santa Maria Team Track.
+- **Cycle 4 (Empty Return under Car Service Rules)**: Empty car returns toward its home road via interchange or home-junction staging.
+  - *Example:* SP Form 151 Empty Car Bill routing car back to home junction.
+
+#### Pattern B: Multi-Shipment Deck per Car
+Rather than a strict 4-cycle loop, each freight car is assigned a **deck of 3 to 6 distinct prototype waybills** matching its AAR mechanical designation (`RS`, `XM`, `TM`, `GS`, `FM`):
+- A **Refrigerator Car (`RS`)** receives a packet of diverse perishable movements (lettuce to Chicago, celery to Pittsburgh, oranges to NYC, top-icing inbound).
+- A **Tank Car (`TM`)** receives bulk petroleum shipments (aviation gasoline, fuel oil, solvent, empty return).
+- A **Boxcar (`XM`)** receives varied general merchandise, lumber, grain, and machinery loads.
+
+You can shuffle or rotate through each car's deck between sessions to produce fresh, realistic traffic patterns every time your crew operates.
+
+---
+
+### Example: Defining Multi-Cycle Waybills for a Car (`sample_traffic.yaml`)
+
+To assign multiple waybills to a single car, simply list multiple `waybills` with the same `car_reporting_marks` and `car_number`. You can optionally denote the cycle in the `waybill_number`:
+
+```yaml
+waybills:
+  # Cycle 1: Inbound lumber load
+  - waybill_number: "SP-84101 (Cycle 1)"
+    date: "OCT 12 1953"
+    origin_road: "SOUTHERN PACIFIC"
+    origin_station: "Eugene, OR"
+    shipper: "Booth-Kelly Lumber Co."
+    destination_station: "Santa Maria, CA"
+    destination_track: "Team Track"
+    consignee: "Santa Maria Valley Lumber"
+    route: "SP"
+    commodity: "Rough Green Douglas Fir Lumber"
+    car_reporting_marks: "SP"
+    car_number: "94821"
+    car_aar_type: "XM"
+    weight_lbs: 48500
+
+  # Cycle 2: Outbound bean shipment
+  - waybill_number: "SP-84102 (Cycle 2)"
+    date: "OCT 14 1953"
+    origin_road: "SOUTHERN PACIFIC"
+    origin_station: "Santa Maria, CA"
+    shipper: "Santa Maria Valley Growers"
+    destination_station: "New Orleans, LA"
+    consignee: "Gulf Coast Wholesale Grocery"
+    route: "SP - SUNSET ROUTE - T&NO"
+    commodity: "Bagged Small White Beans"
+    car_reporting_marks: "SP"
+    car_number: "94821"
+    car_aar_type: "XM"
+    weight_lbs: 51200
+
+  # Cycle 3: Inbound wire & fencing
+  - waybill_number: "PRR-31904 (Cycle 3)"
+    date: "OCT 16 1953"
+    origin_road: "PENNSYLVANIA RAILROAD"
+    origin_station: "Steelton, PA"
+    shipper: "Bethlehem Steel Co."
+    destination_station: "Santa Maria, CA"
+    destination_track: "Team Track"
+    consignee: "Valley Farm Supply"
+    route: "PRR - CHICAGO - UP - OGDEN - SP"
+    commodity: "Woven Wire Fencing & Nails"
+    car_reporting_marks: "SP"
+    car_number: "94821"
+    car_aar_type: "XM"
+    weight_lbs: 44000
+```
+
+When you render waybills via `ops waybills --output output/prototype_waybills.html`, all three waybills are printed on the sheet ready to be cut and inserted together into `SP 94821`'s clear plastic sleeve!
+
+---
+
+## 10. Operating Session Dispatching & Yardmaster Reports
 
 ### Configuring Scheduled Trains (`sample_layout.yaml`)
 
