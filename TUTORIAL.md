@@ -192,7 +192,7 @@ Following Tony Thompson's prototype waybill practices, `opsTools` automatically 
 
 - **Open-Sided AAR Layout**: Organized with a 50/50 two-column grid (`TO STATION STATE` &bull; `FROM STATION STATE`), full-width `CONSIGNEE AND ADDRESS` and `SHIPPER`, `ROUTE` paired with stacked `AAR CLASS` and `LENGTH/CAPY` sub-boxes, and full-width `COMMODITY` and `INSTRUCTIONS` sections.
 - **Sleeve Label Clearance**: The bottom margin (0.42"–0.55") of each waybill is kept unprinted so the sleeve exterior car label never covers any text (with a subtle screen-only dashed guideline that disappears when printed).
-- **Perishable Freight Pink Stock**: Any waybill assigned to a refrigerator car (`car_aar_type: "RS"` or `"RP"`) or containing icing/refrigeration instructions is automatically titled **`PERISHABLE WAYBILL`** and printed on authentic **pink paper stock** (`#fdf0f2`).
+- **Perishable Freight Pink Stock**: Any waybill assigned to a refrigerator car (`car_aar_type: "RS"` or `"RP"`) or containing icing/refrigeration instructions is automatically titled **`PERISHABLE WAYBILL`** and printed on authentic **pink paper stock** (`#fdf0f2`). If you use physical pink cardstock or paper, use `ops waybills --separate-perishable` (or the in-browser `Pink Paper` filter) and check the **"Pre-colored Paper"** toggle to save colored ink!
 
 ---
 
@@ -280,7 +280,9 @@ Once you have edited your YAML files, generate your printable HTML sheets:
 ops cards backer -r my_layout/sample_roster.yaml -o output/backers.html
 
 # 2. Loaded AAR Waybills
+# (Print all together, or separate for white vs physical pink paper)
 ops waybills -t my_layout/sample_traffic.yaml -o output/waybills.html
+ops waybills -t my_layout/sample_traffic.yaml --separate-perishable -o output/waybills.html
 
 # 3. Empty Car Bills & Bad Order Slips
 ops empty-bills -t my_layout/sample_traffic.yaml -o output/empty_bills.html
@@ -477,11 +479,20 @@ ops switchlist \
 
 3. **Generate and Insert Waybills**:
    ```bash
+   # Loaded waybills (all together or separated for white vs pink paper)
    ops waybills --output output/prototype_waybills.html
+   ops waybills --separate-perishable --output output/prototype_waybills.html
+
+   # Empty car bills (canary yellow stock) & bad order slips (coral stock)
    ops empty-bills --output output/empty_car_bills.html
    ops bad-orders --output output/bad_order_slips.html
    ```
    Print on bond paper or light cardstock, cut out, and slip into the top opening of the sleeve in front of the backer card. When the car delivers or moves empty, simply swap or cycle the insert!
+
+   - **Printing on Physical Colored Paper Stock**:
+     - **Canary Yellow Paper**: When feeding canary yellow paper for `empty_car_bills.html`, check the **"Pre-colored Canary Paper (Plain Background)"** box in the toolbar so yellow toner isn't printed on yellow paper.
+     - **Coral / Salmon Paper**: When feeding coral paper for `bad_order_slips.html`, check **"Pre-colored Coral Paper (Plain Background)"**.
+     - **Pink Paper for Perishables**: When printing `prototype_waybills_perishable.html` on pink stock, check **"Pre-colored Paper (Plain Background)"** or use the **Pink Paper** button in the waybill toolbar.
 
 ---
 
