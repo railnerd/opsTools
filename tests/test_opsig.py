@@ -93,6 +93,25 @@ def test_generate_waybills_from_opsig():
         assert wb.car_aar_type in ("RS", "XM")
         assert "Santa Maria" in wb.origin_station or "Santa Maria" in wb.destination_station
 
+    # Test per-car varied shipment deck generation
+    deck_waybills = generate_waybills_from_opsig(
+        layout=layout,
+        opsig_records=records,
+        cars=cars,
+        per_car=3,
+        max_year=1960,
+        seed=42,
+    )
+    # 2 cars * 3 per car = 6 waybills
+    assert len(deck_waybills) == 6
+    pfe_bills = [wb for wb in deck_waybills if wb.car_reporting_marks == "PFE"]
+    sp_bills = [wb for wb in deck_waybills if wb.car_reporting_marks == "SP"]
+    assert len(pfe_bills) == 3
+    assert len(sp_bills) == 3
+    assert "Deck #1" in pfe_bills[0].waybill_number
+    assert "Deck #2" in pfe_bills[1].waybill_number
+    assert "Deck #3" in pfe_bills[2].waybill_number
+
 
 def test_cli_opsig_commands(tmp_path):
     sample_db = str(Path(__file__).resolve().parent.parent / "opstools" / "data" / "sample_opsig_db.txt")
@@ -136,3 +155,29 @@ def test_cli_opsig_commands(tmp_path):
     assert out_yaml.exists()
     html_text = out_html.read_text(encoding="utf-8")
     assert "FREIGHT WAYBILL" in html_text or "PERISHABLE WAYBILL" in html_text
+
+    # 3. Test generate-waybills with --per-car
+    out_deck_yaml = tmp_path / "deck_traffic.yaml"
+    out_deck_html = tmp_path / "deck_waybills.html"
+    res_deck = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "opstools.cli",
+            "opsig",
+            "generate-waybills",
+            "--file",
+            sample_db,
+            "--per-car",
+            "3",
+            "--yaml-out",
+            str(out_deck_yaml),
+            "--output",
+            str(out_deck_html),
+        ],
+        capture_output=True,
+        text=True,
+    )
+    assert res_deck.returncode == 0
+    assert out_deck_html.exists()
+    assert out_deck_yaml.exists()

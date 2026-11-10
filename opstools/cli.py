@@ -259,6 +259,7 @@ def cmd_opsig_generate(args):
         opsig_records=records,
         cars=cars,
         count=args.count,
+        per_car=args.per_car,
         max_year=args.max_year,
         seed=args.seed,
     )
@@ -398,7 +399,8 @@ def build_parser():
     p_gen.add_argument("--file", help="Path to OpSIG TSV file (uses cache or built-in sample if omitted)")
     p_gen.add_argument("--layout", "-l", help="Path to layout YAML")
     p_gen.add_argument("--roster", "-r", help="Path to roster YAML")
-    p_gen.add_argument("--count", "-n", type=int, default=9, help="Number of waybills to generate (default: 9, one full 3x3 page)")
+    p_gen.add_argument("--count", "-n", type=int, default=9, help="Number of waybills to generate when not using --per-car (default: 9)")
+    p_gen.add_argument("--per-car", "--deck-per-car", type=int, help="Generate a varied shipment deck of N prototype waybills for every car in roster")
     p_gen.add_argument("--max-year", type=int, help="Maximum era year for OpSIG industries (e.g. 1960)")
     p_gen.add_argument("--seed", type=int, help="Random seed for reproducible generation")
     p_gen.add_argument("--yaml-out", help="Optional path to save generated waybills as YAML traffic file")

@@ -492,14 +492,14 @@ One of the great advantages of Tony Thompson's baseball card sleeve system is th
 | SP 94821                  [XM]     |  <-- Permanent Card Backer (stays at back)
 +------------------------------------+
 |                                    |
-|   [ WAYBILL #1: INBOUND LOAD ]     |  <-- Active Front Waybill (Visible)
-|   From: Eugene, OR (Lumber)        |
+|   [ WAYBILL #1: INBOUND LUMBER ]   |  <-- Active Front Waybill (Visible)
+|   From: Eugene, OR                 |
 |   To: Santa Maria Team Track       |
 |                                    |
 |   - - - - - - - - - - - - - - -    |
-|   [ Waybill #2: Outbound Load ]    |  <-- Stacked behind #1 inside the sleeve
-|   [ Waybill #3: Inbound Shook ]    |
-|   [ Waybill #4: Empty Return  ]    |
+|   [ Waybill #2: Outbound Beans ]   |  <-- Stacked behind #1 inside the sleeve
+|   [ Waybill #3: Inbound Wire   ]   |
+|   [ Waybill #4: Form 151 Empty ]   |
 |                                    |
 +------------------------------------+
 | SP 94821                  [XM]     |  <-- Bottom Sleeve Label (Always Visible)
@@ -515,38 +515,40 @@ One of the great advantages of Tony Thompson's baseball card sleeve system is th
 
 ---
 
-### Operational Cycle Patterns
+### Operational Stacking Patterns
 
-#### Pattern A: Prototypical 4-Cycle Closed Loop
-In a classic 4-cycle loop, each car follows a logical sequence of loaded and empty movements:
+#### Pattern A: Deck of Varied Shipments per Car (Preferred & Recommended)
 
-- **Cycle 1 (Inbound Load)**: Off-layout shipper delivers raw materials or merchandise to an on-layout industry.
-  - *Example:* Box shook from Weed, CA to Santa Maria Citrus & Vegetable Assn.
-- **Cycle 2 (Outbound Load)**: On-layout industry ships finished products or produce to an off-layout market.
-  - *Example:* Crated Celery from Santa Maria to Chicago Produce Terminal.
-- **Cycle 3 (Secondary Load or Local Move)**: Off-layout supplier delivers goods to a public team track or another industry.
-  - *Example:* Bagged Fertilizer from Richmond, CA to Santa Maria Team Track.
-- **Cycle 4 (Empty Return under Car Service Rules)**: Empty car returns toward its home road via interchange or home-junction staging.
-  - *Example:* SP Form 151 Empty Car Bill routing car back to home junction.
+For most model railroad operations, assigning a **deck of 3 to 6 varied shipments per car** is strongly preferred over rigid loops:
 
-#### Pattern B: Multi-Shipment Deck per Car
-Rather than a strict 4-cycle loop, each freight car is assigned a **deck of 3 to 6 distinct prototype waybills** matching its AAR mechanical designation (`RS`, `XM`, `TM`, `GS`, `FM`):
-- A **Refrigerator Car (`RS`)** receives a packet of diverse perishable movements (lettuce to Chicago, celery to Pittsburgh, oranges to NYC, top-icing inbound).
-- A **Tank Car (`TM`)** receives bulk petroleum shipments (aviation gasoline, fuel oil, solvent, empty return).
-- A **Boxcar (`XM`)** receives varied general merchandise, lumber, grain, and machinery loads.
+- **Prototypical Realism**: In real railroading, freight cars do not run in predictable four-step merry-go-round loops. An `XM` boxcar might carry kiln-dried lumber one week, crated merchandise three weeks later, bagged fertilizer next, and auto parts after that.
+- **Eliminates Repetition**: Operators can't "memorize" train makeups or guess the next destination. Each session presents fresh switching moves and routing decisions.
+- **Zero Card-Box Sorting**: The entire deck stays safely inside the car's clear plastic sleeve. When a car is spotted at an industry, the conductor or yardmaster simply slides the active waybill to the back of the stack (immediately in front of the backer card).
+- **AAR Mechanical Type Matching**: Waybills in the deck are matched to the car's AAR designation:
+  - **Refrigerator Car (`RS`)**: Fresh vegetables to Chicago, citrus to New York, return produce to local grocery, inbound ice/salt.
+  - **Tank Car (`TM`)**: Aviation gasoline, fuel oil, asphalt, solvent, empty return to refinery.
+  - **Boxcar (`XM`)**: Finished lumber, farm implements, canned goods, bagged sugar, newsprint.
+  - **Gondola / Flatcar (`GS` / `FM`)**: Structural steel, pipe, tractors, lumber, machinery.
 
-You can shuffle or rotate through each car's deck between sessions to produce fresh, realistic traffic patterns every time your crew operates.
+#### Pattern B: Closed 4-Cycle Loop (Alternative)
+
+If you specifically prefer a closed, deterministic round-trip sequence for specific dedicated cars (such as unit trains, captive ore hoppers, or milk cars), cars can follow a fixed 4-cycle loop:
+
+- **Cycle 1 (Inbound Load)**: Off-layout shipper delivers raw materials to an on-layout industry.
+- **Cycle 2 (Outbound Load)**: On-layout industry ships finished products to an off-layout consignee.
+- **Cycle 3 (Secondary Move)**: Inbound load to a team track or local industry.
+- **Cycle 4 (Empty Return)**: Car returns to home road under car service rules (SP Form 151).
 
 ---
 
-### Example: Defining Multi-Cycle Waybills for a Car (`sample_traffic.yaml`)
+### Example: Defining a Varied Shipment Deck (`sample_traffic.yaml`)
 
-To assign multiple waybills to a single car, simply list multiple `waybills` with the same `car_reporting_marks` and `car_number`. You can optionally denote the cycle in the `waybill_number`:
+To assign a varied deck to a car, define multiple `waybill` entries matching the car's reporting marks and number, labeling the deck or cycle number in `waybill_number`:
 
 ```yaml
 waybills:
-  # Cycle 1: Inbound lumber load
-  - waybill_number: "SP-84101 (Cycle 1)"
+  # SP 94821 (40ft XM Boxcar) - Shipment #1: Inbound lumber load
+  - waybill_number: "SP-84101 (Deck #1)"
     date: "OCT 12 1953"
     origin_road: "SOUTHERN PACIFIC"
     origin_station: "Eugene, OR"
@@ -561,8 +563,8 @@ waybills:
     car_aar_type: "XM"
     weight_lbs: 48500
 
-  # Cycle 2: Outbound bean shipment
-  - waybill_number: "SP-84102 (Cycle 2)"
+  # SP 94821 - Shipment #2: Outbound dried bean shipment
+  - waybill_number: "SP-84102 (Deck #2)"
     date: "OCT 14 1953"
     origin_road: "SOUTHERN PACIFIC"
     origin_station: "Santa Maria, CA"
@@ -576,8 +578,8 @@ waybills:
     car_aar_type: "XM"
     weight_lbs: 51200
 
-  # Cycle 3: Inbound wire & fencing
-  - waybill_number: "PRR-31904 (Cycle 3)"
+  # SP 94821 - Shipment #3: Inbound wire fencing & nails
+  - waybill_number: "PRR-31904 (Deck #3)"
     date: "OCT 16 1953"
     origin_road: "PENNSYLVANIA RAILROAD"
     origin_station: "Steelton, PA"
@@ -593,7 +595,24 @@ waybills:
     weight_lbs: 44000
 ```
 
-When you render waybills via `ops waybills --output output/prototype_waybills.html`, all three waybills are printed on the sheet ready to be cut and inserted together into `SP 94821`'s clear plastic sleeve!
+When you render waybills via `ops waybills --output output/prototype_waybills.html`, all three waybills are printed on the 3x3 sheet ready to be cut and inserted together into `SP 94821`'s clear plastic sleeve!
+
+---
+
+### Generating Varied Shipment Decks Automatically from OpSIG
+
+Rather than typing out dozens of waybills by hand, you can use the OpSIG industry integration to automatically generate a varied prototype deck for **every car in your roster**:
+
+```bash
+ops opsig generate-waybills \
+  --layout opstools/data/sample_layout.yaml \
+  --roster opstools/data/sample_roster.yaml \
+  --per-car 4 \
+  --yaml-out output/varied_decks.yaml \
+  --output output/varied_waybills.html
+```
+
+The `--per-car 4` option inspects each car's AAR mechanical classification (`XM`, `RS`, `TM`, etc.), finds compatible layout shippers/receivers, and pairs them with authentic prototype industries from the OpSIG database. Each car receives a rich deck of 4 unique, historically accurate prototype waybills labeled `Deck #1` through `Deck #4` ready for session rotation!
 
 ---
 
