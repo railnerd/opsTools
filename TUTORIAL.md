@@ -481,4 +481,66 @@ ops switchlist \
    ```
    Print on bond paper or light cardstock, cut out, and slip into the top opening of the sleeve in front of the backer card. When the car delivers or moves empty, simply swap the insert!
 
+---
+
+## 9. Operating Session Dispatching & Yardmaster Reports
+
+### Configuring Scheduled Trains (`sample_layout.yaml`)
+
+You can define multiple trains in your layout configuration so that each train crew receives paperwork tailored specifically to the stations and tracks they work:
+
+```yaml
+trains:
+  - name: "SP Local 501 (Santa Maria Turn)"
+    description: "Morning local freight from Guadalupe to Santa Maria and return"
+    engine: "SP 2788 (Consolidation 2-8-0)"
+    caboose: "SP 1024"
+    conductor: "J. D. Thompson"
+    engineer: "W. C. Myers"
+    stations: ["Guadalupe", "Santa Maria"]
+
+  - name: "SP Local 502 (Surf Branch Freight)"
+    description: "Way freight serving Surf Team Track and main line passing siding setouts"
+    engine: "SP 2831 (Consolidation 2-8-0)"
+    caboose: "SP 1088"
+    conductor: "H. A. Davis"
+    engineer: "G. R. Adams"
+    stations: ["Guadalupe", "Surf"]
+
+  - name: "Guadalupe Yard Switcher (Job 101)"
+    description: "Classifies inbound mainline and SMV interchange cuts; spots Rip Track and makes up outbound local turns"
+    engine: "SP 1004 (Alco S-2)"
+    caboose: "SP 1010"
+    conductor: "R. M. Martinez"
+    engineer: "E. V. Kelly"
+    stations: ["Guadalupe"]
+```
+
+### Generating Switch List Packets (`ops switchlist --all`)
+
+Print a complete packet containing switch lists for all scheduled trains in a single operation:
+
+```bash
+# Full-sheet multi-train packet with page breaks
+ops switchlist --all --output output/switch_lists_all.html
+
+# Tall & narrow timetable format (4.25" x 11", 2 side-by-side per page)
+ops switchlist --all --half-sheet --output output/switch_lists_half.html
+
+# Individual train list
+ops switchlist --train "Local 501" --output output/switch_list_501.html
+```
+
+### Yardmaster's Classification Sheet (`ops yardlist`)
+
+For yard operators managing classification yards, `ops yardlist` renders an authentic **Southern Pacific Form 2605 (YARDMASTER'S REPORT OF CARS & CLASSIFICATION SHEET)**:
+
+```bash
+ops yardlist --station "Guadalupe" --output output/yard_list.html
+```
+
+- **Track Inventory**: Shows each classification track, interchange, staging, and rip track alongside its car capacity and real-time car count.
+- **Classification Cut List**: Lists every inbound cut, assigned yard track, outbound destination block, and defect notes for the yard switching crew.
+
+
 

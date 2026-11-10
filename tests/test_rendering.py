@@ -1,6 +1,13 @@
 from opstools.models.roster import Car
 from opstools.models.waybill import WaybillRecord, EmptyCarRecord, BadOrderRecord
-from opstools.models.switchlist import SwitchListSheet, SwitchMove, MoveAction
+from opstools.models.switchlist import (
+    SwitchListSheet,
+    SwitchMove,
+    MoveAction,
+    YardListSheet,
+    YardTrackStatus,
+    YardClassification,
+)
 from opstools.renderers.card_renderer import (
     render_sleeve_backers,
     render_sleeve_labels,
@@ -9,7 +16,7 @@ from opstools.renderers.card_renderer import (
     render_empty_car_waybills,
     render_bad_orders,
 )
-from opstools.renderers.switch_list_renderer import render_switch_list
+from opstools.renderers.switch_list_renderer import render_switch_list, render_yard_list
 
 
 def test_render_sleeve_backers():
@@ -140,3 +147,52 @@ def test_render_switch_lists():
     multi_html = render_switch_list([sheet, sheet2], half_sheet=True)
     assert "Local 502" in multi_html
     assert "Local 504" in multi_html
+
+    # Test full-sheet multi-train packet rendering
+    full_multi_html = render_switch_list([sheet, sheet2], half_sheet=False)
+    assert "Local 502" in full_multi_html
+    assert "Local 504" in full_multi_html
+    assert "2 Trains" in full_multi_html
+
+
+def test_render_yard_list():
+    yard_sheet = YardListSheet(
+        yard_name="GUADALUPE YARD",
+        yardmaster="F. K. Harmon",
+        tracks=[
+            YardTrackStatus(
+                name="Class Yard Track 1",
+                track_type="yard",
+                capacity=8,
+                assignment="Inbound Arrival",
+                car_count=2,
+            ),
+            YardTrackStatus(
+                name="Rip Track",
+                track_type="yard",
+                capacity=3,
+                assignment="Bad Order Repairs",
+                car_count=1,
+            ),
+        ],
+        classifications=[
+            YardClassification(
+                sequence=1,
+                car_initials="SP",
+                car_number="53180",
+                car_kind="GS",
+                inbound_from="Train Arrival",
+                assigned_track="Rip Track",
+                outbound_to="Guadalupe Rip Track",
+                contents="BAD ORDER",
+                block="Rip Track",
+                remarks="DEFECT: Hot journal",
+            )
+        ],
+    )
+    html = render_yard_list(yard_sheet)
+    assert "FORM 2605" in html
+    assert "GUADALUPE YARD" in html
+    assert "Class Yard Track 1" in html
+    assert "SP 53180" in html
+    assert "Hot journal" in html

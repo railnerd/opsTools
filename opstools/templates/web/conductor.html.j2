@@ -272,7 +272,15 @@
 <header>
   <div class="header-top">
     <div>
+      {% if trains and trains|length > 1 %}
+      <select onchange="window.location.href='/conductor?train=' + encodeURIComponent(this.value)" style="background: #0f172a; color: #38bdf8; border: 1px solid #334155; border-radius: 4px; padding: 4px 6px; font-weight: 800; font-size: 0.95rem; margin-bottom: 2px; max-width: 250px;">
+        {% for t in trains %}
+        <option value="{{ t.name }}" {% if sheet.train_id == t.name %}selected{% endif %}>{{ t.name }}</option>
+        {% endfor %}
+      </select>
+      {% else %}
       <div class="train-title">{{ sheet.train_id }}</div>
+      {% endif %}
       <div class="meta-sub">Eng: {{ sheet.engine }} &bull; Cond: {{ sheet.conductor }}</div>
     </div>
     <a href="/" class="back-link">&larr; Dashboard</a>
@@ -293,8 +301,10 @@
   <button class="filter-btn active" onclick="filterMoves('all')">All ({{ sheet.moves|length }})</button>
   <button class="filter-btn" onclick="filterMoves('SETOUT')">Set Outs</button>
   <button class="filter-btn" onclick="filterMoves('PICKUP')">Pickups</button>
-  <button class="filter-btn" onclick="filterMoves('Santa Maria')">Santa Maria</button>
-  <button class="filter-btn" onclick="filterMoves('Guadalupe')">Guadalupe</button>
+  {% set stations = sheet.moves | map(attribute='station') | unique | list %}
+  {% for stn in stations %}
+  <button class="filter-btn" onclick="filterMoves('{{ stn }}')">{{ stn }}</button>
+  {% endfor %}
 </div>
 
 <main class="moves-container">

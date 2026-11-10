@@ -94,14 +94,25 @@ ops bad-orders --output output/bad_order_slips.html
 ```
 
 ### Generate Conductor Switch Lists
-Full-sheet Form 2603:
+Full-sheet Form 2603 (individual train or multi-train crew packet):
 ```bash
-ops switchlist --train "SP Local 502" --output output/switch_list.html
+# Specific scheduled train
+ops switchlist --train "Local 501" --output output/switch_list.html
+
+# All scheduled trains as a multi-page crew packet
+ops switchlist --all --output output/switch_lists_all.html
 ```
 
 Tall & narrow timetable half-sheet (4.25" x 11", 2 per Letter page to slip inside timetables):
 ```bash
-ops switchlist --train "SP Local 502" --half-sheet --output output/switch_list_half.html
+# All trains batch-printed side-by-side
+ops switchlist --all --half-sheet --output output/switch_lists_half.html
+```
+
+### Generate Yardmaster Classification Sheet (SP Form 2605)
+Prototypical yard track inventory, capacities, and sequential car cut classification sheet:
+```bash
+ops yardlist --station "Guadalupe" --output output/yard_list.html
 ```
 
 ### CSV / Spreadsheet Import

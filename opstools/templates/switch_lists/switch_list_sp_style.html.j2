@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<title>{{ sheet.form_number }} - {{ sheet.train_id }}</title>
+<title>{{ (sheets[0] if sheets else sheet).form_number }} - {{ (sheets[0] if sheets else sheet).train_id }}</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Special+Elite&display=swap" rel="stylesheet">
@@ -190,11 +190,13 @@
 
 <div class="controls-bar no-print">
   <div>
-    <strong>{{ sheet.form_number }}</strong> &mdash; <span>{{ sheet.train_id }} ({{ sheet.moves|length }} Moves)</span>
+    <strong>{{ (sheets[0] if sheets else sheet).form_number }}</strong> &mdash; 
+    <span>{{ (sheets | default([sheet])) | length }} Train{{ 's' if (sheets | default([sheet]) | length) != 1 else '' }} ({{ (sheets | default([sheet])) | map(attribute='moves') | map('length') | sum }} Total Moves)</span>
   </div>
-  <button class="btn-print" onclick="window.print()">Print Switch List</button>
+  <button class="btn-print" onclick="window.print()">Print Switch List{{ ' Packet' if (sheets | default([sheet]) | length) > 1 else '' }}</button>
 </div>
 
+{% for sheet in (sheets | default([sheet])) %}
 <div class="page">
   <div class="header">
     <div class="railroad">{{ sheet.railroad }}</div>
@@ -278,6 +280,7 @@
     <div>Conductor Signature: <span class="sig-line"></span></div>
   </div>
 </div>
+{% endfor %}
 
 </body>
 </html>

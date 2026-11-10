@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>{{ sheet.form_number }} - {{ sheet.yard_name }}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Special+Elite&display=swap" rel="stylesheet">
+<style>
+  @page {
+    size: letter portrait;
+    margin: 0.4in;
+  }
+  * {
+    box-sizing: border-box;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+    margin: 0;
+    padding: 0;
+    background: #f0f0f0;
+  }
+  .page {
+    width: 7.7in;
+    min-height: 10.2in;
+    margin: 0 auto 20px auto;
+    background: #fff;
+    padding: 0.3in;
+    box-shadow: 0 0 10px rgba(0,0,0,0.1);
+    page-break-after: always;
+  }
+  @media print {
+    body { background: transparent; }
+    .page { margin: 0; padding: 0; box-shadow: none; width: 100%; min-height: 0; }
+    .no-print { display: none !important; }
+  }
+
+  .header {
+    text-align: center;
+    border-bottom: 2.5px solid #000;
+    padding-bottom: 6px;
+    margin-bottom: 8px;
+  }
+  .railroad {
+    font-size: 15pt;
+    font-weight: 900;
+    letter-spacing: 1.5px;
+  }
+  .division {
+    font-size: 9pt;
+    font-weight: 700;
+    letter-spacing: 1px;
+    color: #444;
+  }
+  .form-title {
+    font-size: 11pt;
+    font-weight: 800;
+    letter-spacing: 0.5px;
+    margin-top: 4px;
+    text-transform: uppercase;
+  }
+
+  .meta-grid {
+    display: grid;
+    grid-template-columns: 2fr 1.5fr 1.5fr 1fr;
+    border: 1.5px solid #000;
+    margin-bottom: 10px;
+    background: #fafafa;
+    font-size: 8.5pt;
+  }
+  .meta-cell {
+    padding: 4px 6px;
+    border-right: 1px solid #000;
+  }
+  .meta-cell:last-child {
+    border-right: none;
+  }
+  .meta-label {
+    display: block;
+    font-size: 6pt;
+    font-weight: 800;
+    text-transform: uppercase;
+    color: #555;
+  }
+  .meta-val {
+    font-family: "Special Elite", "American Typewriter", "Courier New", Courier, monospace;
+    font-weight: normal;
+    font-size: 9.5pt;
+  }
+
+  .section-title {
+    font-size: 7.5pt;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 4px;
+    margin-top: 8px;
+    color: #222;
+  }
+
+  /* Yard Track Inventory Grid */
+  table.inventory-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 7.5pt;
+    margin-bottom: 10px;
+  }
+  table.inventory-table th {
+    background: #e8e8e8;
+    border: 1px solid #000;
+    padding: 4px 5px;
+    text-transform: uppercase;
+    font-size: 6.5pt;
+    font-weight: 800;
+    text-align: left;
+  }
+  table.inventory-table td {
+    border: 1px solid #444;
+    padding: 3px 5px;
+    vertical-align: middle;
+  }
+
+  /* Classification Table styling */
+  table.moves-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 7.5pt;
+  }
+  table.moves-table th {
+    background: #e8e8e8;
+    border: 1px solid #000;
+    padding: 4px 5px;
+    text-transform: uppercase;
+    font-size: 6.5pt;
+    font-weight: 800;
+    text-align: left;
+  }
+  table.moves-table td {
+    border: 1px solid #444;
+    padding: 4px 5px;
+    vertical-align: top;
+    line-height: 1.25;
+  }
+
+  .typewriter {
+    font-family: "Special Elite", "American Typewriter", "Courier New", Courier, monospace;
+    font-weight: normal;
+  }
+
+  .chkbox {
+    width: 12px;
+    height: 12px;
+    border: 1.5px solid #000;
+    display: inline-block;
+  }
+
+  .badge-track {
+    display: inline-block;
+    padding: 1px 4px;
+    font-weight: 800;
+    font-size: 6pt;
+    border-radius: 2px;
+    text-transform: uppercase;
+  }
+  .track-yard { background: #34495e; color: #fff; }
+  .track-interchange { background: #27ae60; color: #fff; }
+  .track-staging { background: #2980b9; color: #fff; }
+  .track-rip { background: #c0392b; color: #fff; }
+
+  .instructions-box {
+    border: 1px solid #000;
+    background: #fbfbfb;
+    padding: 6px 8px;
+    font-size: 7pt;
+    line-height: 1.35;
+    margin-top: 10px;
+    color: #222;
+  }
+
+  .signature-row {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 8px;
+    font-size: 8pt;
+    font-weight: bold;
+    border-top: 1px solid #000;
+    padding-top: 6px;
+  }
+  .sig-line {
+    display: inline-block;
+    border-bottom: 1px solid #000;
+    width: 150px;
+    height: 12px;
+  }
+
+  .controls-bar {
+    max-width: 7.7in;
+    margin: 15px auto;
+    padding: 10px 15px;
+    background: #2c3e50;
+    color: white;
+    border-radius: 6px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .btn-print {
+    background: #27ae60;
+    color: white;
+    border: none;
+    padding: 8px 16px;
+    font-size: 14px;
+    font-weight: bold;
+    border-radius: 4px;
+    cursor: pointer;
+  }
+  .btn-print:hover { background: #219653; }
+</style>
+</head>
+<body>
+
+<div class="controls-bar no-print">
+  <div>
+    <strong>{{ sheet.form_number }}</strong> &mdash; 
+    <span>{{ sheet.yard_name }} ({{ sheet.classifications | length }} Cars Processed)</span>
+  </div>
+  <button class="btn-print" onclick="window.print()">Print Yardmaster Sheet</button>
+</div>
+
+<div class="page">
+  <div class="header">
+    <div class="railroad">{{ sheet.railroad }}</div>
+    <div class="division">{{ sheet.division }}</div>
+    <div class="form-title">{{ sheet.form_number }}</div>
+  </div>
+
+  <div class="meta-grid">
+    <div class="meta-cell">
+      <span class="meta-label">Yard Terminal</span>
+      <span class="meta-val">{{ sheet.yard_name }}</span>
+    </div>
+    <div class="meta-cell">
+      <span class="meta-label">Yardmaster</span>
+      <span class="meta-val">{{ sheet.yardmaster }}</span>
+    </div>
+    <div class="meta-cell">
+      <span class="meta-label">Date</span>
+      <span class="meta-val">{{ sheet.date }}</span>
+    </div>
+    <div class="meta-cell">
+      <span class="meta-label">Shift / Trick</span>
+      <span class="meta-val">{{ sheet.shift }}</span>
+    </div>
+  </div>
+
+  <div class="section-title">Yard Track Inventory &amp; Block Assignments</div>
+  <table class="inventory-table">
+    <thead>
+      <tr>
+        <th style="width: 140px;">Track Name</th>
+        <th style="width: 75px; text-align: center;">Type</th>
+        <th style="width: 65px; text-align: center;">Cap (Cars)</th>
+        <th>Current Block Assignment / Purpose</th>
+        <th style="width: 80px; text-align: center;">Cars On Track</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for trk in sheet.tracks %}
+      <tr>
+        <td style="font-weight: bold;">{{ trk.name }}</td>
+        <td style="text-align: center;">
+          <span class="badge-track track-{{ 'rip' if 'rip' in trk.name.lower() else trk.track_type }}">{{ trk.track_type }}</span>
+        </td>
+        <td style="text-align: center; font-weight: bold;">{{ trk.capacity }}</td>
+        <td>{{ trk.assignment }}</td>
+        <td style="text-align: center; font-weight: bold; font-family: 'Special Elite', monospace;">
+          {{ trk.car_count }} / {{ trk.capacity }}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <div class="section-title">Classification Cut List &amp; Switching Orders</div>
+  <table class="moves-table">
+    <thead>
+      <tr>
+        <th style="width: 25px; text-align: center;">OK</th>
+        <th style="width: 30px; text-align: center;">Seq</th>
+        <th style="width: 105px;">Car Initial &amp; No.</th>
+        <th style="width: 35px; text-align: center;">Kind</th>
+        <th style="width: 120px;">Inbound Origin / Track</th>
+        <th style="width: 125px;">Assigned Track</th>
+        <th style="width: 140px;">Outbound Destination / Block</th>
+        <th>Contents &amp; Instructions</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for cut in sheet.classifications %}
+      <tr>
+        <td style="text-align: center;"><div class="chkbox"></div></td>
+        <td style="text-align: center; font-weight: bold;">{{ cut.sequence }}</td>
+        <td class="typewriter" style="font-size: 8.5pt;">
+          <strong>{{ cut.car_initials }} {{ cut.car_number }}</strong>
+        </td>
+        <td style="text-align: center; font-weight: bold;">{{ cut.car_kind }}</td>
+        <td>
+          <span style="font-size: 7pt; color: #333;">{{ cut.inbound_from }}</span>
+        </td>
+        <td style="font-weight: bold; color: #000;">
+          {{ cut.assigned_track }}
+        </td>
+        <td>
+          <span style="font-weight: bold;">{{ cut.block }}</span><br>
+          <span class="typewriter" style="font-size: 7pt; color: #333;">{{ cut.outbound_to }}</span>
+        </td>
+        <td>
+          <strong>{{ cut.contents }}</strong>
+          {% if cut.remarks %}
+          <div style="font-size: 6.5pt; color: {{ '#a00' if 'DEFECT' in cut.remarks else '#555' }}; font-style: italic;">
+            {{ cut.remarks }}
+          </div>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <div class="instructions-box">
+    <strong>Instructions to Yard Switch Crews &amp; Field Switchmen:</strong>
+    Verify reporting marks and numbers before cutting cars. Set handbrakes on all cuts left on classification tracks. Bad order cars must be spotted immediately on the designated Rip Track. Do not exceed track capacity. Report all completed cuts to Yardmaster.
+  </div>
+
+  <div class="signature-row">
+    <div>Time Shift Completed: <span class="sig-line" style="width: 100px;"></span></div>
+    <div>Crews Relieved: <span class="sig-line" style="width: 120px;"></span></div>
+    <div>Yardmaster Signature: <span class="sig-line"></span></div>
+  </div>
+</div>
+
+</body>
+</html>

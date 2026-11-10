@@ -2,6 +2,7 @@ import http.server
 import socketserver
 from pathlib import Path
 from typing import Optional
+from urllib.parse import urlparse, parse_qs
 import yaml
 from jinja2 import Environment, FileSystemLoader
 
@@ -15,7 +16,7 @@ from opstools.renderers.card_renderer import (
     render_empty_car_bills,
     render_bad_orders,
 )
-from opstools.renderers.switch_list_renderer import render_switch_list
+from opstools.renderers.switch_list_renderer import render_switch_list, render_yard_list
 from opstools.engine.ops_engine import OpsEngine
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -44,24 +45,32 @@ def load_app_data():
         empty_cars=empty_cars,
         bad_orders=bad_orders,
     )
-    sheet = engine.generate_switch_list()
+    all_sheets = engine.generate_all_switch_lists()
+    primary_sheet = all_sheets[0] if all_sheets else engine.generate_switch_list()
+    yard_sheet = engine.generate_yard_list()
 
     return {
+        "engine": engine,
         "cars": cars,
         "layout": layout,
+        "trains": layout.trains,
         "waybills": waybills,
         "empty_cars": empty_cars,
         "bad_orders": bad_orders,
-        "sheet": sheet,
+        "sheet": primary_sheet,
+        "all_sheets": all_sheets,
+        "yard_sheet": yard_sheet,
     }
 
 
 class OpsHttpHandler(http.server.BaseHTTPRequestHandler):
     def do_GET(self):
         data = load_app_data()
-        path = self.path.split("?")[0].rstrip("/")
+        parsed = urlparse(self.path)
+        path = parsed.path.rstrip("/")
         if path == "":
             path = "/"
+        query = parse_qs(parsed.query)
 
         env = Environment(
             loader=FileSystemLoader(str(WEB_TEMPLATE_DIR)),
@@ -76,8 +85,13 @@ class OpsHttpHandler(http.server.BaseHTTPRequestHandler):
                 html = template.render(**data)
                 self._send_html(html)
             elif path == "/conductor":
+                train_name = query.get("train", [None])[0]
+                if train_name:
+                    conductor_sheet = data["engine"].generate_switch_list(train_id=train_name)
+                else:
+                    conductor_sheet = data["sheet"]
                 template = env.get_template("conductor.html.j2")
-                html = template.render(sheet=data["sheet"])
+                html = template.render(sheet=conductor_sheet, trains=data["trains"])
                 self._send_html(html)
             elif path == "/print/backers":
                 html = render_sleeve_backers(data["cars"])
@@ -94,11 +108,35 @@ class OpsHttpHandler(http.server.BaseHTTPRequestHandler):
             elif path == "/print/badorders":
                 html = render_bad_orders(data["bad_orders"])
                 self._send_html(html)
-            elif path == "/print/switchlist":
-                html = render_switch_list(data["sheet"], half_sheet=False)
+            elif path in ("/print/switchlist", "/switchlist"):
+                is_all = query.get("all", ["false"])[0].lower() in ("true", "1")
+                train_name = query.get("train", [None])[0]
+                if is_all:
+                    target_sheets = data["all_sheets"]
+                elif train_name:
+                    target_sheets = [data["engine"].generate_switch_list(train_id=train_name)]
+                else:
+                    target_sheets = data["all_sheets"] if len(data["all_sheets"]) > 1 else [data["sheet"]]
+                html = render_switch_list(target_sheets, half_sheet=False)
                 self._send_html(html)
-            elif path == "/print/switchlist-half":
-                html = render_switch_list(data["sheet"], half_sheet=True)
+            elif path in ("/print/switchlist-half", "/switchlist-half"):
+                is_all = query.get("all", ["false"])[0].lower() in ("true", "1")
+                train_name = query.get("train", [None])[0]
+                if is_all:
+                    target_sheets = data["all_sheets"]
+                elif train_name:
+                    target_sheets = [data["engine"].generate_switch_list(train_id=train_name)]
+                else:
+                    target_sheets = data["all_sheets"] if len(data["all_sheets"]) > 1 else [data["sheet"]]
+                html = render_switch_list(target_sheets, half_sheet=True)
+                self._send_html(html)
+            elif path in ("/print/yardlist", "/yardlist"):
+                stn_name = query.get("station", [None])[0]
+                if stn_name:
+                    yard_sheet = data["engine"].generate_yard_list(yard_station=stn_name)
+                else:
+                    yard_sheet = data["yard_sheet"]
+                html = render_yard_list(yard_sheet)
                 self._send_html(html)
             else:
                 self.send_error(404, f"Path not found: {self.path}")
@@ -131,6 +169,7 @@ def run_server(host: str = "0.0.0.0", port: int = 8000):
         print(f"🖨️  Print Backers:    http://{display_host}:{port}/print/backers")
         print(f"🖨️  Print Waybills:   http://{display_host}:{port}/print/waybills")
         print(f"🖨️  Print Switchlist: http://{display_host}:{port}/print/switchlist")
+        print(f"🖨️  Print Yardmaster: http://{display_host}:{port}/print/yardlist")
         print(f"=======================================================\n")
         try:
             httpd.serve_forever()

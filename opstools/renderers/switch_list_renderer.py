@@ -2,7 +2,7 @@ from pathlib import Path
 from typing import List, Optional, Union
 from jinja2 import Environment, FileSystemLoader
 
-from opstools.models.switchlist import SwitchListSheet
+from opstools.models.switchlist import SwitchListSheet, YardListSheet
 
 TEMPLATE_DIR = Path(__file__).resolve().parent.parent / "templates" / "switch_lists"
 
@@ -26,12 +26,20 @@ def render_switch_list(
     Otherwise renders full-sheet SP Form 2603.
     """
     env = get_switch_env()
+    sheets = sheet if isinstance(sheet, list) else [sheet]
+    primary_sheet = sheets[0]
     if half_sheet:
-        sheets = sheet if isinstance(sheet, list) else [sheet]
-        primary_sheet = sheets[0]
         template = env.get_template("switch_list_half_sheet.html.j2")
         return template.render(sheet=primary_sheet, sheets=sheets)
     else:
-        primary_sheet = sheet[0] if isinstance(sheet, list) else sheet
         template = env.get_template("switch_list_sp_style.html.j2")
-        return template.render(sheet=primary_sheet)
+        return template.render(sheet=primary_sheet, sheets=sheets)
+
+
+def render_yard_list(sheet: YardListSheet) -> str:
+    """
+    Renders a prototypical Yardmaster's Report & Classification Sheet (SP Form 2605).
+    """
+    env = get_switch_env()
+    template = env.get_template("switch_list_yard.html.j2")
+    return template.render(sheet=sheet)

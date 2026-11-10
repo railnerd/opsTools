@@ -47,10 +47,22 @@ class Station(BaseModel):
     tracks: List[Track] = Field(default_factory=list)
 
 
+class Train(BaseModel):
+    name: str = Field(..., description="Train identification / symbol, e.g. 'SP Local 501 (Santa Maria Turn)'")
+    description: Optional[str] = Field(None, description="Operational purpose of the train")
+    engine: str = Field("SP 2788", description="Locomotive assignment, e.g. 'SP 2788 (Consolidation 2-8-0)'")
+    caboose: Optional[str] = Field(None, description="Caboose / Waycar, e.g. 'SP 1024'")
+    conductor: str = Field("J. D. Thompson", description="Assigned conductor")
+    engineer: Optional[str] = Field("W. C. Myers", description="Assigned engineer")
+    stations: List[str] = Field(default_factory=list, description="Stations served by this train (empty = all stations)")
+    tracks: List[str] = Field(default_factory=list, description="Specific tracks or industries served (empty = all tracks at served stations)")
+
+
 class Layout(BaseModel):
     railroad_name: str = Field("Southern Pacific - Coast Division", description="Layout railroad name")
     era: Optional[str] = Field("October 1953", description="Modeled era/date")
     stations: List[Station] = Field(default_factory=list)
+    trains: List[Train] = Field(default_factory=list, description="Scheduled trains operating on the layout")
 
     def find_gateway_for_route(self, route: str) -> Optional[tuple]:
         """

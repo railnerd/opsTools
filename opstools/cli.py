@@ -15,7 +15,7 @@ from opstools.renderers.card_renderer import (
     render_empty_car_bills,
     render_bad_orders,
 )
-from opstools.renderers.switch_list_renderer import render_switch_list
+from opstools.renderers.switch_list_renderer import render_switch_list, render_yard_list
 from opstools.engine.ops_engine import OpsEngine
 from opstools.importers.opsig import (
     OPSIG_URLS,
@@ -160,17 +160,59 @@ def cmd_switchlist(args):
         bad_orders=bad_orders,
     )
 
-    sheet = engine.generate_switch_list(
-        train_id=args.train or "Extra 2788 West (Local 502)",
-        engine=args.engine or "SP 2788 (Consolidation 2-8-0)",
-        conductor=args.conductor or "J. D. Thompson",
+    out = Path(args.output)
+    out.parent.mkdir(parents=True, exist_ok=True)
+
+    if getattr(args, "all", False):
+        sheets = engine.generate_all_switch_lists()
+        html = render_switch_list(sheets, half_sheet=args.half_sheet)
+        out.write_text(html, encoding="utf-8")
+        total_moves = sum(len(s.moves) for s in sheets)
+        print(f"Successfully generated switch list packet ({len(sheets)} trains, {total_moves} moves) to: {out}")
+    else:
+        sheet = engine.generate_switch_list(
+            train_id=args.train,
+            engine=args.engine,
+            conductor=args.conductor,
+        )
+        html = render_switch_list(sheet, half_sheet=args.half_sheet)
+        out.write_text(html, encoding="utf-8")
+        print(f"Successfully generated switch list ({len(sheet.moves)} moves) to: {out}")
+
+
+def cmd_yardlist(args):
+    layout_path = Path(args.layout) if args.layout else DATA_DIR / "sample_layout.yaml"
+    roster_path = Path(args.roster) if args.roster else DATA_DIR / "sample_roster.yaml"
+    traffic_path = Path(args.traffic) if args.traffic else DATA_DIR / "sample_traffic.yaml"
+
+    layout_data = load_yaml(layout_path)
+    layout = Layout(**layout_data)
+
+    cars = load_roster_file(roster_path)
+    traffic_data = load_yaml(traffic_path)
+    waybills = [WaybillRecord(**item) for item in traffic_data.get("waybills", [])]
+    empty_cars = [EmptyCarRecord(**item) for item in traffic_data.get("empty_cars", [])]
+    bad_orders = [BadOrderRecord(**item) for item in traffic_data.get("bad_orders", [])]
+
+    engine = OpsEngine(
+        layout=layout,
+        cars=cars,
+        waybills=waybills,
+        empty_cars=empty_cars,
+        bad_orders=bad_orders,
     )
 
-    html = render_switch_list(sheet, half_sheet=args.half_sheet)
+    sheet = engine.generate_yard_list(
+        yard_station=args.station,
+        yardmaster=args.yardmaster or "F. K. Harmon",
+        shift=args.shift or "1st Trick (07:00 - 15:00)",
+    )
+
+    html = render_yard_list(sheet)
     out = Path(args.output)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(html, encoding="utf-8")
-    print(f"Successfully generated switch list ({len(sheet.moves)} moves) to: {out}")
+    print(f"Successfully generated yardmaster classification sheet ({len(sheet.classifications)} cuts) to: {out}")
 
 
 def cmd_opsig_fetch(args):
@@ -311,12 +353,24 @@ def build_parser():
     p_sw.add_argument("--layout", "-l", help="Path to layout YAML")
     p_sw.add_argument("--roster", "-r", help="Path to roster YAML")
     p_sw.add_argument("--traffic", "-t", help="Path to traffic YAML")
-    p_sw.add_argument("--train", help="Train ID name")
+    p_sw.add_argument("--train", help="Train ID name (or search query for configured train)")
+    p_sw.add_argument("--all", "-a", action="store_true", help="Generate switch lists for all scheduled trains in layout config as a packet")
     p_sw.add_argument("--engine", help="Engine number and type")
     p_sw.add_argument("--conductor", help="Conductor name")
     p_sw.add_argument("--half-sheet", action="store_true", help="Format as 4.25x11 tall & narrow timetable half-sheets (2 per page)")
     p_sw.add_argument("--output", "-o", default="output/switch_list.html", help="Output HTML path")
     p_sw.set_defaults(func=cmd_switchlist)
+
+    # yardlist
+    p_yd = subparsers.add_parser("yardlist", help="Generate prototypical Yardmaster's Classification Sheet (Form 2605)")
+    p_yd.add_argument("--station", "-s", help="Yard station name (default: first yard terminal, e.g. 'Guadalupe')")
+    p_yd.add_argument("--yardmaster", help="Yardmaster name on duty")
+    p_yd.add_argument("--shift", help="Operating shift / trick (default: '1st Trick (07:00 - 15:00)')")
+    p_yd.add_argument("--layout", "-l", help="Path to layout YAML")
+    p_yd.add_argument("--roster", "-r", help="Path to roster YAML")
+    p_yd.add_argument("--traffic", "-t", help="Path to traffic YAML")
+    p_yd.add_argument("--output", "-o", default="output/yard_list.html", help="Output HTML path")
+    p_yd.set_defaults(func=cmd_yardlist)
 
     # opsig
     p_opsig = subparsers.add_parser("opsig", help="Import, search, and generate waybills from the OpSIG Industry Database")
