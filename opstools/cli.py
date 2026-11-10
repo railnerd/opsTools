@@ -29,6 +29,7 @@ from opstools.importers.opsig import (
     load_opsig_file,
     search_opsig,
     generate_waybills_from_opsig,
+    generate_traffic_from_opsig,
 )
 from opstools.importers.csv_importer import (
     import_roster_csv,
@@ -112,11 +113,32 @@ def cmd_cards_label(args):
 def cmd_waybills(args):
     traffic_path = Path(args.traffic) if args.traffic else DATA_DIR / "sample_traffic.yaml"
     waybills = load_waybills_file(traffic_path)
+
+    if getattr(args, "separate_perishable", False):
+        std_wbs = [w for w in waybills if not w.is_perishable]
+        per_wbs = [w for w in waybills if w.is_perishable]
+        out = Path(args.output)
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out_std = out.with_name(f"{out.stem}_standard.html")
+        out_per = out.with_name(f"{out.stem}_perishable.html")
+        out_std.write_text(render_prototype_waybills(std_wbs), encoding="utf-8")
+        out_per.write_text(render_prototype_waybills(per_wbs), encoding="utf-8")
+        print(f"Rendered {len(std_wbs)} standard freight waybills (White Paper) to: {out_std}")
+        print(f"Rendered {len(per_wbs)} perishable reefer waybills (Pink Paper) to: {out_per}")
+        return
+
+    wb_filter = getattr(args, "filter", "all")
+    if wb_filter == "standard":
+        waybills = [w for w in waybills if not w.is_perishable]
+    elif wb_filter == "perishable":
+        waybills = [w for w in waybills if w.is_perishable]
+
     html = render_prototype_waybills(waybills)
     out = Path(args.output)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(html, encoding="utf-8")
-    print(f"Successfully rendered {len(waybills)} prototype waybills to: {out}")
+    desc = f" ({wb_filter.upper()} only)" if wb_filter != "all" else ""
+    print(f"Successfully rendered {len(waybills)} prototype waybills{desc} to: {out}")
 
 
 def cmd_empty_bills(args):
@@ -340,29 +362,62 @@ def cmd_opsig_generate(args):
     layout = Layout(**load_yaml(layout_path))
     cars = [Car(**item) for item in load_yaml(roster_path).get("cars", [])]
 
-    waybills = generate_waybills_from_opsig(
+    if getattr(args, "include_empty", None) is None:
+        include_empty = bool(args.per_car and args.per_car >= 2)
+    else:
+        include_empty = args.include_empty
+
+    traffic = generate_traffic_from_opsig(
         layout=layout,
         opsig_records=records,
         cars=cars,
         count=args.count,
         per_car=args.per_car,
+        include_empty=include_empty,
         max_year=args.max_year,
         seed=args.seed,
     )
+    waybills = traffic["waybills"]
+    empty_cars = traffic["empty_cars"]
 
     if args.yaml_out:
         yaml_path = Path(args.yaml_out)
         yaml_path.parent.mkdir(parents=True, exist_ok=True)
-        payload = {"waybills": [wb.model_dump() for wb in waybills], "empty_cars": [], "bad_orders": []}
+        payload = {
+            "waybills": [wb.model_dump() for wb in waybills],
+            "empty_cars": [eb.model_dump() for eb in empty_cars],
+            "bad_orders": [],
+        }
         with open(yaml_path, "w", encoding="utf-8") as f:
             yaml.safe_dump(payload, f, sort_keys=False)
-        print(f"Saved {len(waybills)} OpSIG-matched waybills to YAML: {yaml_path}")
+        msg = f"Saved {len(waybills)} loaded waybills"
+        if empty_cars:
+            msg += f" and {len(empty_cars)} SP Form 151 empty car bills"
+        print(f"{msg} to YAML: {yaml_path}")
 
-    html = render_prototype_waybills(waybills)
     out = Path(args.output)
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(html, encoding="utf-8")
-    print(f"Rendered {len(waybills)} OpSIG prototype waybills to HTML: {out}")
+
+    if getattr(args, "separate_perishable", False):
+        std_wbs = [w for w in waybills if not w.is_perishable]
+        per_wbs = [w for w in waybills if w.is_perishable]
+        out_std = out.with_name(f"{out.stem}_standard.html")
+        out_per = out.with_name(f"{out.stem}_perishable.html")
+        out_std.write_text(render_prototype_waybills(std_wbs), encoding="utf-8")
+        out_per.write_text(render_prototype_waybills(per_wbs), encoding="utf-8")
+        print(f"Rendered {len(std_wbs)} standard freight waybills (White Paper) to: {out_std}")
+        print(f"Rendered {len(per_wbs)} perishable reefer waybills (Pink Paper) to: {out_per}")
+    else:
+        html = render_prototype_waybills(waybills)
+        out.write_text(html, encoding="utf-8")
+        print(f"Rendered {len(waybills)} OpSIG prototype waybills to HTML: {out}")
+
+    if empty_cars:
+        empty_out_path = Path(args.empty_output) if getattr(args, "empty_output", None) else out.with_name(f"{out.stem}_empty.html")
+        empty_out_path.parent.mkdir(parents=True, exist_ok=True)
+        html_empty = render_empty_car_bills(empty_cars)
+        empty_out_path.write_text(html_empty, encoding="utf-8")
+        print(f"Rendered {len(empty_cars)} SP Form 151 Empty Car Bills (Canary Stock) to HTML: {empty_out_path}")
 
 
 def cmd_import_roster_csv(args):
@@ -420,6 +475,8 @@ def build_parser():
     # waybills
     p_wb = subparsers.add_parser("waybills", help="Render prototype freight waybills")
     p_wb.add_argument("--traffic", "-t", help="Path to traffic YAML")
+    p_wb.add_argument("--filter", choices=["all", "standard", "perishable"], default="all", help="Filter waybills by paper type: standard (white paper) or perishable (pink paper)")
+    p_wb.add_argument("--separate-perishable", action="store_true", help="Separate waybills into two print files: _standard.html (white paper) and _perishable.html (pink paper)")
     p_wb.add_argument("--output", "-o", default="output/prototype_waybills.html", help="Output HTML path")
     p_wb.set_defaults(func=cmd_waybills)
 
@@ -520,6 +577,10 @@ def build_parser():
     p_gen.add_argument("--max-year", type=int, help="Maximum era year for OpSIG industries (e.g. 1960)")
     p_gen.add_argument("--seed", type=int, help="Random seed for reproducible generation")
     p_gen.add_argument("--yaml-out", help="Optional path to save generated waybills as YAML traffic file")
+    p_gen.add_argument("--empty-output", help="Optional path to save rendered SP Form 151 Empty Car Bills HTML (defaults to <output_stem>_empty.html)")
+    p_gen.add_argument("--include-empty", dest="include_empty", action="store_true", default=None, help="Include SP Form 151 Empty Car Bills in the generated session deck (default: True when using --per-car)")
+    p_gen.add_argument("--no-empty", dest="include_empty", action="store_false", help="Do not generate empty car bills; generate all loaded waybills")
+    p_gen.add_argument("--separate-perishable", action="store_true", help="Separate loaded waybills into _standard.html (white paper) and _perishable.html (pink paper)")
     p_gen.add_argument("--output", "-o", default="output/opsig_waybills.html", help="Output HTML path")
     p_gen.set_defaults(func=cmd_opsig_generate)
 

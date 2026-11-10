@@ -6,6 +6,7 @@ from .opsig import (
     fetch_opsig_region,
     search_opsig,
     generate_waybills_from_opsig,
+    generate_traffic_from_opsig,
     infer_aar_car_type,
 )
 from .csv_importer import (
@@ -21,6 +22,7 @@ __all__ = [
     "fetch_opsig_region",
     "search_opsig",
     "generate_waybills_from_opsig",
+    "generate_traffic_from_opsig",
     "infer_aar_car_type",
     "import_roster_csv",
     "import_waybills_csv",

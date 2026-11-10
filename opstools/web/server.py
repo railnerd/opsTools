@@ -105,12 +105,19 @@ class OpsHttpHandler(http.server.BaseHTTPRequestHandler):
                 html = render_sleeve_labels(data["cars"])
                 self._send_html(html)
             elif path == "/print/waybills":
-                html = render_prototype_waybills(data["waybills"])
+                wb_filter = query.get("filter", [None])[0]
+                if wb_filter == "standard":
+                    target_wbs = [w for w in data["waybills"] if not w.is_perishable]
+                elif wb_filter == "perishable":
+                    target_wbs = [w for w in data["waybills"] if w.is_perishable]
+                else:
+                    target_wbs = data["waybills"]
+                html = render_prototype_waybills(target_wbs)
                 self._send_html(html)
-            elif path == "/print/empty":
+            elif path in ("/print/empty", "/print/empty-bills"):
                 html = render_empty_car_bills(data["empty_cars"])
                 self._send_html(html)
-            elif path == "/print/badorders":
+            elif path in ("/print/badorders", "/print/bad-orders"):
                 html = render_bad_orders(data["bad_orders"])
                 self._send_html(html)
             elif path in ("/print/switchlist", "/switchlist"):

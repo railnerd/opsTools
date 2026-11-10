@@ -80,7 +80,16 @@ ops cards label --output output/sleeve_labels.html
 
 ### Generate Prototype Loaded Waybills
 ```bash
+# Print all waybills together
 ops waybills --output output/prototype_waybills.html
+
+# Separate into distinct print files for white paper vs physical pink paper (perishables):
+ops waybills --separate-perishable --output output/prototype_waybills.html
+# (Produces prototype_waybills_standard.html and prototype_waybills_perishable.html)
+
+# Or generate a specific paper stock subset directly:
+ops waybills --filter standard --output output/waybills_white.html
+ops waybills --filter perishable --output output/waybills_pink.html
 ```
 
 ### Generate Empty Car Bills (SP Form 151 Canary Stock)
@@ -161,8 +170,9 @@ ops opsig search --commodity "Lumber" --direction S --max-year 1960
 # Auto-pair your on-layout industries with OpSIG off-layout industries
 ops opsig generate-waybills --count 9 --max-year 1960 --yaml-out output/opsig_traffic.yaml --output output/opsig_waybills.html
 
-# Auto-generate a varied shipment deck (e.g. 4 prototype shipments) for every car in your roster
-ops opsig generate-waybills --per-car 4 --max-year 1960 --yaml-out output/varied_decks.yaml --output output/varied_waybills.html
+# Auto-generate a varied shipment deck for every car (e.g. 3 loaded + 1 Form 151 empty per car)
+# separated into white paper (loaded) and canary yellow paper (empty bills):
+ops opsig generate-waybills --per-car 4 --max-year 1960 --yaml-out output/varied_decks.yaml --output output/varied_waybills.html --empty-output output/varied_empty_bills.html
 ```
 
 
@@ -210,7 +220,11 @@ Then open in your browser:
 4. **Sleeve Labels on Avery Sheets**:
    - Die-cut borders are hidden by default when printing so no outlines print on pre-cut Avery stock.
    - To test-print alignment on plain paper first, check the **"Print with Alignment Outlines"** box in the toolbar before printing.
-5. Cut along the dashed hairline borders for backers, waybills, and slips. Cards slip directly into standard 2.5" x 3.5" baseball card collector sleeves!
+5. **Printing on Physical Pre-Colored Paper (Monochrome / Color Ink Saver)**:
+   - When feeding physical canary yellow paper (for empty bills), coral/salmon paper (for bad orders), or pink paper (for perishable waybills) into your printer:
+   - Check the **"Pre-colored Paper (Plain Background)"** box in the top toolbar. This suppresses HTML background color fills so your printer only prints crisp black typewriter typography and lines without wasting color ink or toner.
+   - On waybills, use the top toolbar filter buttons (`All`, `White Paper`, `Pink Paper`) or `--separate-perishable` to route standard vs perishable loads to separate paper trays.
+6. Cut along the dashed hairline borders for backers, waybills, and slips. Cards slip directly into standard 2.5" x 3.5" baseball card collector sleeves!
 
 ---
 

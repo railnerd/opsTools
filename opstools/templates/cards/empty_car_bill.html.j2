@@ -239,6 +239,20 @@
     border-radius: 4px;
     cursor: pointer;
   }
+  .btn-print:hover { background: #219653; }
+  /* Pre-colored paper support: remove canary yellow background so physical yellow paper shows through */
+  body.plain-paper .bill-card {
+    background: transparent !important;
+  }
+  .paper-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: #e2e8f0;
+    cursor: pointer;
+    user-select: none;
+  }
 </style>
 </head>
 <body>
@@ -248,7 +262,13 @@
     <strong>SP Form 151 Empty Car Bills (Canary Stock)</strong> &mdash; 
     <span>{{ empty_cars|length }} Bills</span>
   </div>
-  <button class="btn-print" onclick="window.print()">Print Empty Bills</button>
+  <div style="display: flex; gap: 12px; align-items: center;">
+    <label class="paper-toggle" title="Disables yellow background color tint when printing directly onto physical canary paper stock">
+      <input type="checkbox" id="toggle-plain-paper" onchange="document.body.classList.toggle('plain-paper', this.checked)">
+      Pre-colored Canary Paper (Plain Background)
+    </label>
+    <button class="btn-print" onclick="window.print()">Print Empty Bills (Letter 3x3)</button>
+  </div>
 </div>
 
 {% for page_bills in empty_cars | batch(9) %}

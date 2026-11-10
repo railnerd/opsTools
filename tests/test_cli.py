@@ -184,3 +184,68 @@ def test_cli_mole_sheet_render(tmp_path):
     )
     assert res_alias.returncode == 0
     assert out_alias.exists()
+
+
+def test_cli_waybills_filtering_and_separation(tmp_path):
+    # 1. Test --separate-perishable
+    out_base = tmp_path / "wbs.html"
+    res_sep = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "opstools.cli",
+            "waybills",
+            "--separate-perishable",
+            "--output",
+            str(out_base),
+        ],
+        capture_output=True,
+        text=True,
+    )
+    assert res_sep.returncode == 0
+    out_std = tmp_path / "wbs_standard.html"
+    out_per = tmp_path / "wbs_perishable.html"
+    assert out_std.exists()
+    assert out_per.exists()
+    std_text = out_std.read_text(encoding="utf-8")
+    per_text = out_per.read_text(encoding="utf-8")
+    assert "FREIGHT WAYBILL" in std_text
+    assert "PERISHABLE WAYBILL" in per_text
+
+    # 2. Test --filter standard
+    out_filt_std = tmp_path / "wbs_only_std.html"
+    res_filt_std = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "opstools.cli",
+            "waybills",
+            "--filter",
+            "standard",
+            "--output",
+            str(out_filt_std),
+        ],
+        capture_output=True,
+        text=True,
+    )
+    assert res_filt_std.returncode == 0
+    assert out_filt_std.exists()
+
+    # 3. Test --filter perishable
+    out_filt_per = tmp_path / "wbs_only_per.html"
+    res_filt_per = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "opstools.cli",
+            "waybills",
+            "--filter",
+            "perishable",
+            "--output",
+            str(out_filt_per),
+        ],
+        capture_output=True,
+        text=True,
+    )
+    assert res_filt_per.returncode == 0
+    assert out_filt_per.exists()

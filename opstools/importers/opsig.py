@@ -7,7 +7,7 @@ from pydantic import BaseModel, Field
 
 from opstools.models.layout import Layout, TrackType
 from opstools.models.roster import Car
-from opstools.models.waybill import WaybillRecord
+from opstools.models.waybill import WaybillRecord, EmptyCarRecord
 
 # Official OpSIG Industry Database Regional TSV files
 OPSIG_URLS: Dict[str, str] = {
@@ -312,26 +312,131 @@ def _build_opsig_waybill(
     )
 
 
-def generate_waybills_from_opsig(
+def _build_empty_car_bill(
+    car: Car,
+    layout: Layout,
+    layout_rr_abbrev: str,
+    date_str: str = "OCT 14 1953",
+    cycle_idx: Optional[int] = None,
+    rng: Optional[random.Random] = None,
+) -> EmptyCarRecord:
+    """
+    Constructs a prototypical SP Form 151 Empty Car Bill for `car`.
+    Foreign cars are routed FOR HOME via matching gateway/interchange tracks.
+    Home road cars are routed FOR LOADING to matching on-layout industries.
+    """
+    r = rng or random.Random()
+    home_road = (car.home_road or car.reporting_marks).upper()
+    layout_road = layout_rr_abbrev.upper()
+
+    # Determine if foreign car vs home road / captive fleet
+    is_foreign = home_road not in (layout_road, "SP", "PFE", "PMT") and home_road != layout_road
+
+    # Collect layout gateway tracks (interchange, car_float, staging)
+    gateway_tracks = []
+    for stn in layout.stations:
+        for trk in stn.tracks:
+            if trk.track_type in (TrackType.INTERCHANGE, TrackType.CAR_FLOAT, TrackType.STAGING):
+                gateway_tracks.append((stn, trk))
+
+    # Collect layout industry/team tracks that could load this car type
+    industry_tracks = []
+    for stn in layout.stations:
+        for trk in stn.tracks:
+            if trk.track_type in (TrackType.INDUSTRY, TrackType.TEAM):
+                for comm in trk.commodities_shipped:
+                    if infer_aar_car_type(comm) == car.aar_type:
+                        industry_tracks.append((stn, trk, comm))
+
+    if is_foreign:
+        # Route FOR HOME under Car Service Rules
+        matching_gateway = None
+        for stn, trk in gateway_tracks:
+            if trk.connecting_railroads and any(home_road in cr.upper() for cr in trk.connecting_railroads):
+                matching_gateway = (stn, trk)
+                break
+        if not matching_gateway and gateway_tracks:
+            matching_gateway = r.choice(gateway_tracks)
+
+        if matching_gateway:
+            dest_stn, dest_trk = matching_gateway
+            dest_station_str = f"{dest_stn.name}, CA"
+            dest_track_str = dest_trk.name
+            home_junction = dest_trk.junction_name or dest_stn.name
+        else:
+            dest_station_str = "Guadalupe, CA"
+            dest_track_str = "Interchange Track"
+            home_junction = "Roseville, CA"
+
+        billing_stn = "Santa Maria, CA" if len(layout.stations) > 1 else "Guadalupe, CA"
+        purpose = "home"
+        deck_str = f" (Deck #{cycle_idx})" if cycle_idx else ""
+        instructions = f"Return empty to {home_road} rails via {home_junction} under Car Service Rules.{deck_str}"
+    else:
+        # Route FOR LOADING
+        if industry_tracks:
+            cand_stn, cand_trk, cand_comm = r.choice(industry_tracks)
+            dest_station_str = f"{cand_stn.name}, CA"
+            dest_track_str = cand_trk.name
+            ind_name = cand_trk.industry_name or cand_trk.name
+            instructions = f"Spot at {ind_name} for {cand_comm} loading."
+        else:
+            dest_station_str = "Santa Maria, CA"
+            dest_track_str = "Team Track"
+            instructions = "Spot at public delivery track for outbound loading."
+
+        billing_stn = "Guadalupe, CA"
+        home_junction = car.home_division or "Coast Division"
+        purpose = "loading"
+        if cycle_idx:
+            instructions += f" (Deck #{cycle_idx})"
+
+    return EmptyCarRecord(
+        reporting_marks=car.reporting_marks,
+        car_number=car.car_number,
+        aar_type=car.aar_type,
+        home_road=home_road,
+        home_junction=home_junction,
+        destination_station=dest_station_str,
+        destination_track=dest_track_str,
+        billing_station=billing_stn,
+        date=date_str,
+        purpose=purpose,
+        instructions=instructions,
+    )
+
+
+def generate_traffic_from_opsig(
     layout: Layout,
     opsig_records: List[OpSigIndustry],
     cars: Optional[List[Car]] = None,
     count: int = 9,
     per_car: Optional[int] = None,
+    include_empty: bool = True,
     max_year: Optional[int] = None,
     date_str: str = "OCT 14 1953",
     seed: Optional[int] = None,
-) -> List[WaybillRecord]:
+) -> Dict[str, Any]:
     """
     Automatically pairs on-layout industries in `layout` with matching off-layout
     industries from `opsig_records` based on commodities shipped and received.
 
-    If `per_car` is set (e.g. per_car=3 or 4) and `cars` is provided, generates
-    a varied shipment deck of N unique waybills for each car in the roster.
-    Otherwise, generates `count` total waybills matching roster car types.
+    Returns a dictionary:
+        {"waybills": List[WaybillRecord], "empty_cars": List[EmptyCarRecord]}
+
+    If `per_car` is set (e.g. per_car=4) and `cars` is provided:
+        - When `include_empty` is True (default) and `per_car >= 2`:
+          Generates `per_car - 1` loaded waybills + 1 SP Form 151 empty car bill per car,
+          forming a complete N-card session turnover deck for every car in the roster.
+        - When `include_empty` is False:
+          Generates all `per_car` loaded waybills for every car.
+    Otherwise:
+        - Generates `count` loaded waybills. If `include_empty` is True and `cars` is provided,
+          also generates matching empty car movements for the layout.
     """
     rng = random.Random(seed)
     waybills: List[WaybillRecord] = []
+    empty_cars: List[EmptyCarRecord] = []
 
     # Collect all on-layout tracks that ship or receive commodities
     on_layout_candidates = []
@@ -344,7 +449,7 @@ def generate_waybills_from_opsig(
                     on_layout_candidates.append(("INBOUND", station, track, comm))
 
     if not on_layout_candidates:
-        return waybills
+        return {"waybills": waybills, "empty_cars": empty_cars}
 
     # Group roster cars by AAR type for realistic assignment
     cars_by_aar: Dict[str, List[Car]] = {}
@@ -365,9 +470,15 @@ def generate_waybills_from_opsig(
     wb_seq = 85001
 
     if per_car and cars:
-        # Generate a deck of varied shipments for every car in the roster
+        # Determine how many loaded waybills vs empty bills per car
+        if include_empty and per_car >= 2:
+            loaded_per_car = per_car - 1
+            has_empty_in_deck = True
+        else:
+            loaded_per_car = per_car
+            has_empty_in_deck = False
+
         for car in cars:
-            # Match candidates for this car's AAR mechanical type
             car_candidates = [
                 c for c in on_layout_candidates if infer_aar_car_type(c[3]) == car.aar_type
             ]
@@ -377,7 +488,7 @@ def generate_waybills_from_opsig(
             pool_shuffled = list(car_candidates)
             rng.shuffle(pool_shuffled)
 
-            for i in range(per_car):
+            for i in range(loaded_per_car):
                 cand = pool_shuffled[i % len(pool_shuffled)]
                 wb = _build_opsig_waybill(
                     candidate=cand,
@@ -392,7 +503,19 @@ def generate_waybills_from_opsig(
                 )
                 waybills.append(wb)
                 wb_seq += 1
-        return waybills
+
+            if has_empty_in_deck:
+                empty_bill = _build_empty_car_bill(
+                    car=car,
+                    layout=layout,
+                    layout_rr_abbrev=layout_rr_abbrev,
+                    date_str=date_str,
+                    cycle_idx=per_car,
+                    rng=rng,
+                )
+                empty_cars.append(empty_bill)
+
+        return {"waybills": waybills, "empty_cars": empty_cars}
 
     for _ in range(count):
         flow_type, station, track, commodity = rng.choice(on_layout_candidates)
@@ -414,4 +537,45 @@ def generate_waybills_from_opsig(
         waybills.append(wb)
         wb_seq += 1
 
-    return waybills
+    if include_empty and cars:
+        num_empty = max(1, len(cars) // 3)
+        sample_cars = rng.sample(cars, min(num_empty, len(cars)))
+        for c in sample_cars:
+            eb = _build_empty_car_bill(
+                car=c,
+                layout=layout,
+                layout_rr_abbrev=layout_rr_abbrev,
+                date_str=date_str,
+                rng=rng,
+            )
+            empty_cars.append(eb)
+
+    return {"waybills": waybills, "empty_cars": empty_cars}
+
+
+def generate_waybills_from_opsig(
+    layout: Layout,
+    opsig_records: List[OpSigIndustry],
+    cars: Optional[List[Car]] = None,
+    count: int = 9,
+    per_car: Optional[int] = None,
+    include_empty: bool = False,
+    max_year: Optional[int] = None,
+    date_str: str = "OCT 14 1953",
+    seed: Optional[int] = None,
+) -> List[WaybillRecord]:
+    """
+    Backwards-compatible helper returning List[WaybillRecord].
+    """
+    traffic = generate_traffic_from_opsig(
+        layout=layout,
+        opsig_records=opsig_records,
+        cars=cars,
+        count=count,
+        per_car=per_car,
+        include_empty=include_empty,
+        max_year=max_year,
+        date_str=date_str,
+        seed=seed,
+    )
+    return traffic["waybills"]

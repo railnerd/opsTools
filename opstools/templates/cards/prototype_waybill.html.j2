@@ -292,6 +292,8 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
   }
   .btn-print {
     background: #27ae60;
@@ -303,6 +305,39 @@
     border-radius: 4px;
     cursor: pointer;
   }
+  .btn-print:hover { background: #219653; }
+  /* Pre-colored paper support: remove pink/tinted backgrounds so physical paper color shows through */
+  body.plain-paper .waybill-card {
+    background: transparent !important;
+  }
+  .btn-filter {
+    background: #475569;
+    color: white;
+    border: none;
+    padding: 6px 12px;
+    font-size: 12px;
+    border-radius: 4px;
+    cursor: pointer;
+  }
+  .btn-filter:hover { background: #334155; }
+  .btn-filter.active {
+    background: #2563eb;
+    font-weight: bold;
+  }
+  .filter-group {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+  }
+  .paper-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: #e2e8f0;
+    cursor: pointer;
+    user-select: none;
+  }
 </style>
 </head>
 <body>
@@ -310,16 +345,28 @@
 <div class="controls-bar no-print">
   <div>
     <strong>AAR Prototypical Freight Waybills (2.5" x 3.5")</strong> &mdash; 
-    <span>{{ waybills|length }} Waybills</span>
+    <span id="wb-count-display">{{ waybills|length }} Waybills</span>
   </div>
-  <button class="btn-print" onclick="window.print()">Print Waybills (Letter 3x3)</button>
+  <div style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap;">
+    <label class="paper-toggle" title="Disables background color tint when printing directly onto physical pink/colored paper stock">
+      <input type="checkbox" id="toggle-plain-paper" onchange="togglePlainPaper(this.checked)">
+      Pre-colored Paper (Plain Background)
+    </label>
+    <div class="filter-group">
+      <button class="btn-filter active" id="btn-all" onclick="filterWaybills('all')">All ({{ waybills|length }})</button>
+      <button class="btn-filter" id="btn-std" onclick="filterWaybills('std')">White Paper ({{ waybills | rejectattr('is_perishable') | list | length }})</button>
+      <button class="btn-filter" id="btn-per" onclick="filterWaybills('per')">Pink Paper ({{ waybills | selectattr('is_perishable') | list | length }})</button>
+    </div>
+    <button class="btn-print" onclick="window.print()">Print Waybills (Letter 3x3)</button>
+  </div>
 </div>
 
+<div id="waybills-container">
 {% for page_wbs in waybills | batch(9) %}
 <div class="print-page">
   {% for wb in page_wbs %}
   {% set style = wb.road_style %}
-  <div class="waybill-cell">
+  <div class="waybill-cell" data-perishable="{{ 'true' if wb.is_perishable else 'false' }}">
     <div class="waybill-card {{ style.font_class }}" style="background: {{ style.paper_tint }};">
       <div class="wb-body-top">
         <!-- Header -->
@@ -415,6 +462,48 @@
   {% endfor %}
 </div>
 {% endfor %}
+</div>
+
+<script>
+let allOriginalCells = null;
+
+function initCells() {
+  if (!allOriginalCells) {
+    allOriginalCells = Array.from(document.querySelectorAll('.waybill-cell')).map(c => c.cloneNode(true));
+  }
+}
+
+function filterWaybills(mode) {
+  initCells();
+  document.querySelectorAll('.btn-filter').forEach(b => b.classList.remove('active'));
+  const activeBtn = document.getElementById('btn-' + mode);
+  if (activeBtn) activeBtn.classList.add('active');
+
+  let matching = allOriginalCells;
+  if (mode === 'std') {
+    matching = allOriginalCells.filter(c => c.getAttribute('data-perishable') === 'false');
+  } else if (mode === 'per') {
+    matching = allOriginalCells.filter(c => c.getAttribute('data-perishable') === 'true');
+  }
+
+  const container = document.getElementById('waybills-container');
+  container.innerHTML = '';
+
+  const batchSize = 9;
+  for (let i = 0; i < matching.length; i += batchSize) {
+    const pageDiv = document.createElement('div');
+    pageDiv.className = 'print-page';
+    matching.slice(i, i + batchSize).forEach(cell => pageDiv.appendChild(cell.cloneNode(true)));
+    container.appendChild(pageDiv);
+  }
+
+  document.getElementById('wb-count-display').textContent = matching.length + ' Waybills';
+}
+
+function togglePlainPaper(checked) {
+  document.body.classList.toggle('plain-paper', checked);
+}
+</script>
 
 </body>
 </html>

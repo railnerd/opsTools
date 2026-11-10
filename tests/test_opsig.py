@@ -9,6 +9,7 @@ from opstools.importers.opsig import (
     search_opsig,
     infer_aar_car_type,
     generate_waybills_from_opsig,
+    generate_traffic_from_opsig,
 )
 
 
@@ -112,6 +113,25 @@ def test_generate_waybills_from_opsig():
     assert "Deck #2" in pfe_bills[1].waybill_number
     assert "Deck #3" in pfe_bills[2].waybill_number
 
+    # Test full traffic generation with empty bills included in the rotation
+    traffic = generate_traffic_from_opsig(
+        layout=layout,
+        opsig_records=records,
+        cars=cars,
+        per_car=4,
+        include_empty=True,
+        max_year=1960,
+        seed=42,
+    )
+    # 2 cars * (4 - 1) loaded = 6 loaded waybills
+    assert len(traffic["waybills"]) == 6
+    # 2 cars * 1 empty bill = 2 empty bills
+    assert len(traffic["empty_cars"]) == 2
+    for eb in traffic["empty_cars"]:
+        assert eb.reporting_marks in ("PFE", "SP")
+        assert eb.destination_station
+        assert eb.instructions
+
 
 def test_cli_opsig_commands(tmp_path):
     sample_db = str(Path(__file__).resolve().parent.parent / "opstools" / "data" / "sample_opsig_db.txt")
@@ -181,3 +201,7 @@ def test_cli_opsig_commands(tmp_path):
     assert res_deck.returncode == 0
     assert out_deck_html.exists()
     assert out_deck_yaml.exists()
+    empty_html = tmp_path / "deck_waybills_empty.html"
+    assert empty_html.exists()
+    empty_content = empty_html.read_text(encoding="utf-8")
+    assert "Form 151" in empty_content or "EMPTY CAR" in empty_content

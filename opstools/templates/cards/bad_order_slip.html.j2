@@ -210,6 +210,20 @@
     border-radius: 4px;
     cursor: pointer;
   }
+  .btn-print:hover { background: #219653; }
+  /* Pre-colored paper support: remove coral/salmon background so physical colored paper shows through */
+  body.plain-paper .slip-card {
+    background: transparent !important;
+  }
+  .paper-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: #e2e8f0;
+    cursor: pointer;
+    user-select: none;
+  }
 </style>
 </head>
 <body>
@@ -219,7 +233,13 @@
     <strong>SP Form 156 Bad Order Car Bills (Coral Stock)</strong> &mdash; 
     <span>{{ bad_orders|length }} Slips</span>
   </div>
-  <button class="btn-print" onclick="window.print()">Print Bad Orders</button>
+  <div style="display: flex; gap: 12px; align-items: center;">
+    <label class="paper-toggle" title="Disables coral background color tint when printing directly onto physical salmon/coral paper stock">
+      <input type="checkbox" id="toggle-plain-paper" onchange="document.body.classList.toggle('plain-paper', this.checked)">
+      Pre-colored Coral Paper (Plain Background)
+    </label>
+    <button class="btn-print" onclick="window.print()">Print Bad Orders (Letter 3x3)</button>
+  </div>
 </div>
 
 {% for page_slips in bad_orders | batch(9) %}
