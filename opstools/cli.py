@@ -15,7 +15,12 @@ from opstools.renderers.card_renderer import (
     render_empty_car_bills,
     render_bad_orders,
 )
-from opstools.renderers.switch_list_renderer import render_switch_list, render_yard_list
+from opstools.renderers.switch_list_renderer import (
+    render_switch_list,
+    render_yard_list,
+    render_car_float_manifest,
+    render_mole_staging_sheet,
+)
 from opstools.engine.ops_engine import OpsEngine
 from opstools.importers.opsig import (
     OPSIG_URLS,
@@ -215,6 +220,74 @@ def cmd_yardlist(args):
     print(f"Successfully generated yardmaster classification sheet ({len(sheet.classifications)} cuts) to: {out}")
 
 
+def cmd_float_manifest(args):
+    layout_path = Path(args.layout) if args.layout else DATA_DIR / "sample_layout.yaml"
+    traffic_path = Path(args.traffic) if args.traffic else DATA_DIR / "sample_traffic.yaml"
+    roster_path = Path(args.roster) if args.roster else DATA_DIR / "sample_roster.yaml"
+
+    layout = Layout(**load_yaml(layout_path))
+    cars = [Car(**item) for item in load_yaml(roster_path).get("cars", [])]
+    traffic_data = load_yaml(traffic_path)
+    waybills = [WaybillRecord(**item) for item in traffic_data.get("waybills", [])]
+    empty_cars = [EmptyCarRecord(**item) for item in traffic_data.get("empty_cars", [])]
+    bad_orders = [BadOrderRecord(**item) for item in traffic_data.get("bad_orders", [])]
+
+    engine = OpsEngine(
+        layout=layout,
+        cars=cars,
+        waybills=waybills,
+        empty_cars=empty_cars,
+        bad_orders=bad_orders,
+    )
+
+    manifest = engine.generate_car_float_manifest(
+        track_name=args.track,
+        float_name=args.float_name or "SP Float No. 18",
+        tugboat=args.tugboat or "Tug 'Sea Wolf'",
+        date=args.date or "OCTOBER 15, 1953",
+        departure_time=args.time or "08:15 AM",
+    )
+
+    html = render_car_float_manifest(manifest)
+    out = Path(args.output)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(html, encoding="utf-8")
+    print(f"Successfully generated Car Float Manifest ({manifest.float_name} @ {manifest.apron_track}) to: {out}")
+
+
+def cmd_mole_sheet(args):
+    layout_path = Path(args.layout) if args.layout else DATA_DIR / "sample_layout.yaml"
+    traffic_path = Path(args.traffic) if args.traffic else DATA_DIR / "sample_traffic.yaml"
+    roster_path = Path(args.roster) if args.roster else DATA_DIR / "sample_roster.yaml"
+
+    layout = Layout(**load_yaml(layout_path))
+    cars = [Car(**item) for item in load_yaml(roster_path).get("cars", [])]
+    traffic_data = load_yaml(traffic_path)
+    waybills = [WaybillRecord(**item) for item in traffic_data.get("waybills", [])]
+    empty_cars = [EmptyCarRecord(**item) for item in traffic_data.get("empty_cars", [])]
+    bad_orders = [BadOrderRecord(**item) for item in traffic_data.get("bad_orders", [])]
+
+    engine = OpsEngine(
+        layout=layout,
+        cars=cars,
+        waybills=waybills,
+        empty_cars=empty_cars,
+        bad_orders=bad_orders,
+    )
+
+    sheet = engine.generate_mole_staging_sheet(
+        staging_station=args.station,
+        date=args.date or "OCTOBER 15, 1953",
+        mole_operator=args.operator or "Active Staging Yardmaster",
+    )
+
+    html = render_mole_staging_sheet(sheet)
+    out = Path(args.output)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(html, encoding="utf-8")
+    print(f"Successfully generated Mole Staging Sheet ({len(sheet.tracks)} staging tracks) to: {out}")
+
+
 def cmd_opsig_fetch(args):
     regions = list(OPSIG_URLS.keys()) if args.region == "all" else [args.region.lower()]
     cache_dir = Path(args.cache_dir)
@@ -372,6 +445,30 @@ def build_parser():
     p_yd.add_argument("--traffic", "-t", help="Path to traffic YAML")
     p_yd.add_argument("--output", "-o", default="output/yard_list.html", help="Output HTML path")
     p_yd.set_defaults(func=cmd_yardlist)
+
+    # float-manifest
+    p_float = subparsers.add_parser("float-manifest", help="Generate prototypical Marine Car Float Transfer Manifest (Form 3201)")
+    p_float.add_argument("--layout", "-l", help="Path to layout YAML")
+    p_float.add_argument("--traffic", "-t", help="Path to traffic YAML")
+    p_float.add_argument("--roster", "-r", help="Path to roster YAML")
+    p_float.add_argument("--track", help="Car float track/slip name (defaults to first CAR_FLOAT track)")
+    p_float.add_argument("--float-name", default="SP Float No. 18", help="Name or number of barge")
+    p_float.add_argument("--tugboat", default="Tug 'Sea Wolf'", help="Name of assigned tugboat")
+    p_float.add_argument("--date", default="OCTOBER 15, 1953", help="Manifest date")
+    p_float.add_argument("--time", default="08:15 AM", help="Departure or arrival time")
+    p_float.add_argument("--output", "-o", default="output/car_float_manifest.html", help="Output HTML path")
+    p_float.set_defaults(func=cmd_float_manifest)
+
+    # mole-sheet
+    p_mole = subparsers.add_parser("mole-sheet", help="Generate active staging yardmaster lineup & turnover sheet (Form 2610)")
+    p_mole.add_argument("--layout", "-l", help="Path to layout YAML")
+    p_mole.add_argument("--traffic", "-t", help="Path to traffic YAML")
+    p_mole.add_argument("--roster", "-r", help="Path to roster YAML")
+    p_mole.add_argument("--station", "-s", help="Filter by staging station name")
+    p_mole.add_argument("--operator", default="Active Staging Yardmaster", help="Mole operator name/title")
+    p_mole.add_argument("--date", default="OCTOBER 15, 1953", help="Operating session date")
+    p_mole.add_argument("--output", "-o", default="output/mole_staging_sheet.html", help="Output HTML path")
+    p_mole.set_defaults(func=cmd_mole_sheet)
 
     # opsig
     p_opsig = subparsers.add_parser("opsig", help="Import, search, and generate waybills from the OpSIG Industry Database")

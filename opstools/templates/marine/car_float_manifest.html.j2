@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>{{ manifest.form_number }} - {{ manifest.float_name }}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Special+Elite&display=swap" rel="stylesheet">
+<style>
+  @page {
+    size: letter portrait;
+    margin: 0.35in;
+  }
+  * {
+    box-sizing: border-box;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+    margin: 0;
+    padding: 0;
+    background: #f0f0f0;
+  }
+  .page {
+    width: 7.8in;
+    min-height: 10.3in;
+    margin: 0 auto 20px auto;
+    background: #fff;
+    padding: 0.3in;
+    box-shadow: 0 0 10px rgba(0,0,0,0.1);
+    page-break-after: always;
+  }
+  @media print {
+    body { background: transparent; }
+    .page { margin: 0; padding: 0; box-shadow: none; width: 100%; min-height: 0; }
+    .no-print { display: none !important; }
+  }
+
+  .header {
+    text-align: center;
+    border-bottom: 2.5px solid #000;
+    padding-bottom: 5px;
+    margin-bottom: 8px;
+  }
+  .railroad {
+    font-size: 14pt;
+    font-weight: 900;
+    letter-spacing: 1.5px;
+  }
+  .marine-dept {
+    font-size: 9.5pt;
+    font-weight: 700;
+    letter-spacing: 1px;
+    color: #0b3d91;
+  }
+  .form-title {
+    font-size: 11pt;
+    font-weight: 800;
+    letter-spacing: 0.5px;
+    margin-top: 2px;
+  }
+
+  .info-bar {
+    display: flex;
+    justify-content: space-between;
+    background: #f4f4f4;
+    border: 1.5px solid #000;
+    padding: 6px 10px;
+    font-size: 9pt;
+    margin-bottom: 8px;
+  }
+  .info-bar .typed {
+    font-family: 'Special Elite', monospace;
+    font-weight: bold;
+    font-size: 9.5pt;
+    color: #111;
+  }
+
+  /* Safety alert badges */
+  .safety-box {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .alert-badge {
+    flex: 1;
+    padding: 6px 10px;
+    border: 1.5px solid #000;
+    font-size: 8.5pt;
+    font-weight: bold;
+    border-radius: 2px;
+  }
+  .badge-danger {
+    background: #ffebe9;
+    border-color: #cf222e;
+    color: #82071e;
+  }
+  .badge-safe {
+    background: #dafbe1;
+    border-color: #1a7f37;
+    color: #116329;
+  }
+  .badge-warning {
+    background: #fff8c5;
+    border-color: #9a6700;
+    color: #7d4e00;
+  }
+
+  .tracks-grid {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 10px;
+  }
+  .track-column {
+    flex: 1;
+    border: 1.5px solid #000;
+    padding: 0;
+  }
+  .track-header {
+    background: #1f2937;
+    color: #fff;
+    padding: 5px 8px;
+    font-weight: 900;
+    font-size: 9pt;
+    text-align: center;
+    letter-spacing: 0.5px;
+    border-bottom: 1.5px solid #000;
+  }
+  .track-summary {
+    background: #f9fafb;
+    padding: 4px 8px;
+    font-size: 8.5pt;
+    font-weight: bold;
+    border-top: 1.5px solid #000;
+    display: flex;
+    justify-content: space-between;
+  }
+
+  table.cut-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 8pt;
+  }
+  table.cut-table th {
+    background: #e5e7eb;
+    border-bottom: 1px solid #000;
+    border-right: 1px solid #ccc;
+    padding: 4px 3px;
+    text-align: left;
+    font-weight: 700;
+  }
+  table.cut-table th:last-child {
+    border-right: none;
+  }
+  table.cut-table td {
+    padding: 4px 3px;
+    border-bottom: 1px solid #ddd;
+    border-right: 1px solid #eee;
+    vertical-align: middle;
+  }
+  table.cut-table td:last-child {
+    border-right: none;
+  }
+  table.cut-table tr:nth-child(even) td {
+    background: #fafafa;
+  }
+  .car-id {
+    font-family: 'Special Elite', monospace;
+    font-weight: bold;
+    font-size: 8.5pt;
+    white-space: nowrap;
+  }
+  .tons {
+    font-family: 'Special Elite', monospace;
+    font-weight: bold;
+    text-align: right;
+  }
+  .pos-cell {
+    text-align: center;
+    font-weight: bold;
+    width: 22px;
+  }
+  .kind-badge {
+    display: inline-block;
+    padding: 1px 3px;
+    border: 1px solid #666;
+    border-radius: 2px;
+    font-size: 7pt;
+    font-weight: bold;
+    background: #f0f0f0;
+  }
+
+  .sequence-box {
+    border: 1.5px solid #000;
+    background: #fff;
+    padding: 8px 10px;
+    margin-bottom: 10px;
+  }
+  .sequence-title {
+    font-size: 8.5pt;
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 4px;
+    border-bottom: 1px solid #ccc;
+    padding-bottom: 2px;
+  }
+  .step-list {
+    margin: 0;
+    padding-left: 18px;
+    font-size: 8pt;
+    line-height: 1.4;
+  }
+
+  .signatures {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 14px;
+    font-size: 8pt;
+    font-weight: bold;
+  }
+  .sig-line {
+    border-top: 1px solid #000;
+    width: 2.2in;
+    margin-top: 25px;
+    text-align: center;
+    padding-top: 3px;
+  }
+</style>
+</head>
+<body>
+
+<div class="page">
+  <div class="header">
+    <div class="railroad">{{ manifest.railroad }}</div>
+    <div class="marine-dept">MARINE TRANSPORTATION DEPARTMENT &bull; FLOAT BRIDGE OPERATIONS</div>
+    <div class="form-title">{{ manifest.form_number }}</div>
+  </div>
+
+  <div class="info-bar">
+    <div><strong>BARGE:</strong> <span class="typed">{{ manifest.float_name }}</span></div>
+    <div><strong>TUGBOAT:</strong> <span class="typed">{{ manifest.tugboat }}</span></div>
+    <div><strong>APRON:</strong> <span class="typed">{{ manifest.apron_track }}</span></div>
+    <div><strong>TIME:</strong> <span class="typed">{{ manifest.departure_time }}</span></div>
+    <div><strong>DATE:</strong> <span class="typed">{{ manifest.date }}</span></div>
+  </div>
+
+  <div class="safety-box">
+    {% if manifest.idler_required %}
+    <div class="alert-badge badge-danger">
+      &#9888; IDLER CAR REQUIRED &bull; Switch engine must NOT pass over apron. Use reach flatcars for all cuts.
+    </div>
+    {% endif %}
+
+    {% if manifest.is_balanced %}
+    <div class="alert-badge badge-safe">
+      &#10004; LATERAL BALANCE: SAFE &bull; Port vs. Starboard Delta: {{ manifest.weight_delta_tons }} tons (&le; 15.0 tons)
+    </div>
+    {% else %}
+    <div class="alert-badge badge-warning">
+      &#9888; CAUTION: EXCESSIVE LIST &bull; Port vs. Starboard Delta: {{ manifest.weight_delta_tons }} tons (&gt; 15.0 tons). Re-trim before casting off!
+    </div>
+    {% endif %}
+  </div>
+
+  <div class="tracks-grid">
+    <!-- PORT TRACK -->
+    <div class="track-column">
+      <div class="track-header">{{ manifest.port_cut.track_name.upper() }}</div>
+      <table class="cut-table">
+        <thead>
+          <tr>
+            <th class="pos-cell">#</th>
+            <th>CAR ID</th>
+            <th>TYP</th>
+            <th>CONTENTS</th>
+            <th>TONS</th>
+            <th>DESTINATION</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for car in manifest.port_cut.cars %}
+          <tr>
+            <td class="pos-cell">{{ car.position }}</td>
+            <td class="car-id">{{ car.car_initials }} {{ car.car_number }}</td>
+            <td><span class="kind-badge">{{ car.car_kind }}</span></td>
+            <td>{{ car.contents[:18] }}</td>
+            <td class="tons">{{ "%.1f"|format(car.gross_tons) }}</td>
+            <td>{{ car.destination[:16] }}</td>
+          </tr>
+          {% else %}
+          <tr><td colspan="6" style="text-align:center; color:#999; padding: 12px;">Track Empty</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      <div class="track-summary">
+        <span>CARS: <strong>{{ manifest.port_cut.cars|length }}</strong></span>
+        <span>TOTAL GROSS: <strong>{{ "%.1f"|format(manifest.total_port_tons) }} TONS</strong></span>
+      </div>
+    </div>
+
+    <!-- STARBOARD TRACK -->
+    <div class="track-column">
+      <div class="track-header">{{ manifest.starboard_cut.track_name.upper() }}</div>
+      <table class="cut-table">
+        <thead>
+          <tr>
+            <th class="pos-cell">#</th>
+            <th>CAR ID</th>
+            <th>TYP</th>
+            <th>CONTENTS</th>
+            <th>TONS</th>
+            <th>DESTINATION</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for car in manifest.starboard_cut.cars %}
+          <tr>
+            <td class="pos-cell">{{ car.position }}</td>
+            <td class="car-id">{{ car.car_initials }} {{ car.car_number }}</td>
+            <td><span class="kind-badge">{{ car.car_kind }}</span></td>
+            <td>{{ car.contents[:18] }}</td>
+            <td class="tons">{{ "%.1f"|format(car.gross_tons) }}</td>
+            <td>{{ car.destination[:16] }}</td>
+          </tr>
+          {% else %}
+          <tr><td colspan="6" style="text-align:center; color:#999; padding: 12px;">Track Empty</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      <div class="track-summary">
+        <span>CARS: <strong>{{ manifest.starboard_cut.cars|length }}</strong></span>
+        <span>TOTAL GROSS: <strong>{{ "%.1f"|format(manifest.total_starboard_tons) }} TONS</strong></span>
+      </div>
+    </div>
+  </div>
+
+  <div class="sequence-box">
+    <div class="sequence-title">Prototypical Apron Unloading &amp; Loading Sequence (Lateral Stability)</div>
+    <ol class="step-list">
+      {% for step in manifest.unloading_steps %}
+      <li><strong>{{ step }}</strong></li>
+      {% endfor %}
+    </ol>
+  </div>
+
+  <div class="signatures">
+    <div>
+      <div class="sig-line">Marine Bridgemaster / Float Clerk</div>
+    </div>
+    <div>
+      <div class="sig-line">Yard Conductor / Engine Foreman</div>
+    </div>
+    <div>
+      <div class="sig-line">Tugboat Master / Captain</div>
+    </div>
+  </div>
+</div>
+
+</body>
+</html>

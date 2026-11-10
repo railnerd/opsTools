@@ -115,6 +115,18 @@ Prototypical yard track inventory, capacities, and sequential car cut classifica
 ops yardlist --station "Guadalupe" --output output/yard_list.html
 ```
 
+### Generate Marine Car Float Manifest (Form 3201)
+Prototypical marine car float barge transfer slip with Port/Starboard track balancing and idler flatcar reach instructions:
+```bash
+ops float-manifest --output output/car_float_manifest.html
+```
+
+### Generate The Mole Staging Yardmaster Sheet (Form 2610)
+Active staging yardmaster lineup sheet with head-end to caboose train blocking and session sleeve turnover checklist:
+```bash
+ops mole-sheet --output output/mole_staging_sheet.html
+```
+
 ### CSV / Spreadsheet Import
 Import rolling stock rosters or waybills from Excel, Apple Numbers, Google Sheets, or JMRI `.csv` files (or pass `.csv` files directly to `--roster` / `--traffic`):
 ```bash

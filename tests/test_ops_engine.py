@@ -308,3 +308,142 @@ def test_yard_classification_sheet_generation():
     assert c2.assigned_track == "Interchange Track"
     assert "Interchange" in c2.block
 
+
+def test_car_float_manifest_generation():
+    float_track = Track(
+        name="China Basin Float Slip 2",
+        track_type=TrackType.CAR_FLOAT,
+        capacity_cars=6,
+        idler_required=True,
+        connecting_railroads=["ATSF", "WP", "NW_PACIFIC"],
+    )
+    station = Station(name="China Basin", code="SF", tracks=[float_track])
+    layout = Layout(railroad_name="Atchison Topeka & Santa Fe", stations=[station])
+
+    waybills = [
+        WaybillRecord(
+            origin_station="China Basin, CA",
+            shipper="SF Freight Delivery",
+            destination_station="Richmond, CA",
+            consignee="Santa Fe Marine Interchange",
+            route="ATSF - FLOAT - CHINA BASIN",
+            commodity="Structural Steel",
+            car_reporting_marks="ATSF",
+            car_number="10101",
+            car_aar_type="GS",
+            weight_lbs=62000,
+        ),
+        WaybillRecord(
+            origin_station="China Basin, CA",
+            shipper="SF Freight Delivery",
+            destination_station="Richmond, CA",
+            consignee="Santa Fe Marine Interchange",
+            route="ATSF - FLOAT - CHINA BASIN",
+            commodity="Lumber",
+            car_reporting_marks="SP",
+            car_number="94821",
+            car_aar_type="XM",
+            weight_lbs=48500,
+        ),
+        WaybillRecord(
+            origin_station="China Basin, CA",
+            shipper="SF Freight Delivery",
+            destination_station="Richmond, CA",
+            consignee="Santa Fe Marine Interchange",
+            route="ATSF - FLOAT - CHINA BASIN",
+            commodity="Canned Peaches",
+            car_reporting_marks="WP",
+            car_number="18204",
+            car_aar_type="XM",
+            weight_lbs=42000,
+        ),
+        WaybillRecord(
+            origin_station="China Basin, CA",
+            shipper="SF Freight Delivery",
+            destination_station="Richmond, CA",
+            consignee="Santa Fe Marine Interchange",
+            route="ATSF - FLOAT - CHINA BASIN",
+            commodity="Box Shook",
+            car_reporting_marks="PFE",
+            car_number="41982",
+            car_aar_type="RS",
+            weight_lbs=38000,
+        ),
+    ]
+
+    engine = OpsEngine(layout=layout, waybills=waybills)
+    manifest = engine.generate_car_float_manifest(
+        float_name="ATSF Barge No. 5",
+        tugboat="Tug 'Paul P. Hastings'",
+    )
+
+    assert "FORM 3201" in manifest.form_number
+    assert manifest.float_name == "ATSF Barge No. 5"
+    assert manifest.tugboat == "Tug 'Paul P. Hastings'"
+    assert manifest.apron_track == "China Basin Float Slip 2"
+    assert manifest.idler_required is True
+    assert len(manifest.port_cut.cars) == 2
+    assert len(manifest.starboard_cut.cars) == 2
+    assert manifest.total_port_tons > 0
+    assert manifest.total_starboard_tons > 0
+    # Balanced delta should be small
+    assert manifest.weight_delta_tons <= 15.0
+    assert manifest.is_balanced is True
+    assert len(manifest.unloading_steps) == 4
+
+
+def test_mole_staging_sheet_generation():
+    from opstools.models.layout import Train
+
+    staging_track_1 = Track(name="Staging Track 1", track_type=TrackType.STAGING, capacity_cars=10)
+    staging_track_2 = Track(name="Staging Track 2", track_type=TrackType.STAGING, capacity_cars=10)
+    station_staging = Station(name="West Staging", code="WST", tracks=[staging_track_1, staging_track_2])
+    station_online = Station(name="Santa Maria", code="SMA", tracks=[Track(name="Team Track", track_type=TrackType.TEAM)])
+
+    train_501 = Train(
+        name="SP Local 501",
+        engine="SP 2788",
+        caboose="SP 1024",
+        staging_track="Staging Track 1",
+        departure_time="07:30 AM",
+        direction="WESTBOUND",
+        stations=["Santa Maria"],
+    )
+
+    layout = Layout(
+        stations=[station_staging, station_online],
+        trains=[train_501],
+    )
+
+    waybills = [
+        WaybillRecord(
+            origin_station="West Staging, CA",
+            shipper="Off-Layout Shipper",
+            destination_station="Santa Maria, CA",
+            destination_track="Team Track",
+            consignee="Valley Lumber",
+            route="SP",
+            commodity="Douglas Fir Lumber",
+            car_reporting_marks="SP",
+            car_number="94821",
+            car_aar_type="XM",
+            weight_lbs=48000,
+        ),
+    ]
+
+    engine = OpsEngine(layout=layout, waybills=waybills)
+    mole_sheet = engine.generate_mole_staging_sheet(staging_station="West Staging")
+
+    assert "FORM 2610" in mole_sheet.form_number
+    assert "West Staging" in mole_sheet.staging_terminal
+    assert len(mole_sheet.tracks) == 1
+    t1 = mole_sheet.tracks[0]
+    assert t1.track_name == "Staging Track 1"
+    assert t1.train_id == "SP Local 501"
+    assert t1.direction == "WESTBOUND"
+    assert t1.engine == "SP 2788"
+    assert t1.caboose == "SP 1024"
+    assert t1.total_cars == 1
+    assert t1.cars[0].car_number == "94821"
+    assert len(mole_sheet.turnover_checklist) == 5
+

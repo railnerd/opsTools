@@ -100,3 +100,48 @@ def test_cli_yardlist_render(tmp_path):
     assert "FORM 2605" in content
     assert "GUADALUPE YARD" in content
     assert "Rip Track" in content
+
+
+def test_cli_float_manifest_render(tmp_path):
+    out_file = tmp_path / "float_manifest.html"
+    result = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "opstools.cli",
+            "float-manifest",
+            "--output",
+            str(out_file),
+        ],
+        capture_output=True,
+        text=True,
+    )
+    assert result.returncode == 0
+    assert out_file.exists()
+    content = out_file.read_text(encoding="utf-8")
+    assert "FORM 3201" in content
+    assert "CAR FLOAT TRANSFER MANIFEST" in content
+    assert "China Basin Float Slip" in content
+    assert "IDLER CAR REQUIRED" in content
+
+
+def test_cli_mole_sheet_render(tmp_path):
+    out_file = tmp_path / "mole_sheet.html"
+    result = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "opstools.cli",
+            "mole-sheet",
+            "--output",
+            str(out_file),
+        ],
+        capture_output=True,
+        text=True,
+    )
+    assert result.returncode == 0
+    assert out_file.exists()
+    content = out_file.read_text(encoding="utf-8")
+    assert "FORM 2610" in content
+    assert "STAGING LINEUP" in content
+    assert "The Mole Session Turnover Checklist" in content

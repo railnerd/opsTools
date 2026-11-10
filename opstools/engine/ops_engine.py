@@ -9,6 +9,12 @@ from opstools.models.switchlist import (
     YardListSheet,
     YardTrackStatus,
     YardClassification,
+    CarFloatCar,
+    CarFloatCut,
+    CarFloatManifest,
+    MoleCarCut,
+    MoleStagingTrack,
+    MoleStagingSheet,
 )
 
 
@@ -468,11 +474,225 @@ class OpsEngine:
             classifications=classifications,
         )
 
-    def _find_car_kind(self, initials: str, number: str) -> str:
-        key = f"{initials} {number}"
-        if key in self.cars:
-            return self.cars[key].aar_type
-        return "XM"
+    def generate_car_float_manifest(
+        self,
+        track_name: Optional[str] = None,
+        float_name: str = "SP Float No. 18",
+        tugboat: str = "Tug 'Sea Wolf'",
+        date: str = "OCTOBER 15, 1953",
+        departure_time: str = "08:15 AM",
+    ) -> CarFloatManifest:
+        # Find car float track
+        float_track = None
+        for stn in self.layout.stations:
+            for trk in stn.tracks:
+                if trk.track_type == TrackType.CAR_FLOAT:
+                    if not track_name or track_name.lower() in trk.name.lower():
+                        float_track = trk
+                        break
+            if float_track:
+                break
+
+        if not float_track:
+            raise ValueError(f"No car float track found on layout matching '{track_name or ''}'")
+
+        # Gather cars routed via car float or general gateway cars
+        float_rrs = [r.upper() for r in float_track.connecting_railroads]
+        candidate_cars = []
+
+        # Check waybills
+        for wb in self.waybills:
+            route_u = wb.route.upper()
+            is_float_match = any(r in route_u for r in float_rrs) or "FLOAT" in route_u or "BARGE" in route_u
+            if is_float_match or len(candidate_cars) < float_track.capacity_cars:
+                gross_tons = round(wb.weight_lbs / 2000.0, 1) if wb.weight_lbs else 45.0
+                candidate_cars.append(
+                    {
+                        "car_initials": wb.car_reporting_marks,
+                        "car_number": wb.car_number,
+                        "car_kind": wb.car_aar_type,
+                        "contents": wb.commodity,
+                        "gross_tons": gross_tons,
+                        "destination": wb.destination_station,
+                        "remarks": wb.special_instructions,
+                    }
+                )
+
+        # Check empty cars if more capacity
+        for ec in self.empty_cars:
+            if len(candidate_cars) >= float_track.capacity_cars:
+                break
+            candidate_cars.append(
+                {
+                    "car_initials": ec.reporting_marks,
+                    "car_number": ec.car_number,
+                    "car_kind": ec.aar_type,
+                    "contents": "MT (Empty)",
+                    "gross_tons": 24.0,
+                    "destination": f"{ec.home_road} Home Route ({ec.home_junction})",
+                    "remarks": ec.instructions,
+                }
+            )
+
+        # Distribute candidate cars across Port and Starboard to balance tonnage
+        port_cars: List[CarFloatCar] = []
+        starboard_cars: List[CarFloatCar] = []
+        port_tons = 0.0
+        starboard_tons = 0.0
+
+        # Sort cars by descending weight so greedy partition balances best
+        sorted_candidates = sorted(candidate_cars, key=lambda c: c["gross_tons"], reverse=True)
+        max_per_track = max(float_track.capacity_cars // 2, 1)
+
+        for c in sorted_candidates:
+            if (port_tons <= starboard_tons and len(port_cars) < max_per_track) or len(starboard_cars) >= max_per_track:
+                if len(port_cars) < max_per_track:
+                    pos = len(port_cars) + 1
+                    port_cars.append(CarFloatCar(position=pos, **c))
+                    port_tons += c["gross_tons"]
+            else:
+                if len(starboard_cars) < max_per_track:
+                    pos = len(starboard_cars) + 1
+                    starboard_cars.append(CarFloatCar(position=pos, **c))
+                    starboard_tons += c["gross_tons"]
+
+        port_tons = round(port_tons, 1)
+        starboard_tons = round(starboard_tons, 1)
+        delta = round(abs(port_tons - starboard_tons), 1)
+        is_bal = delta <= 15.0
+
+        port_cut = CarFloatCut(track_name="Port Track (West)", cars=port_cars, total_tons=port_tons)
+        starboard_cut = CarFloatCut(track_name="Starboard Track (East)", cars=starboard_cars, total_tons=starboard_tons)
+
+        return CarFloatManifest(
+            railroad=self.layout.railroad_name.upper(),
+            form_number="FORM 3201 - CAR FLOAT TRANSFER MANIFEST",
+            float_name=float_name,
+            tugboat=tugboat,
+            date=date,
+            departure_time=departure_time,
+            apron_track=float_track.name,
+            port_cut=port_cut,
+            center_cut=None,
+            starboard_cut=starboard_cut,
+            total_port_tons=port_tons,
+            total_starboard_tons=starboard_tons,
+            weight_delta_tons=delta,
+            is_balanced=is_bal,
+            idler_required=float_track.idler_required,
+            unloading_steps=[
+                f"Step 1: Couple reach flatcars. Pull outer {len(port_cars)//2 or 1} cars from Port Track.",
+                f"Step 2: Pull all {len(starboard_cars)} cars from Starboard Track to relieve list.",
+                f"Step 3: Pull remaining {len(port_cars) - (len(port_cars)//2 or 1)} cars from Port Track to clear barge.",
+                "Step 4: Load outbound cuts in reverse sequence (inner Port -> Starboard -> outer Port).",
+            ],
+        )
+
+    def generate_mole_staging_sheet(
+        self,
+        staging_station: Optional[str] = None,
+        date: str = "OCTOBER 15, 1953",
+        mole_operator: str = "Active Staging Yardmaster",
+    ) -> MoleStagingSheet:
+        # Find staging tracks across layout or at staging_station
+        staging_tracks = []
+        for stn in self.layout.stations:
+            if staging_station and stn.name.lower() != staging_station.lower():
+                continue
+            for trk in stn.tracks:
+                if trk.track_type == TrackType.STAGING:
+                    staging_tracks.append((stn, trk))
+
+        trains_to_process = list(self.layout.trains)
+        if not trains_to_process:
+            trains_to_process = [
+                Train(
+                    name="SP Local 501 (Westbound Staging Freight)",
+                    description="Inbound freight from staging",
+                    engine="SP 2788",
+                    caboose="SP 1024",
+                    staging_track=staging_tracks[0][1].name if staging_tracks else "Staging Track 1",
+                    departure_time="07:30 AM",
+                    direction="WESTBOUND",
+                )
+            ]
+
+        mole_tracks: List[MoleStagingTrack] = []
+
+        for i, train in enumerate(trains_to_process):
+            trk_name = train.staging_track
+            if not trk_name:
+                trk_name = staging_tracks[i % len(staging_tracks)][1].name if staging_tracks else f"Staging Track {i+1}"
+
+            all_moves = self._generate_all_moves()
+            if train and (train.stations or train.tracks):
+                train_moves = [m for m in all_moves if self._train_serves_move(train, m)]
+            else:
+                train_moves = all_moves
+
+            car_cuts: List[MoleCarCut] = []
+            seq = 1
+            total_tons = 0.0
+
+            seen_cars = set()
+            for m in train_moves:
+                car_key = (m.car_initials, m.car_number)
+                if car_key in seen_cars:
+                    continue
+                seen_cars.add(car_key)
+
+                weight = 42.0
+                if m.contents == "MT" or "Empty" in m.contents:
+                    weight = 22.0
+                total_tons += weight
+
+                car_cuts.append(
+                    MoleCarCut(
+                        sequence=seq,
+                        car_initials=m.car_initials,
+                        car_number=m.car_number,
+                        car_kind=m.car_kind,
+                        destination_station=m.station,
+                        destination_track=m.track,
+                        contents=m.contents,
+                        block_name=f"{m.station} Block",
+                        remarks=m.remarks,
+                    )
+                )
+                seq += 1
+
+            mole_tracks.append(
+                MoleStagingTrack(
+                    track_name=trk_name,
+                    train_id=train.name,
+                    direction=train.direction or "WESTBOUND",
+                    departure_time=train.departure_time or "08:00 AM",
+                    engine=train.engine,
+                    caboose=train.caboose,
+                    cars=car_cuts,
+                    total_cars=len(car_cuts),
+                    total_tonnage=round(total_tons, 1),
+                )
+            )
+
+        terminal_name = staging_station or "West Staging / Guadalupe Mole"
+
+        return MoleStagingSheet(
+            railroad=self.layout.railroad_name.upper(),
+            division="COAST DIVISION",
+            form_number="FORM 2610 - ACTIVE STAGING LINEUP & TURNOVER SHEET",
+            staging_terminal=terminal_name,
+            mole_operator=mole_operator,
+            date=date,
+            tracks=mole_tracks,
+            turnover_checklist=[
+                "Inbound train verified: All cars accounted for on lineup.",
+                "Card sleeve turnover: Rotate active waybill to rear of deck inside sleeve.",
+                "Bad order check: Set out defective cars to staging rip track.",
+                "Power & caboose turned / serviced for outbound run.",
+                "Outbound sleeve packet banded and placed in staging train box.",
+            ],
+        )
 
     def _find_car_kind(self, initials: str, number: str) -> str:
         key = f"{initials} {number}"

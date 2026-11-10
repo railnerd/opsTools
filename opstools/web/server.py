@@ -16,7 +16,12 @@ from opstools.renderers.card_renderer import (
     render_empty_car_bills,
     render_bad_orders,
 )
-from opstools.renderers.switch_list_renderer import render_switch_list, render_yard_list
+from opstools.renderers.switch_list_renderer import (
+    render_switch_list,
+    render_yard_list,
+    render_car_float_manifest,
+    render_mole_staging_sheet,
+)
 from opstools.engine.ops_engine import OpsEngine
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -137,6 +142,16 @@ class OpsHttpHandler(http.server.BaseHTTPRequestHandler):
                 else:
                     yard_sheet = data["yard_sheet"]
                 html = render_yard_list(yard_sheet)
+                self._send_html(html)
+            elif path in ("/print/float-manifest", "/float-manifest"):
+                trk_name = query.get("track", [None])[0]
+                manifest = data["engine"].generate_car_float_manifest(track_name=trk_name)
+                html = render_car_float_manifest(manifest)
+                self._send_html(html)
+            elif path in ("/print/mole-sheet", "/mole-sheet"):
+                stn_name = query.get("station", [None])[0]
+                mole_sheet = data["engine"].generate_mole_staging_sheet(staging_station=stn_name)
+                html = render_mole_staging_sheet(mole_sheet)
                 self._send_html(html)
             else:
                 self.send_error(404, f"Path not found: {self.path}")

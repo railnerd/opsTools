@@ -69,3 +69,88 @@ class YardListSheet(BaseModel):
     shift: str = Field("1st Trick (07:00 - 15:00)", description="Operating shift / trick")
     tracks: List[YardTrackStatus] = Field(default_factory=list, description="Yard track inventory and block assignments")
     classifications: List[YardClassification] = Field(default_factory=list, description="Car classification cuts")
+
+
+class CarFloatCar(BaseModel):
+    position: int = Field(..., description="Spot position on track from apron (1=inshore/first off)")
+    car_initials: str = Field(..., description="Car reporting marks")
+    car_number: str = Field(..., description="Car road number")
+    car_kind: str = Field("XM", description="AAR mechanical designation")
+    contents: str = Field("MT", description="Lading or MT (Empty)")
+    gross_tons: float = Field(..., description="Gross car weight in tons")
+    destination: str = Field(..., description="Off-float destination or industry")
+    remarks: Optional[str] = Field(None, description="Special instructions or hazmat")
+
+
+class CarFloatCut(BaseModel):
+    track_name: str = Field("Port Track", description="Track on car float: Port, Center, or Starboard")
+    cars: List[CarFloatCar] = Field(default_factory=list)
+    total_tons: float = Field(0.0, description="Total tonnage on this track cut")
+
+
+class CarFloatManifest(BaseModel):
+    railroad: str = Field("SOUTHERN PACIFIC COMPANY - MARINE DEPARTMENT", description="Operating marine entity")
+    form_number: str = Field("FORM 3201 - CAR FLOAT TRANSFER MANIFEST", description="Prototypical marine form")
+    float_name: str = Field("SP Float No. 18", description="Name/Number of barge")
+    tugboat: str = Field("Tug 'Sea Wolf'", description="Tugboat assigned")
+    date: str = Field("OCTOBER 15, 1953", description="Manifest date")
+    departure_time: str = Field("08:15 AM", description="Float departure or arrival time")
+    apron_track: str = Field("China Basin Slip No. 2", description="Float bridge / apron location")
+    port_cut: CarFloatCut = Field(default_factory=lambda: CarFloatCut(track_name="Port Track (West)"))
+    center_cut: Optional[CarFloatCut] = Field(None, description="Center track for 3-track barges")
+    starboard_cut: CarFloatCut = Field(default_factory=lambda: CarFloatCut(track_name="Starboard Track (East)"))
+    total_port_tons: float = Field(0.0, description="Gross tons on Port side")
+    total_starboard_tons: float = Field(0.0, description="Gross tons on Starboard side")
+    weight_delta_tons: float = Field(0.0, description="Abs weight difference between Port and Starboard")
+    is_balanced: bool = Field(True, description="Whether lateral weight delta is within safety limit (< 15 tons)")
+    idler_required: bool = Field(True, description="Whether reach/idler cars must be used across apron")
+    unloading_steps: List[str] = Field(
+        default_factory=lambda: [
+            "Step 1: Pull outer Port track cut (half-cut) using reach flatcars.",
+            "Step 2: Pull full Starboard track cut to relieve lateral list.",
+            "Step 3: Pull remaining inner Port track cut to empty the float.",
+        ]
+    )
+
+
+class MoleCarCut(BaseModel):
+    sequence: int = Field(..., description="Position in train from head-end (1 = right behind engine)")
+    car_initials: str = Field(..., description="Car reporting marks")
+    car_number: str = Field(..., description="Car road number")
+    car_kind: str = Field("XM", description="AAR mechanical designation")
+    destination_station: str = Field(..., description="Destination station on layout")
+    destination_track: str = Field(..., description="Destination track or industry")
+    contents: str = Field("MT", description="Lading or MT (Empty)")
+    block_name: str = Field("General", description="Block grouping")
+    remarks: Optional[str] = Field(None, description="Special instructions")
+
+
+class MoleStagingTrack(BaseModel):
+    track_name: str = Field(..., description="Staging track name, e.g. 'Staging Track 1'")
+    train_id: str = Field(..., description="Train name or symbol, e.g. 'Train #501 (Guadalupe Hauler)'")
+    direction: str = Field("WESTBOUND", description="Timetable direction")
+    departure_time: Optional[str] = Field("07:30 AM", description="Scheduled departure time")
+    engine: str = Field("SP 2788", description="Locomotive assignment")
+    caboose: Optional[str] = Field("SP 1024", description="Assigned caboose")
+    cars: List[MoleCarCut] = Field(default_factory=list, description="Cars blocked head-end to caboose")
+    total_cars: int = Field(0, description="Total car count excluding engine/caboose")
+    total_tonnage: float = Field(0.0, description="Total train gross tonnage")
+
+
+class MoleStagingSheet(BaseModel):
+    railroad: str = Field("SOUTHERN PACIFIC COMPANY", description="Operating railroad")
+    division: str = Field("COAST DIVISION", description="Operating division")
+    form_number: str = Field("FORM 2610 - ACTIVE STAGING LINEUP & TURNOVER SHEET", description="Form title")
+    staging_terminal: str = Field("West Staging / Guadalupe Mole", description="Staging yard location")
+    mole_operator: str = Field("Active Staging Yardmaster", description="Mole operator title")
+    date: str = Field("OCTOBER 15, 1953", description="Session date")
+    tracks: List[MoleStagingTrack] = Field(default_factory=list)
+    turnover_checklist: List[str] = Field(
+        default_factory=lambda: [
+            "Inbound train verified: All cars accounted for on lineup.",
+            "Card sleeve turnover: Rotate active waybill to rear of deck inside sleeve.",
+            "Bad order check: Set out defective cars to staging rip track.",
+            "Power & caboose turned / serviced for outbound run.",
+            "Outbound sleeve packet banded and placed in staging train box.",
+        ]
+    )

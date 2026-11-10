@@ -2,14 +2,20 @@ from pathlib import Path
 from typing import List, Optional, Union
 from jinja2 import Environment, FileSystemLoader
 
-from opstools.models.switchlist import SwitchListSheet, YardListSheet
+from opstools.models.switchlist import (
+    SwitchListSheet,
+    YardListSheet,
+    CarFloatManifest,
+    MoleStagingSheet,
+)
 
-TEMPLATE_DIR = Path(__file__).resolve().parent.parent / "templates" / "switch_lists"
+TEMPLATES_ROOT = Path(__file__).resolve().parent.parent / "templates"
+TEMPLATE_DIR = TEMPLATES_ROOT / "switch_lists"
 
 
 def get_switch_env() -> Environment:
     return Environment(
-        loader=FileSystemLoader(str(TEMPLATE_DIR)),
+        loader=FileSystemLoader([str(TEMPLATES_ROOT), str(TEMPLATE_DIR)]),
         autoescape=True,
         trim_blocks=True,
         lstrip_blocks=True,
@@ -42,4 +48,22 @@ def render_yard_list(sheet: YardListSheet) -> str:
     """
     env = get_switch_env()
     template = env.get_template("switch_list_yard.html.j2")
+    return template.render(sheet=sheet)
+
+
+def render_car_float_manifest(manifest: CarFloatManifest) -> str:
+    """
+    Renders a prototypical Marine Car Float Transfer Manifest (Form 3201).
+    """
+    env = get_switch_env()
+    template = env.get_template("marine/car_float_manifest.html.j2")
+    return template.render(manifest=manifest)
+
+
+def render_mole_staging_sheet(sheet: MoleStagingSheet) -> str:
+    """
+    Renders a prototypical Active Staging Yardmaster & Lineup Sheet (Form 2610).
+    """
+    env = get_switch_env()
+    template = env.get_template("staging/mole_staging_sheet.html.j2")
     return template.render(sheet=sheet)

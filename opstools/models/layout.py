@@ -54,6 +54,10 @@ class Train(BaseModel):
     caboose: Optional[str] = Field(None, description="Caboose / Waycar, e.g. 'SP 1024'")
     conductor: str = Field("J. D. Thompson", description="Assigned conductor")
     engineer: Optional[str] = Field("W. C. Myers", description="Assigned engineer")
+    staging_track: Optional[str] = Field(None, description="Assigned mole or staging track, e.g. 'Staging Track 1'")
+    departure_time: Optional[str] = Field(None, description="Scheduled departure time, e.g. '07:30 AM'")
+    arrival_time: Optional[str] = Field(None, description="Scheduled arrival time, e.g. '11:45 AM'")
+    direction: Optional[str] = Field(None, description="Operating timetable direction, e.g. 'WESTBOUND' or 'EASTBOUND'")
     stations: List[str] = Field(default_factory=list, description="Stations served by this train (empty = all stations)")
     tracks: List[str] = Field(default_factory=list, description="Specific tracks or industries served (empty = all tracks at served stations)")
 

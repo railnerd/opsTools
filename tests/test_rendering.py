@@ -7,6 +7,12 @@ from opstools.models.switchlist import (
     YardListSheet,
     YardTrackStatus,
     YardClassification,
+    CarFloatCar,
+    CarFloatCut,
+    CarFloatManifest,
+    MoleCarCut,
+    MoleStagingTrack,
+    MoleStagingSheet,
 )
 from opstools.renderers.card_renderer import (
     render_sleeve_backers,
@@ -16,7 +22,12 @@ from opstools.renderers.card_renderer import (
     render_empty_car_waybills,
     render_bad_orders,
 )
-from opstools.renderers.switch_list_renderer import render_switch_list, render_yard_list
+from opstools.renderers.switch_list_renderer import (
+    render_switch_list,
+    render_yard_list,
+    render_car_float_manifest,
+    render_mole_staging_sheet,
+)
 
 
 def test_render_sleeve_backers():
@@ -196,3 +207,93 @@ def test_render_yard_list():
     assert "Class Yard Track 1" in html
     assert "SP 53180" in html
     assert "Hot journal" in html
+
+
+def test_render_car_float_manifest():
+    manifest = CarFloatManifest(
+        float_name="SP Float No. 18",
+        tugboat="Tug 'Sea Wolf'",
+        apron_track="China Basin Slip No. 2",
+        port_cut=CarFloatCut(
+            track_name="Port Track (West)",
+            cars=[
+                CarFloatCar(
+                    position=1,
+                    car_initials="SP",
+                    car_number="94821",
+                    car_kind="XM",
+                    contents="Lumber",
+                    gross_tons=48.5,
+                    destination="Santa Maria",
+                )
+            ],
+            total_tons=48.5,
+        ),
+        starboard_cut=CarFloatCut(
+            track_name="Starboard Track (East)",
+            cars=[
+                CarFloatCar(
+                    position=1,
+                    car_initials="PFE",
+                    car_number="41982",
+                    car_kind="RS",
+                    contents="Celery",
+                    gross_tons=42.0,
+                    destination="Chicago",
+                )
+            ],
+            total_tons=42.0,
+        ),
+        total_port_tons=48.5,
+        total_starboard_tons=42.0,
+        weight_delta_tons=6.5,
+        is_balanced=True,
+        idler_required=True,
+    )
+    html = render_car_float_manifest(manifest)
+    assert "FORM 3201" in html
+    assert "SP Float No. 18" in html
+    assert "Tug &#39;Sea Wolf&#39;" in html or "Tug 'Sea Wolf'" in html or "Sea Wolf" in html
+    assert "China Basin Slip No. 2" in html
+    assert "IDLER CAR REQUIRED" in html
+    assert "LATERAL BALANCE: SAFE" in html
+    assert "SP 94821" in html
+    assert "PFE 41982" in html
+
+
+def test_render_mole_staging_sheet():
+    sheet = MoleStagingSheet(
+        staging_terminal="Guadalupe Mole",
+        mole_operator="Active Staging Yardmaster",
+        tracks=[
+            MoleStagingTrack(
+                track_name="Staging Track 1",
+                train_id="SP Local 501",
+                direction="WESTBOUND",
+                departure_time="07:30 AM",
+                engine="SP 2788",
+                caboose="SP 1024",
+                cars=[
+                    MoleCarCut(
+                        sequence=1,
+                        car_initials="SP",
+                        car_number="94821",
+                        car_kind="XM",
+                        destination_station="Santa Maria",
+                        destination_track="Team Track",
+                        contents="Lumber",
+                        block_name="Santa Maria Block",
+                    )
+                ],
+                total_cars=1,
+                total_tonnage=48.0,
+            )
+        ],
+    )
+    html = render_mole_staging_sheet(sheet)
+    assert "FORM 2610" in html
+    assert "Guadalupe Mole" in html
+    assert "SP Local 501" in html
+    assert "STAGING TRACK 1" in html or "Staging Track 1" in html
+    assert "SP 94821" in html
+    assert "The Mole Session Turnover Checklist" in html

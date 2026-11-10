@@ -675,5 +675,45 @@ ops yardlist --station "Guadalupe" --output output/yard_list.html
 - **Track Inventory**: Shows each classification track, interchange, staging, and rip track alongside its car capacity and real-time car count.
 - **Classification Cut List**: Lists every inbound cut, assigned yard track, outbound destination block, and defect notes for the yard switching crew.
 
+---
+
+## 11. Marine Car Float Operations & Active Staging (The Mole)
+
+### Marine Car Float Transfer Manifest (`ops float-manifest`)
+
+Car floats are marine barges fitted with tracks (typically 2 or 3 tracks) used to transport railroad cars across waterways (such as San Francisco Bay, New York Harbor, or Norfolk). Because weight imbalance can cause a barge to list or capsize, car float switching requires strict safety paperwork:
+
+```bash
+ops float-manifest --output output/car_float_manifest.html
+```
+
+- **Multi-Track Barge Loading Grid**: Displays cars separated into Port Track (West) and Starboard Track (East) cuts with positions from inshore/apron to barge end.
+- **Gross Tonnage Balance Verification**: Computes total weight on Port and Starboard sides. If the weight delta exceeds marine safety limits (&gt; 15.0 tons), a prominent warning badge alerts the yard crew to re-trim the barge before towing.
+- **Reach / Idler Flatcar Warnings**: Alerts crews that locomotives must never run onto the floating apron and mandates the use of reach flatcars.
+- **Prototypical 4-Step Unloading / Loading Sequence**:
+  1. Pull outer Port track cut (half-cut) using reach cars.
+  2. Pull all cars from Starboard track to relieve lateral list.
+  3. Pull remaining inner Port track cars to clear the barge.
+  4. Shove outbound cuts in reverse sequence (inner Port &rarr; Starboard &rarr; outer Port).
+
+---
+
+### The Mole Staging Lineup & Turnover Sheet (`ops mole-sheet`)
+
+In realistic operations, "The Mole" is the staging yardmaster or fiddle-yard operator stationed in hidden staging tracks. The Mole manages arriving and departing trains to maintain session-to-session continuity:
+
+```bash
+ops mole-sheet --output output/mole_staging_sheet.html
+```
+
+- **Staging Track Lineup**: Track-by-track lineup for all staging tracks showing assigned train symbol, departure time, timetable direction, locomotive power, and caboose.
+- **Block Order from Head-End to Rear**: Sequential listing of cars in train makeup order (station-by-station blocks) from the locomotive to the caboose.
+- **Between-Session Turnover Checklist**: An interactive and printable checklist for the staging operator:
+  - `[ ]` Inbound train verified: All cars accounted for on lineup.
+  - `[ ]` Card sleeve turnover: Rotate active waybill to rear of deck inside sleeve.
+  - `[ ]` Bad order check: Set out defective cars to staging rip track.
+  - `[ ]` Power & caboose turned / serviced for outbound run.
+  - `[ ]` Outbound sleeve packet banded and placed in staging train box.
+
 
 

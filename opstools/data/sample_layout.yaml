@@ -24,6 +24,28 @@ stations:
         industry_name: "SP Coast Mainline / Overland Connections"
         connecting_railroads: ["SP", "UP", "CNW"]
         junction_name: "Ogden"
+      - name: "West Staging Track 1 (Mole)"
+        track_type: "staging"
+        capacity_cars: 12
+        industry_name: "Active Mole Staging Track 1"
+        connecting_railroads: ["SP"]
+      - name: "West Staging Track 2 (Mole)"
+        track_type: "staging"
+        capacity_cars: 12
+        industry_name: "Active Mole Staging Track 2"
+        connecting_railroads: ["SP"]
+      - name: "China Basin Float Slip"
+        track_type: "car_float"
+        capacity_cars: 12
+        industry_name: "SF Bay Car Float Slip (Barge Transfer)"
+        connecting_railroads: ["ATSF", "WP", "NW_PACIFIC", "PRR"]
+        junction_name: "China Basin / Richmond"
+        idler_required: true
+        spots:
+          - name: "Port Track (West)"
+            capacity: 6
+          - name: "Starboard Track (East)"
+            capacity: 6
       - name: "Rip Track"
         track_type: "yard"
         capacity_cars: 3
@@ -88,6 +110,10 @@ trains:
     caboose: "SP 1024"
     conductor: "J. D. Thompson"
     engineer: "W. C. Myers"
+    staging_track: "West Staging Track 1 (Mole)"
+    departure_time: "07:30 AM"
+    arrival_time: "11:45 AM"
+    direction: "WESTBOUND"
     stations: ["Guadalupe", "Santa Maria"]
 
   - name: "SP Local 502 (Surf Branch Freight)"
@@ -96,6 +122,10 @@ trains:
     caboose: "SP 1088"
     conductor: "H. A. Davis"
     engineer: "G. R. Adams"
+    staging_track: "West Staging Track 2 (Mole)"
+    departure_time: "08:15 AM"
+    arrival_time: "12:30 PM"
+    direction: "EASTBOUND"
     stations: ["Guadalupe", "Surf"]
 
   - name: "Guadalupe Yard Switcher (Job 101)"
