@@ -228,6 +228,15 @@ Then open in your browser:
 
 ---
 
+## Roadmap & Next Steps
+
+See [**`TODO.md`**](TODO.md) for planned future capabilities, including:
+- **Operating Session Turnover (`ops session`)**: Advancing active waybills in varied decks, persistent car location tracking, and bad-order hold management.
+- **Prototypical Dispatching Paperwork**: Dispatcher's Train Sheet (Form 2611), Employee Timetable (ETT) schedule matrices, and Form 19 Train Orders / Clearance Card Form A (TT&TO).
+- **Digital Integrations**: Micro-QR codes on Avery sleeve labels for instant phone scanning at the layout, direct headless PDF generation (`--pdf`), and two-way JMRI OperationsPro sync.
+
+---
+
 ## Running Tests
 
 ```bash
