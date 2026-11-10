@@ -131,6 +131,8 @@ ops active-staging --output output/active_staging_sheet.html
 ops staging
 ```
 
+For full details on prototypical staging design, why waybills never reference staging yards, and traditional multi-track vs. active staging, see [STAGING_GUIDE.md](STAGING_GUIDE.md). Also see [CAR_FLOATS.md](CAR_FLOATS.md) for marine barge transfer paperwork.
+
 ### CSV / Spreadsheet Import
 Import rolling stock rosters or waybills from Excel, Apple Numbers, Google Sheets, or JMRI `.csv` files (or pass `.csv` files directly to `--roster` / `--traffic`):
 ```bash

@@ -679,6 +679,9 @@ ops yardlist --station "Guadalupe" --output output/yard_list.html
 
 ## 11. Marine Car Float Operations & Active Staging (The Mole)
 
+> [!IMPORTANT]
+> **The Cardinal Rule of Prototype Operations**: Waybills must **never** reference a staging yard, "The Mole", or off-layout staging track as a location. Waybills represent real-world shipping contracts between authentic prototype shippers and consignees (e.g. *Eugene, OR* &rarr; *Santa Maria, CA*). Staging exists purely as an operational gateway on the layout. For an in-depth guide on traditional multi-track staging vs. active staging, see [STAGING_GUIDE.md](STAGING_GUIDE.md).
+
 ### Marine Car Float Transfer Manifest (`ops float-manifest`)
 
 Car floats are marine barges fitted with tracks (typically 2 or 3 tracks) used to transport railroad cars across waterways (such as San Francisco Bay, New York Harbor, or Norfolk). Because weight imbalance can cause a barge to list or capsize, car float switching requires strict safety paperwork:

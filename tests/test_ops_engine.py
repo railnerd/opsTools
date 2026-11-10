@@ -417,8 +417,8 @@ def test_mole_staging_sheet_generation():
 
     waybills = [
         WaybillRecord(
-            origin_station="West Staging, CA",
-            shipper="Off-Layout Shipper",
+            origin_station="Eugene, OR",
+            shipper="Booth-Kelly Lumber Co.",
             destination_station="Santa Maria, CA",
             destination_track="Team Track",
             consignee="Valley Lumber",
