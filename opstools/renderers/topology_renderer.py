@@ -251,10 +251,12 @@ def generate_topology_svg(layout: Layout) -> str:
     # Render West Staging Yards on the outside (West End)
     if west_stagings:
         box_w = 190
+        box_h = 32
         box_x = 25
         track_pitch = 42
         n_west = len(west_stagings)
-        start_sy = 350 - ((n_west - 1) * track_pitch)
+        total_h = ((n_west - 1) * track_pitch) + box_h
+        start_sy = round(main_y - (total_h / 2))
 
         # West staging header
         elements.append(f'<text x="{box_x + (box_w // 2)}" y="{start_sy - 12}" fill="#fca5a5" font-family="monospace" font-size="9.5" font-weight="bold" text-anchor="middle">◀ OFF-LAYOUT STAGING (WEST)</text>')
@@ -274,7 +276,7 @@ def generate_topology_svg(layout: Layout) -> str:
             elements.append(f'<line x1="{main_start_x}" y1="{main_y}" x2="{box_x + box_w + 14}" y2="{trk_center_y}" stroke="#ef4444" stroke-width="2" stroke-dasharray="5,3"/>')
 
             # Staging box
-            elements.append(f'<rect x="{box_x}" y="{sy}" width="{box_w}" height="32" rx="4" fill="#450a0a" stroke="#ef4444" stroke-width="1.8"/>')
+            elements.append(f'<rect x="{box_x}" y="{sy}" width="{box_w}" height="{box_h}" rx="4" fill="#450a0a" stroke="#ef4444" stroke-width="1.8"/>')
             rrs = f" [{', '.join(stg.connecting_railroads)}]" if stg.connecting_railroads else ""
             elements.append(f'<text x="{box_x + 8}" y="{sy + 15}" fill="#fca5a5" font-family="sans-serif" font-size="10" font-weight="bold">🦔 STAGING: {_xml_esc(stg.name[:16])}</text>')
             elements.append(f'<text x="{box_x + 8}" y="{sy + 26}" fill="#fecaca" font-family="sans-serif" font-size="8.5">Cap: {stg.capacity_cars} cars{_xml_esc(rrs)}</text>')
@@ -282,10 +284,12 @@ def generate_topology_svg(layout: Layout) -> str:
     # Render East Staging Yards on the outside (East End)
     if east_stagings:
         box_w = 190
+        box_h = 32
         box_x = main_end_x + 65
         track_pitch = 42
         n_east = len(east_stagings)
-        start_sy = 350 - ((n_east - 1) * track_pitch)
+        total_h = ((n_east - 1) * track_pitch) + box_h
+        start_sy = round(main_y - (total_h / 2))
 
         # East staging header
         elements.append(f'<text x="{box_x + (box_w // 2)}" y="{start_sy - 12}" fill="#fca5a5" font-family="monospace" font-size="9.5" font-weight="bold" text-anchor="middle">OFF-LAYOUT STAGING (EAST) ▶</text>')
@@ -305,7 +309,7 @@ def generate_topology_svg(layout: Layout) -> str:
             elements.append(f'<line x1="{main_end_x}" y1="{main_y}" x2="{box_x - 14}" y2="{trk_center_y}" stroke="#ef4444" stroke-width="2" stroke-dasharray="5,3"/>')
 
             # Staging box
-            elements.append(f'<rect x="{box_x}" y="{sy}" width="{box_w}" height="32" rx="4" fill="#450a0a" stroke="#ef4444" stroke-width="1.8"/>')
+            elements.append(f'<rect x="{box_x}" y="{sy}" width="{box_w}" height="{box_h}" rx="4" fill="#450a0a" stroke="#ef4444" stroke-width="1.8"/>')
             rrs = f" [{', '.join(stg.connecting_railroads)}]" if stg.connecting_railroads else ""
             elements.append(f'<text x="{box_x + 8}" y="{sy + 15}" fill="#fca5a5" font-family="sans-serif" font-size="10" font-weight="bold">🦔 STAGING: {_xml_esc(stg.name[:16])}</text>')
             elements.append(f'<text x="{box_x + 8}" y="{sy + 26}" fill="#fecaca" font-family="sans-serif" font-size="8.5">Cap: {stg.capacity_cars} cars{_xml_esc(rrs)}</text>')
