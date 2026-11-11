@@ -623,16 +623,18 @@ ops opsig generate-waybills \
   --per-car 4 \
   --yaml-out output/varied_decks.yaml \
   --output output/varied_waybills.html \
+  --perishable-output output/varied_perishable_waybills.html \
   --empty-output output/varied_empty_bills.html
 ```
 
 The `--per-car 4` option inspects each car's AAR mechanical classification (`XM`, `RS`, `TM`, etc.), finds compatible layout shippers/receivers, and pairs them with authentic prototype industries from the OpSIG database:
-1. **Loaded Waybills (`varied_waybills.html`)**: Generates 3 unique prototype loaded waybills per car (labeled `Deck #1` through `Deck #3`) formatted for standard white paper.
-2. **Empty Car Bills (`varied_empty_bills.html`)**: Automatically includes 1 authentic Southern Pacific Form 151 Empty Car Bill per car (`Deck #4`) formatted for canary yellow paper:
+1. **Standard Freight Waybills (`varied_waybills.html`)**: Generates unique prototype loaded waybills for boxcars, gondolas, flats, and tank cars (labeled `Deck #1` through `Deck #3`) formatted for standard **White paper**.
+2. **Perishable Reefer Waybills (`varied_perishable_waybills.html`)**: Automatically routes reefer shipments (`RS`/`RP`) to a dedicated file formatted for physical **Pink paper** stock.
+3. **Empty Car Bills (`varied_empty_bills.html`)**: Automatically includes 1 authentic Southern Pacific Form 151 Empty Car Bill per car (`Deck #4`) formatted for **Canary yellow paper**:
    - **Foreign Road Cars** (e.g. ATSF, PRR, UP, GN): Routed **FOR HOME** via layout interchange or staging tracks under Car Service Rules.
    - **Home Road & Specialized Cars** (e.g. SP, PFE): Routed **FOR LOADING** to an on-layout packing house, oil rack, or team track.
-3. **Paper Separation**: Keeps the loaded waybills (white paper) and empty bills (canary paper) in separate HTML files so you can feed physical colored paper stock to your printer without needing a color printer!
-4. **Complete Traffic YAML**: Both the loaded waybills and empty car bills are written directly into `output/varied_decks.yaml`.
+4. **Three-Way Paper Separation**: Automatically separates your print jobs into White (standard), Pink (perishable), and Canary (empty) HTML files so you can feed physical colored paper stock to your monochrome or laser printer without needing a color printer!
+5. **Complete Traffic YAML**: All loaded waybills (standard and perishable) and empty car bills are written directly into `output/varied_decks.yaml`.
 
 ---
 

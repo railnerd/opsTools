@@ -234,8 +234,11 @@ ops opsig search --commodity "Lumber" --direction S --max-year 1960
 ops opsig generate-waybills --count 9 --max-year 1960 --yaml-out output/opsig_traffic.yaml --output output/opsig_waybills.html
 
 # Auto-generate a varied shipment deck for every car (e.g. 3 loaded + 1 Form 151 empty per car)
-# separated into white paper (loaded) and canary yellow paper (empty bills):
-ops opsig generate-waybills --per-car 4 --max-year 1960 --yaml-out output/varied_decks.yaml --output output/varied_waybills.html --empty-output output/varied_empty_bills.html
+# automatically separated into 3 print jobs for physical colored paper stock:
+# 1. White paper (standard freight waybills) -> output/varied_waybills.html
+# 2. Pink paper (perishable reefer waybills) -> output/varied_perishable_waybills.html
+# 3. Canary yellow paper (SP Form 151 empty car bills) -> output/varied_empty_bills.html
+ops opsig generate-waybills --per-car 4 --max-year 1960 --yaml-out output/varied_decks.yaml --output output/varied_waybills.html --empty-output output/varied_empty_bills.html --perishable-output output/varied_perishable_waybills.html
 ```
 
 

@@ -205,3 +205,7 @@ def test_cli_opsig_commands(tmp_path):
     assert empty_html.exists()
     empty_content = empty_html.read_text(encoding="utf-8")
     assert "Form 151" in empty_content or "EMPTY CAR" in empty_content
+    perishable_html = tmp_path / "deck_waybills_perishable.html"
+    assert perishable_html.exists()
+    per_content = perishable_html.read_text(encoding="utf-8")
+    assert "PERISHABLE" in per_content or "FREIGHT WAYBILL" in per_content

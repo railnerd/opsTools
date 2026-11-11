@@ -122,13 +122,18 @@ def cmd_waybills(args):
     traffic_path = Path(args.traffic) if args.traffic else DATA_DIR / "sample_traffic.yaml"
     waybills = load_waybills_file(traffic_path)
 
-    if getattr(args, "separate_perishable", False):
+    per_out_arg = getattr(args, "perishable_output", None)
+    if getattr(args, "separate_perishable", False) or per_out_arg:
         std_wbs = [w for w in waybills if not w.is_perishable]
         per_wbs = [w for w in waybills if w.is_perishable]
         out = Path(args.output)
         out.parent.mkdir(parents=True, exist_ok=True)
-        out_std = out.with_name(f"{out.stem}_standard.html")
-        out_per = out.with_name(f"{out.stem}_perishable.html")
+        if per_out_arg:
+            out_std = out
+            out_per = Path(per_out_arg)
+        else:
+            out_std = out.with_name(f"{out.stem}_standard.html")
+            out_per = out.with_name(f"{out.stem}_perishable.html")
         out_std.write_text(render_prototype_waybills(std_wbs), encoding="utf-8")
         out_per.write_text(render_prototype_waybills(per_wbs), encoding="utf-8")
         print(f"Rendered {len(std_wbs)} standard freight waybills (White Paper) to: {out_std}")
@@ -481,11 +486,29 @@ def cmd_opsig_generate(args):
     out = Path(args.output)
     out.parent.mkdir(parents=True, exist_ok=True)
 
-    if getattr(args, "separate_perishable", False):
-        std_wbs = [w for w in waybills if not w.is_perishable]
-        per_wbs = [w for w in waybills if w.is_perishable]
-        out_std = out.with_name(f"{out.stem}_standard.html")
-        out_per = out.with_name(f"{out.stem}_perishable.html")
+    per_out_arg = getattr(args, "perishable_output", None)
+    # Automatically separate perishables if --separate-perishable is passed,
+    # or if --perishable-output is explicitly provided,
+    # or when generating varied decks per-car!
+    separate_per = getattr(args, "separate_perishable", False) or (per_out_arg is not None) or bool(getattr(args, "per_car", None))
+
+    std_wbs = [w for w in waybills if not w.is_perishable]
+    per_wbs = [w for w in waybills if w.is_perishable]
+
+    if separate_per and per_wbs:
+        if per_out_arg:
+            out_per = Path(per_out_arg)
+            out_std = out
+        elif getattr(args, "separate_perishable", False):
+            out_std = out.with_name(f"{out.stem}_standard.html")
+            out_per = out.with_name(f"{out.stem}_perishable.html")
+        else:
+            # e.g. --per-car varied decks: standard waybills to `out`, perishables to `_perishable.html`
+            out_std = out
+            out_per = out.with_name(f"{out.stem}_perishable.html")
+
+        out_std.parent.mkdir(parents=True, exist_ok=True)
+        out_per.parent.mkdir(parents=True, exist_ok=True)
         out_std.write_text(render_prototype_waybills(std_wbs), encoding="utf-8")
         out_per.write_text(render_prototype_waybills(per_wbs), encoding="utf-8")
         print(f"Rendered {len(std_wbs)} standard freight waybills (White Paper) to: {out_std}")
@@ -560,6 +583,7 @@ def build_parser():
     p_wb.add_argument("--traffic", "-t", help="Path to traffic YAML")
     p_wb.add_argument("--filter", choices=["all", "standard", "perishable"], default="all", help="Filter waybills by paper type: standard (white paper) or perishable (pink paper)")
     p_wb.add_argument("--separate-perishable", action="store_true", help="Separate waybills into two print files: _standard.html (white paper) and _perishable.html (pink paper)")
+    p_wb.add_argument("--perishable-output", help="Optional path to save rendered perishable reefer waybills (defaults to <output_stem>_perishable.html when separating)")
     p_wb.add_argument("--output", "-o", default="output/prototype_waybills.html", help="Output HTML path")
     p_wb.set_defaults(func=cmd_waybills)
 
@@ -722,6 +746,7 @@ def build_parser():
     p_gen.add_argument("--seed", type=int, help="Random seed for reproducible generation")
     p_gen.add_argument("--yaml-out", help="Optional path to save generated waybills as YAML traffic file")
     p_gen.add_argument("--empty-output", help="Optional path to save rendered SP Form 151 Empty Car Bills HTML (defaults to <output_stem>_empty.html)")
+    p_gen.add_argument("--perishable-output", help="Optional path to save rendered Perishable Reefer Waybills HTML (defaults to <output_stem>_perishable.html when separating or when using --per-car)")
     p_gen.add_argument("--include-empty", dest="include_empty", action="store_true", default=None, help="Include SP Form 151 Empty Car Bills in the generated session deck (default: True when using --per-car)")
     p_gen.add_argument("--no-empty", dest="include_empty", action="store_false", help="Do not generate empty car bills; generate all loaded waybills")
     p_gen.add_argument("--separate-perishable", action="store_true", help="Separate loaded waybills into _standard.html (white paper) and _perishable.html (pink paper)")
