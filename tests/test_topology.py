@@ -2,6 +2,7 @@ import pytest
 import threading
 import socketserver
 import urllib.request
+import xml.etree.ElementTree as ET
 from pathlib import Path
 from opstools.models.layout import Layout
 from opstools.discovery import SAMPLE_LAYOUT_DIR
@@ -74,6 +75,14 @@ def test_generate_topology_svg(sample_layout: Layout):
     assert svg.startswith("<svg")
     assert svg.endswith("</svg>")
     assert 'viewBox="0 0' in svg
+
+    # Strict XML Parsing Validation (Guarantees zero 'Entity not defined' errors)
+    tree = ET.fromstring(svg)
+    assert tree.tag.endswith("svg")
+
+    # Verify no undefined HTML entities like &bull;
+    assert "&bull;" not in svg
+
     # Station labels
     assert "Guadalupe" in svg
     assert "Santa Maria" in svg
@@ -88,6 +97,13 @@ def test_generate_topology_svg(sample_layout: Layout):
     assert "Passing Siding" in svg
     assert "Staging Mole" in svg
     assert "Car Float" in svg
+
+    # Test with special characters (ampersands, quotes) in names
+    sample_layout.railroad_name = "Atchison, Topeka & Santa Fe Railway"
+    sample_layout.stations[0].name = "Point Conception & Gaviota"
+    svg_special = generate_topology_svg(sample_layout)
+    tree_special = ET.fromstring(svg_special)
+    assert tree_special.tag.endswith("svg")
 
 
 def test_render_layout_topology_formats(sample_layout: Layout):

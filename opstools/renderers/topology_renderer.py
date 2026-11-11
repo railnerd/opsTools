@@ -173,6 +173,20 @@ def generate_topology_mermaid(layout: Layout) -> str:
     return "\n".join(lines)
 
 
+def _xml_esc(val: Any) -> str:
+    """Escapes strings for strict XML/SVG compliance."""
+    if val is None:
+        return ""
+    return (
+        str(val)
+        .replace("&", "&amp;")
+        .replace("<", "&lt;")
+        .replace(">", "&gt;")
+        .replace('"', "&quot;")
+        .replace("'", "&apos;")
+    )
+
+
 def generate_topology_svg(layout: Layout) -> str:
     """
     Generates a crisp, responsive SVG schematic track chart of the layout,
@@ -197,7 +211,7 @@ def generate_topology_svg(layout: Layout) -> str:
     elements.append(f'<rect width="{svg_width}" height="{svg_height}" fill="#0f172a" rx="12"/>')
     # Grid lines / milepost backdrop
     elements.append(f'<line x1="{margin_left}" y1="80" x2="{svg_width - margin_right}" y2="80" stroke="#334155" stroke-dasharray="4,4" stroke-width="1"/>')
-    elements.append(f'<text x="{margin_left}" y="65" fill="#94a3b8" font-family="monospace" font-size="11" font-weight="bold">CONDENSED PROFILE &amp; SCHEMATIC TRACK CHART &bull; {layout.railroad_name.upper()}</text>')
+    elements.append(f'<text x="{margin_left}" y="65" fill="#94a3b8" font-family="monospace" font-size="11" font-weight="bold">CONDENSED PROFILE &amp; SCHEMATIC TRACK CHART &#8226; {_xml_esc(layout.railroad_name.upper())}</text>')
 
     # Main track continuous line
     main_start_x = margin_left - 30
@@ -215,15 +229,15 @@ def generate_topology_svg(layout: Layout) -> str:
         # Station Header Box
         elements.append(f'<rect x="{stn_x - 110}" y="95" width="220" height="65" rx="6" fill="#1e293b" stroke="#3b82f6" stroke-width="1.5"/>')
         code_badge = f"[{stn.code}]" if stn.code else ""
-        elements.append(f'<text x="{stn_x}" y="118" fill="#ffffff" font-family="sans-serif" font-size="14" font-weight="bold" text-anchor="middle">{stn.name} {code_badge}</text>')
+        elements.append(f'<text x="{stn_x}" y="118" fill="#ffffff" font-family="sans-serif" font-size="14" font-weight="bold" text-anchor="middle">{_xml_esc(stn.name)} {_xml_esc(code_badge)}</text>')
 
         mp_text = f"MP {stn.milepost:.1f}" if stn.milepost is not None else f"Station #{stn.order}"
-        to_text = " &bull; 🚩 Open TO Office" if stn.train_order_office else ""
-        elements.append(f'<text x="{stn_x}" y="136" fill="#94a3b8" font-family="sans-serif" font-size="10" text-anchor="middle">{mp_text}{to_text}</text>')
+        to_text = " &#8226; 🚩 Open TO Office" if stn.train_order_office else ""
+        elements.append(f'<text x="{stn_x}" y="136" fill="#94a3b8" font-family="sans-serif" font-size="10" text-anchor="middle">{_xml_esc(mp_text)}{to_text}</text>')
 
         if stn.facilities:
             fac_str = " ".join(stn.facilities)
-            elements.append(f'<text x="{stn_x}" y="152" fill="#38bdf8" font-family="monospace" font-size="10" font-weight="bold" text-anchor="middle">FACILITIES: {fac_str}</text>')
+            elements.append(f'<text x="{stn_x}" y="152" fill="#38bdf8" font-family="monospace" font-size="10" font-weight="bold" text-anchor="middle">FACILITIES: {_xml_esc(fac_str)}</text>')
 
         # Mainline station post marker
         elements.append(f'<circle cx="{stn_x}" cy="{main_y}" r="6" fill="#1e3a8a" stroke="#ffffff" stroke-width="2"/>')
@@ -246,7 +260,7 @@ def generate_topology_svg(layout: Layout) -> str:
             # Turnout diagonal leads
             elements.append(f'<line x1="{sw_start}" y1="{main_y}" x2="{sw_start + 25}" y2="{siding_y}" stroke="#38bdf8" stroke-width="2.5"/>')
             elements.append(f'<line x1="{sw_end - 25}" y1="{siding_y}" x2="{sw_end}" y2="{main_y}" stroke="#38bdf8" stroke-width="2.5"/>')
-            elements.append(f'<text x="{stn_x}" y="{siding_y - 8}" fill="#7dd3fc" font-family="sans-serif" font-size="10" font-weight="bold" text-anchor="middle">{s.name} ({s.capacity_cars} cars)</text>')
+            elements.append(f'<text x="{stn_x}" y="{siding_y - 8}" fill="#7dd3fc" font-family="sans-serif" font-size="10" font-weight="bold" text-anchor="middle">{_xml_esc(s.name)} ({s.capacity_cars} cars)</text>')
 
         # 2. Staging Yards ("The Mole" & Mainline Portals) - CALLOUT BOX
         staging_start_y = 175
@@ -259,8 +273,8 @@ def generate_topology_svg(layout: Layout) -> str:
             # Staging portal callout box
             elements.append(f'<rect x="{box_x}" y="{sy}" width="{box_w}" height="32" rx="4" fill="#450a0a" stroke="#ef4444" stroke-width="1.8"/>')
             rrs = f" [{', '.join(stg.connecting_railroads)}]" if stg.connecting_railroads else ""
-            elements.append(f'<text x="{box_x + 8}" y="{sy + 15}" fill="#fca5a5" font-family="sans-serif" font-size="10" font-weight="bold">🦔 STAGING: {stg.name[:18]}</text>')
-            elements.append(f'<text x="{box_x + 8}" y="{sy + 26}" fill="#fecaca" font-family="sans-serif" font-size="8.5">Cap: {stg.capacity_cars} cars{rrs}</text>')
+            elements.append(f'<text x="{box_x + 8}" y="{sy + 15}" fill="#fca5a5" font-family="sans-serif" font-size="10" font-weight="bold">🦔 STAGING: {_xml_esc(stg.name[:18])}</text>')
+            elements.append(f'<text x="{box_x + 8}" y="{sy + 26}" fill="#fecaca" font-family="sans-serif" font-size="8.5">Cap: {stg.capacity_cars} cars{_xml_esc(rrs)}</text>')
 
         # 3. Marine Car Floats - CALLOUT BOX
         float_start_y = 480
@@ -274,9 +288,9 @@ def generate_topology_svg(layout: Layout) -> str:
             elements.append(f'<rect x="{box_x}" y="{fy}" width="{box_w}" height="55" rx="5" fill="#042f2e" stroke="#14b8a6" stroke-width="2"/>')
             # Waves accent
             elements.append(f'<path d="M {box_x + 8} {fy + 48} Q {box_x + 15} {fy + 44} {box_x + 22} {fy + 48} T {box_x + 36} {fy + 48} T {box_x + 50} {fy + 48}" stroke="#0d9488" fill="none" stroke-width="1.5"/>')
-            elements.append(f'<text x="{box_x + 10}" y="{fy + 16}" fill="#2dd4bf" font-family="sans-serif" font-size="11" font-weight="bold">🚢 CAR FLOAT: {flt.name[:18]}</text>')
+            elements.append(f'<text x="{box_x + 10}" y="{fy + 16}" fill="#2dd4bf" font-family="sans-serif" font-size="11" font-weight="bold">🚢 CAR FLOAT: {_xml_esc(flt.name[:18])}</text>')
             rrs = f"RRs: {', '.join(flt.connecting_railroads)}" if flt.connecting_railroads else "Foreign Barge Connection"
-            elements.append(f'<text x="{box_x + 10}" y="{fy + 30}" fill="#99f6e4" font-family="sans-serif" font-size="9.5">Cap: {flt.capacity_cars} cars &bull; {rrs}</text>')
+            elements.append(f'<text x="{box_x + 10}" y="{fy + 30}" fill="#99f6e4" font-family="sans-serif" font-size="9.5">Cap: {flt.capacity_cars} cars &#8226; {_xml_esc(rrs)}</text>')
             idler_str = "⚠️ Idler flatcar reach required" if flt.idler_required else "Direct float bridge apron"
             elements.append(f'<text x="{box_x + 10}" y="{fy + 43}" fill="#fef08a" font-family="sans-serif" font-size="8.5">{idler_str}</text>')
 
@@ -287,7 +301,7 @@ def generate_topology_svg(layout: Layout) -> str:
             elements.append(f'<line x1="{stn_x - 30}" y1="{main_y}" x2="{stn_x + 10}" y2="{iy + 10}" stroke="#f59e0b" stroke-width="2"/>')
             rrs = f" ({', '.join(ic.connecting_railroads)})" if ic.connecting_railroads else ""
             elements.append(f'<rect x="{stn_x + 10}" y="{iy}" width="140" height="24" rx="3" fill="#451a03" stroke="#d97706" stroke-width="1.2"/>')
-            elements.append(f'<text x="{stn_x + 16}" y="{iy + 16}" fill="#fef3c7" font-family="sans-serif" font-size="9" font-weight="bold">🔄 {ic.name[:13]}{rrs} [{ic.capacity_cars}c]</text>')
+            elements.append(f'<text x="{stn_x + 16}" y="{iy + 16}" fill="#fef3c7" font-family="sans-serif" font-size="9" font-weight="bold">🔄 {_xml_esc(ic.name[:13])}{_xml_esc(rrs)} [{ic.capacity_cars}c]</text>')
 
         # 5. Yards & Industries (Lower / Upper Branches)
         ind_start_y = 410 + (len(interchanges) * 34)
@@ -298,7 +312,7 @@ def generate_topology_svg(layout: Layout) -> str:
             elements.append(f'<line x1="{stn_x + 20}" y1="{main_y}" x2="{stn_x + 40}" y2="{iy + 8}" stroke="#10b981" stroke-width="1.5"/>')
             # Bumper stop
             elements.append(f'<line x1="{stn_x + 155}" y1="{iy + 2}" x2="{stn_x + 155}" y2="{iy + 14}" stroke="#ef4444" stroke-width="2"/>')
-            elements.append(f'<text x="{stn_x + 45}" y="{iy + 11}" fill="#a7f3d0" font-family="sans-serif" font-size="8.5">🏭 {ind.name[:18]} ({ind.capacity_cars}c)</text>')
+            elements.append(f'<text x="{stn_x + 45}" y="{iy + 11}" fill="#a7f3d0" font-family="sans-serif" font-size="8.5">🏭 {_xml_esc(ind.name[:18])} ({ind.capacity_cars}c)</text>')
 
         # Classification Yard Tracks
         if yards:
