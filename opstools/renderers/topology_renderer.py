@@ -192,13 +192,35 @@ def generate_topology_svg(layout: Layout) -> str:
     Generates a crisp, responsive SVG schematic track chart of the layout,
     complete with station mileposts, turnouts, passing sidings, industry spurs,
     and distinct highlighted callouts for Staging Yards and Marine Car Floats.
+    Staging yards are rendered on the outer ends of the schematic track chart,
+    connecting directly to the ends of the mainline tracks via dashed portal leads.
     """
     sorted_stns = sorted(layout.stations, key=lambda s: (s.order, s.milepost or 0.0))
     stn_count = max(len(sorted_stns), 1)
 
+    # Categorize staging tracks: West, East, or intermediate
+    west_stagings: List[Tuple[int, Track]] = []
+    east_stagings: List[Tuple[int, Track]] = []
+    mid_stagings: List[Tuple[int, Track]] = []
+
+    for idx, stn in enumerate(sorted_stns):
+        for trk in stn.tracks:
+            if trk.track_type == TrackType.STAGING:
+                name_lower = trk.name.lower()
+                if "west" in name_lower:
+                    west_stagings.append((idx, trk))
+                elif "east" in name_lower:
+                    east_stagings.append((idx, trk))
+                elif idx == 0:
+                    west_stagings.append((idx, trk))
+                elif idx == len(sorted_stns) - 1:
+                    east_stagings.append((idx, trk))
+                else:
+                    mid_stagings.append((idx, trk))
+
     stn_width = 460
-    margin_left = 90
-    margin_right = 90
+    margin_left = 280 if west_stagings else 90
+    margin_right = 280 if east_stagings else 90
     svg_width = margin_left + (stn_count * stn_width) + margin_right
     svg_height = 740
 
@@ -214,12 +236,81 @@ def generate_topology_svg(layout: Layout) -> str:
     elements.append(f'<text x="{margin_left}" y="65" fill="#94a3b8" font-family="monospace" font-size="11" font-weight="bold">CONDENSED PROFILE &amp; SCHEMATIC TRACK CHART &#8226; {_xml_esc(layout.railroad_name.upper())}</text>')
 
     # Main track continuous line
-    main_start_x = margin_left - 30
-    main_end_x = margin_left + (stn_count * stn_width) + 30
-    elements.append(f'<line x1="{main_start_x}" y1="{main_y}" x2="{main_end_x}" y2="{main_y}" stroke="#60a5fa" stroke-width="5" stroke-linecap="round"/>')
-    elements.append(f'<text x="{main_start_x - 10}" y="{main_y + 4}" fill="#60a5fa" font-family="sans-serif" font-size="11" font-weight="bold" text-anchor="end">WEST</text>')
-    elements.append(f'<text x="{main_end_x + 10}" y="{main_y + 4}" fill="#60a5fa" font-family="sans-serif" font-size="11" font-weight="bold" text-anchor="start">EAST</text>')
+    main_start_x = margin_left
+    main_end_x = margin_left + (stn_count * stn_width)
 
+    if not west_stagings:
+        main_start_x -= 30
+        elements.append(f'<text x="{main_start_x - 10}" y="{main_y + 4}" fill="#60a5fa" font-family="sans-serif" font-size="11" font-weight="bold" text-anchor="end">WEST</text>')
+    if not east_stagings:
+        main_end_x += 30
+        elements.append(f'<text x="{main_end_x + 10}" y="{main_y + 4}" fill="#60a5fa" font-family="sans-serif" font-size="11" font-weight="bold" text-anchor="start">EAST</text>')
+
+    elements.append(f'<line x1="{main_start_x}" y1="{main_y}" x2="{main_end_x}" y2="{main_y}" stroke="#60a5fa" stroke-width="5" stroke-linecap="round"/>')
+
+    # Render West Staging Yards on the outside (West End)
+    if west_stagings:
+        box_w = 190
+        box_x = 25
+        track_pitch = 42
+        n_west = len(west_stagings)
+        start_sy = 350 - ((n_west - 1) * track_pitch)
+
+        # West staging header
+        elements.append(f'<text x="{box_x + (box_w // 2)}" y="{start_sy - 12}" fill="#fca5a5" font-family="monospace" font-size="9.5" font-weight="bold" text-anchor="middle">◀ OFF-LAYOUT STAGING (WEST)</text>')
+
+        # Portal stop and label at the end of the mainline track
+        elements.append(f'<line x1="{main_start_x}" y1="{main_y - 12}" x2="{main_start_x}" y2="{main_y + 12}" stroke="#f87171" stroke-width="2.5"/>')
+        elements.append(f'<circle cx="{main_start_x}" cy="{main_y}" r="4.5" fill="#ef4444" stroke="#ffffff" stroke-width="1.5"/>')
+        elements.append(f'<text x="{main_start_x - 6}" y="{main_y + 24}" fill="#f87171" font-family="monospace" font-size="9" font-weight="bold" text-anchor="end">WEST PORTAL</text>')
+
+        for s_idx, (_, stg) in enumerate(west_stagings):
+            sy = start_sy + (s_idx * track_pitch)
+            trk_center_y = sy + 16
+
+            # Horizontal stub entering box
+            elements.append(f'<line x1="{box_x + box_w}" y1="{trk_center_y}" x2="{box_x + box_w + 14}" y2="{trk_center_y}" stroke="#ef4444" stroke-width="2"/>')
+            # Dashed connecting lead line from end of mainline track to staging track stub
+            elements.append(f'<line x1="{main_start_x}" y1="{main_y}" x2="{box_x + box_w + 14}" y2="{trk_center_y}" stroke="#ef4444" stroke-width="2" stroke-dasharray="5,3"/>')
+
+            # Staging box
+            elements.append(f'<rect x="{box_x}" y="{sy}" width="{box_w}" height="32" rx="4" fill="#450a0a" stroke="#ef4444" stroke-width="1.8"/>')
+            rrs = f" [{', '.join(stg.connecting_railroads)}]" if stg.connecting_railroads else ""
+            elements.append(f'<text x="{box_x + 8}" y="{sy + 15}" fill="#fca5a5" font-family="sans-serif" font-size="10" font-weight="bold">🦔 STAGING: {_xml_esc(stg.name[:16])}</text>')
+            elements.append(f'<text x="{box_x + 8}" y="{sy + 26}" fill="#fecaca" font-family="sans-serif" font-size="8.5">Cap: {stg.capacity_cars} cars{_xml_esc(rrs)}</text>')
+
+    # Render East Staging Yards on the outside (East End)
+    if east_stagings:
+        box_w = 190
+        box_x = main_end_x + 65
+        track_pitch = 42
+        n_east = len(east_stagings)
+        start_sy = 350 - ((n_east - 1) * track_pitch)
+
+        # East staging header
+        elements.append(f'<text x="{box_x + (box_w // 2)}" y="{start_sy - 12}" fill="#fca5a5" font-family="monospace" font-size="9.5" font-weight="bold" text-anchor="middle">OFF-LAYOUT STAGING (EAST) ▶</text>')
+
+        # Portal stop and label at the end of the mainline track
+        elements.append(f'<line x1="{main_end_x}" y1="{main_y - 12}" x2="{main_end_x}" y2="{main_y + 12}" stroke="#f87171" stroke-width="2.5"/>')
+        elements.append(f'<circle cx="{main_end_x}" cy="{main_y}" r="4.5" fill="#ef4444" stroke="#ffffff" stroke-width="1.5"/>')
+        elements.append(f'<text x="{main_end_x + 6}" y="{main_y + 24}" fill="#f87171" font-family="monospace" font-size="9" font-weight="bold" text-anchor="start">EAST PORTAL</text>')
+
+        for s_idx, (_, stg) in enumerate(east_stagings):
+            sy = start_sy + (s_idx * track_pitch)
+            trk_center_y = sy + 16
+
+            # Horizontal stub entering box
+            elements.append(f'<line x1="{box_x - 14}" y1="{trk_center_y}" x2="{box_x}" y2="{trk_center_y}" stroke="#ef4444" stroke-width="2"/>')
+            # Dashed connecting lead line from end of mainline track to staging track stub
+            elements.append(f'<line x1="{main_end_x}" y1="{main_y}" x2="{box_x - 14}" y2="{trk_center_y}" stroke="#ef4444" stroke-width="2" stroke-dasharray="5,3"/>')
+
+            # Staging box
+            elements.append(f'<rect x="{box_x}" y="{sy}" width="{box_w}" height="32" rx="4" fill="#450a0a" stroke="#ef4444" stroke-width="1.8"/>')
+            rrs = f" [{', '.join(stg.connecting_railroads)}]" if stg.connecting_railroads else ""
+            elements.append(f'<text x="{box_x + 8}" y="{sy + 15}" fill="#fca5a5" font-family="sans-serif" font-size="10" font-weight="bold">🦔 STAGING: {_xml_esc(stg.name[:16])}</text>')
+            elements.append(f'<text x="{box_x + 8}" y="{sy + 26}" fill="#fecaca" font-family="sans-serif" font-size="8.5">Cap: {stg.capacity_cars} cars{_xml_esc(rrs)}</text>')
+
+    # Render Stations along the layout
     for idx, stn in enumerate(sorted_stns):
         stn_x = margin_left + (idx * stn_width) + (stn_width // 2)
 
@@ -244,57 +335,43 @@ def generate_topology_svg(layout: Layout) -> str:
 
         # Categorize station tracks
         sidings = [t for t in stn.tracks if t.track_type == TrackType.SIDING]
-        stagings = [t for t in stn.tracks if t.track_type == TrackType.STAGING]
         floats = [t for t in stn.tracks if t.track_type == TrackType.CAR_FLOAT]
         interchanges = [t for t in stn.tracks if t.track_type == TrackType.INTERCHANGE]
         yards = [t for t in stn.tracks if t.track_type == TrackType.YARD]
         industries = [t for t in stn.tracks if t.track_type in (TrackType.INDUSTRY, TrackType.TEAM)]
+        stn_mids = [t for (s_i, t) in mid_stagings if s_i == idx]
 
         # 1. Passing Siding (Along Centerline immediately parallel to Mainline)
         if sidings:
             s = sidings[0]
             sw_start = stn_x - 140
             sw_end = stn_x + 140
-            # Siding track line
             elements.append(f'<line x1="{sw_start + 25}" y1="{siding_y}" x2="{sw_end - 25}" y2="{siding_y}" stroke="#38bdf8" stroke-width="3"/>')
-            # Turnout diagonal leads
             elements.append(f'<line x1="{sw_start}" y1="{main_y}" x2="{sw_start + 25}" y2="{siding_y}" stroke="#38bdf8" stroke-width="2.5"/>')
             elements.append(f'<line x1="{sw_end - 25}" y1="{siding_y}" x2="{sw_end}" y2="{main_y}" stroke="#38bdf8" stroke-width="2.5"/>')
             elements.append(f'<text x="{stn_x}" y="{siding_y - 8}" fill="#7dd3fc" font-family="sans-serif" font-size="10" font-weight="bold" text-anchor="middle">{_xml_esc(s.name)} ({s.capacity_cars} cars)</text>')
 
-        # 2. Active Staging Yards ("The Mole" & Mainline Portals)
-        staging_start_y = 165
-        for s_idx, stg in enumerate(stagings):
-            sy = staging_start_y + (s_idx * 38)
+        # 2. Intermediate Staging (if any at non-end stations)
+        for s_idx, stg in enumerate(stn_mids):
+            sy = 165 + (s_idx * 38)
             box_w = 190
-            is_east_facing = (idx == len(sorted_stns) - 1) or ("east" in stg.name.lower())
-
-            if is_east_facing:
-                # Place on East / Right side of station
-                box_x = (stn_x + 15) if (yards or sidings) else (stn_x + 15)
-                # Connecting lead line from mainline to left side of staging portal
-                elements.append(f'<line x1="{stn_x + 20}" y1="{main_y}" x2="{box_x}" y2="{sy + 16}" stroke="#f87171" stroke-width="1.8" stroke-dasharray="4,3"/>')
-            else:
-                # Place on West / Left side of station
-                box_x = (stn_x - box_w - 12) if yards else (stn_x - (box_w // 2))
-                # Connecting lead line from mainline to right side of staging portal
-                elements.append(f'<line x1="{stn_x - 20}" y1="{main_y}" x2="{box_x + box_w}" y2="{sy + 16}" stroke="#f87171" stroke-width="1.8" stroke-dasharray="4,3"/>')
-
-            # Staging portal callout box
+            box_x = stn_x + 15
+            elements.append(f'<line x1="{stn_x + 20}" y1="{main_y}" x2="{box_x}" y2="{sy + 16}" stroke="#f87171" stroke-width="1.8" stroke-dasharray="4,3"/>')
             elements.append(f'<rect x="{box_x}" y="{sy}" width="{box_w}" height="32" rx="4" fill="#450a0a" stroke="#ef4444" stroke-width="1.8"/>')
             rrs = f" [{', '.join(stg.connecting_railroads)}]" if stg.connecting_railroads else ""
             elements.append(f'<text x="{box_x + 8}" y="{sy + 15}" fill="#fca5a5" font-family="sans-serif" font-size="10" font-weight="bold">🦔 STAGING: {_xml_esc(stg.name[:16])}</text>')
             elements.append(f'<text x="{box_x + 8}" y="{sy + 26}" fill="#fecaca" font-family="sans-serif" font-size="8.5">Cap: {stg.capacity_cars} cars{_xml_esc(rrs)}</text>')
 
-        # 3. Classification Yard Tracks (East / Right Side above Mainline)
+        # 3. Classification Yard Tracks (Above Mainline)
         if yards:
             yard_w = 190
-            yard_x = (stn_x + 12) if stagings else (stn_x - (yard_w // 2) if not sidings else stn_x + 12)
+            yard_x = (stn_x + 12) if sidings else (stn_x - (yard_w // 2))
             yard_y = 165
             y_cap = sum(y.capacity_cars or 0 for y in yards)
             yard_box_h = 32 + (len(yards) * 16) if len(yards) <= 3 else 36
 
-            elements.append(f'<line x1="{stn_x + 20}" y1="{main_y}" x2="{yard_x}" y2="{yard_y + 16}" stroke="#64748b" stroke-width="1.8"/>')
+            lead_from_x = (stn_x + 20) if sidings else (stn_x - 30)
+            elements.append(f'<line x1="{lead_from_x}" y1="{main_y}" x2="{yard_x + 15}" y2="{yard_y + yard_box_h}" stroke="#64748b" stroke-width="1.8"/>')
             elements.append(f'<rect x="{yard_x}" y="{yard_y}" width="{yard_w}" height="{yard_box_h}" rx="4" fill="#1e293b" stroke="#64748b" stroke-width="1.5"/>')
             elements.append(f'<text x="{yard_x + 8}" y="{yard_y + 15}" fill="#cbd5e1" font-family="sans-serif" font-size="10" font-weight="bold">🏢 YARD: {len(yards)} Tracks ({y_cap} cars)</text>')
             if len(yards) <= 3:
@@ -310,11 +387,8 @@ def generate_topology_svg(layout: Layout) -> str:
             fy = float_start_y + (f_idx * 70)
             box_w = 195
             box_x = (stn_x - box_w - 12) if (interchanges or industries) else (stn_x - (box_w // 2))
-            # Apron lead line
             elements.append(f'<line x1="{stn_x - 20}" y1="{main_y}" x2="{box_x + box_w}" y2="{fy + 25}" stroke="#2dd4bf" stroke-width="2.2"/>')
-            # Marine terminal slip box
             elements.append(f'<rect x="{box_x}" y="{fy}" width="{box_w}" height="58" rx="5" fill="#042f2e" stroke="#14b8a6" stroke-width="2"/>')
-            # Waves accent
             elements.append(f'<path d="M {box_x + 8} {fy + 50} Q {box_x + 15} {fy + 46} {box_x + 22} {fy + 50} T {box_x + 36} {fy + 50} T {box_x + 50} {fy + 50}" stroke="#0d9488" fill="none" stroke-width="1.5"/>')
             elements.append(f'<text x="{box_x + 10}" y="{fy + 16}" fill="#2dd4bf" font-family="sans-serif" font-size="10.5" font-weight="bold">🚢 CAR FLOAT: {_xml_esc(flt.name[:16])}</text>')
             rrs = f"RRs: {', '.join(flt.connecting_railroads)}" if flt.connecting_railroads else "Foreign Barge Connection"
@@ -342,9 +416,31 @@ def generate_topology_svg(layout: Layout) -> str:
             ind_w = 190
             ind_x = (stn_x + 12) if floats else (stn_x + 10)
             elements.append(f'<line x1="{stn_x + 20}" y1="{main_y}" x2="{ind_x + 15}" y2="{iy + 8}" stroke="#10b981" stroke-width="1.5"/>')
-            # Bumper stop
             elements.append(f'<line x1="{ind_x + ind_w - 10}" y1="{iy + 2}" x2="{ind_x + ind_w - 10}" y2="{iy + 14}" stroke="#ef4444" stroke-width="2"/>')
             elements.append(f'<text x="{ind_x + 20}" y="{iy + 11}" fill="#a7f3d0" font-family="sans-serif" font-size="8.5">🏭 {_xml_esc(ind.name[:18])} ({ind.capacity_cars}c)</text>')
+
+    # Legend at bottom right
+    leg_x = svg_width - 340
+    leg_y = svg_height - 70
+    elements.append(f'<rect x="{leg_x}" y="{leg_y}" width="{310}" height="55" rx="5" fill="#1e293b" stroke="#475569" stroke-width="1"/>')
+    elements.append(f'<line x1="{leg_x + 10}" y1="{leg_y + 16}" x2="{leg_x + 35}" y2="{leg_y + 16}" stroke="#60a5fa" stroke-width="4"/>')
+    elements.append(f'<text x="{leg_x + 42}" y="{leg_y + 19}" fill="#e2e8f0" font-family="sans-serif" font-size="9.5">Main Track</text>')
+    elements.append(f'<line x1="{leg_x + 10}" y1="{leg_y + 38}" x2="{leg_x + 35}" y2="{leg_y + 38}" stroke="#38bdf8" stroke-width="3"/>')
+    elements.append(f'<text x="{leg_x + 42}" y="{leg_y + 41}" fill="#e2e8f0" font-family="sans-serif" font-size="9.5">Passing Siding</text>')
+
+    elements.append(f'<rect x="{leg_x + 120}" y="{leg_y + 10}" width="12" height="12" fill="#ef4444" rx="2"/>')
+    elements.append(f'<text x="{leg_x + 138}" y="{leg_y + 19}" fill="#fca5a5" font-family="sans-serif" font-size="9.5" font-weight="bold">🦔 Staging Mole</text>')
+
+    elements.append(f'<rect x="{leg_x + 120}" y="{leg_y + 32}" width="12" height="12" fill="#14b8a6" rx="2"/>')
+    elements.append(f'<text x="{leg_x + 138}" y="{leg_y + 41}" fill="#2dd4bf" font-family="sans-serif" font-size="9.5" font-weight="bold">🚢 Car Float</text>')
+
+    elements.append(f'<rect x="{leg_x + 225}" y="{leg_y + 10}" width="12" height="12" fill="#f59e0b" rx="2"/>')
+    elements.append(f'<text x="{leg_x + 242}" y="{leg_y + 19}" fill="#fef3c7" font-family="sans-serif" font-size="9.5">🔄 Interchange</text>')
+    elements.append(f'<rect x="{leg_x + 225}" y="{leg_y + 32}" width="12" height="12" fill="#10b981" rx="2"/>')
+    elements.append(f'<text x="{leg_x + 242}" y="{leg_y + 41}" fill="#a7f3d0" font-family="sans-serif" font-size="9.5">🏭 Industry</text>')
+
+    body = "\n  ".join(elements)
+    return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {svg_width} {svg_height}" width="100%" height="auto" class="topology-svg">\n  {body}\n</svg>'
 
     # Legend at bottom right
     leg_x = svg_width - 340

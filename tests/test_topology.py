@@ -87,8 +87,13 @@ def test_generate_topology_svg(sample_layout: Layout):
     assert "Guadalupe" in svg
     assert "Santa Maria" in svg
     assert "Surf" in svg
-    # Active staging callout
+    # Active staging callouts and outer portal connections
     assert "🦔 STAGING:" in svg
+    assert "WEST PORTAL" in svg
+    assert "EAST PORTAL" in svg
+    assert "OFF-LAYOUT STAGING (WEST)" in svg
+    assert "OFF-LAYOUT STAGING (EAST)" in svg
+    assert 'stroke-dasharray="5,3"' in svg
     # Car float slip callout with idler flatcar warning
     assert "🚢 CAR FLOAT:" in svg
     assert "Idler flatcar reach required" in svg
