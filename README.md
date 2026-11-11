@@ -33,9 +33,10 @@
   - Automatic gateway routing via `connecting_railroads` and `junction_name` on train switch lists.
 - **OpSIG Industry Database Integration**:
   - Built-in downloader, search tool, and automatic waybill generator for the 40,000+ industry [OpSIG Industry Database](https://www.opsig.org/resources/industryDB).
-- **Local Web Application & Mobile Conductor Screen**:
+- **Local Web Application, TrainMaster Dashboard & Mobile Conductor**:
   - Interactive dashboard with Virtual Baseball Card Sleeve Preview.
   - One-click print links for all documents.
+  - **TrainMaster Master Operating Dashboard** (`/trainmaster` or `/tm`) for layout owners and session supervisors, monitoring live train progress, yard inventory, car float trim, and bad-order rip-track holds.
   - Touch-friendly **Mobile Conductor Mode** (`/conductor`) with large check targets, progress tracking, and vibration feedback for phones and tablets.
 - **Authentic Typography**:
   - Prototypical typewriter text rendered using Google Fonts (`Special Elite`), with personalized handwriting fonts (`Homemade Apple`, `Rock Salt`, `Permanent Marker`) on bad order slips.
@@ -244,7 +245,7 @@ ops opsig generate-waybills --per-car 4 --max-year 1960 --yaml-out output/varied
 
 ---
 
-## Local Web App & Mobile Conductor
+## Local Web App, TrainMaster & Mobile Conductor
 
 Launch the local web server:
 
@@ -253,9 +254,9 @@ ops serve --port 8000
 ```
 
 Then open in your browser:
-- **Web Dashboard**: [http://localhost:8000](http://localhost:8000)
-- **Mobile Conductor View**: [http://localhost:8000/conductor](http://localhost:8000/conductor)
-  - Open on your iPhone, Android, or iPad at the layout for touch-friendly operations with live progress tracking and station filters!
+- **Web Dashboard**: [http://localhost:8000](http://localhost:8000) — Roster summary, sleeve preview, and document printing.
+- **TrainMaster Master Dashboard**: [http://localhost:8000/trainmaster](http://localhost:8000/trainmaster) (or `/tm`) — Fleet-wide train switching completion, yard occupancy, car float trim, and bad order rip-track supervision.
+- **Mobile Conductor View**: [http://localhost:8000/conductor](http://localhost:8000/conductor) — Touch-friendly digital clipboard for train crews operating along the layout with live progress tracking and station filters!
 
 ---
 
