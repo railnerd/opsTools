@@ -85,3 +85,26 @@ def test_explicit_date_beats_layout_default():
     engine = TimetableEngine(_layout(session_date="JUNE 3, 1957"))
     sheet = engine.generate_dispatcher_train_sheet(date_str="MAY 1, 1955")
     assert sheet.date_str == "MAY 1, 1955"
+
+
+def test_dispatch_templates_share_base_css():
+    """Dispatch forms pull common CSS from templates/shared/base_print.css.j2 (no duplicates, no leaked Jinja)."""
+    from opstools.renderers.dispatch_renderer import (
+        render_employee_timetable,
+        render_dispatcher_train_sheet,
+        render_train_orders_form19,
+        render_track_warrant,
+    )
+
+    engine = TimetableEngine(_layout())
+    pages = [
+        render_employee_timetable(engine.generate_employee_timetable()),
+        render_dispatcher_train_sheet(engine.generate_dispatcher_train_sheet()),
+        render_train_orders_form19(engine.generate_form19_order_sheet()),
+        render_clearance_form_a(engine.generate_clearance_card_sheet()),
+        render_track_warrant(engine.generate_track_warrant_sheet()),
+    ]
+    for html in pages:
+        assert html.count(".controls-bar {") == 1
+        assert html.count(".btn-print {") == 1
+        assert "{%" not in html and "{{" not in html
