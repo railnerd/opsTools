@@ -27,6 +27,7 @@ from opstools.renderers.dispatch_renderer import (
     render_dispatcher_train_sheet,
     render_train_orders_form19,
     render_clearance_form_a,
+    render_track_warrant,
 )
 from opstools.engine.ops_engine import OpsEngine
 from opstools.engine.timetable_engine import TimetableEngine
@@ -185,6 +186,11 @@ class OpsHttpHandler(http.server.BaseHTTPRequestHandler):
             elif path in ("/print/clearance", "/clearance", "/print/form-a", "/form-a"):
                 sheet = data["timetable_engine"].generate_clearance_card_sheet()
                 html = render_clearance_form_a(sheet)
+                self._send_html(html)
+            elif path in ("/print/track-warrant", "/track-warrant", "/print/twc", "/twc", "/print/warrant", "/warrant"):
+                is_full = query.get("full", ["false"])[0].lower() in ("true", "1")
+                sheet = data["timetable_engine"].generate_track_warrant_sheet(sheet_count=1, full_sheet=is_full)
+                html = render_track_warrant(sheet)
                 self._send_html(html)
             else:
                 self.send_error(404, f"Path not found: {self.path}")

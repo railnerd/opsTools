@@ -335,3 +335,48 @@ def test_cli_clearance_render(tmp_path):
     assert out_file.exists()
     content = out_file.read_text(encoding="utf-8")
     assert "CLEARANCE CARD (FORM A)" in content
+
+
+def test_cli_track_warrant_render(tmp_path):
+    out_file = tmp_path / "track_warrant.html"
+    res = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "opstools.cli",
+            "track-warrant",
+            "--sheets",
+            "1",
+            "--output",
+            str(out_file),
+        ],
+        capture_output=True,
+        text=True,
+    )
+    assert res.returncode == 0
+    assert out_file.exists()
+    content = out_file.read_text(encoding="utf-8")
+    assert "TRACK WARRANT" in content
+    assert "GCOR RULE 14" in content
+    assert "half-page" in content
+
+    # Test full-sheet mode
+    out_full = tmp_path / "warrant_full.html"
+    res_full = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "opstools.cli",
+            "warrant",
+            "--full-sheet",
+            "--output",
+            str(out_full),
+        ],
+        capture_output=True,
+        text=True,
+    )
+    assert res_full.returncode == 0
+    assert out_full.exists()
+    content_full = out_full.read_text(encoding="utf-8")
+    assert "full-page" in content_full
+

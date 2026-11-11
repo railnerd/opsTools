@@ -12,6 +12,8 @@ from opstools.models.timetable import (
     Form19OrderSheet,
     ClearanceCardBlank,
     ClearanceCardSheet,
+    TrackWarrantBlank,
+    TrackWarrantSheet,
 )
 
 
@@ -22,6 +24,7 @@ class TimetableEngine:
     - Dispatcher's Train Sheet (SP Form 2611)
     - Blank Form 19 Train Order Pads
     - Blank Clearance Card Form A Slips
+    - Blank Track Warrant Control Forms (GCOR Rule 14)
     """
 
     def __init__(self, layout: Layout):
@@ -341,3 +344,40 @@ class TimetableEngine:
             date_str=date_str,
             cards=cards,
         )
+
+    def generate_track_warrant_sheet(
+        self,
+        sheet_count: int = 1,
+        full_sheet: bool = False,
+    ) -> TrackWarrantSheet:
+        """
+        Generates blank Track Warrant slips conforming to GCOR Rule 14.
+        - If full_sheet is True: 1 warrant per Letter page (roomy full-sheet format).
+        - If full_sheet is False: 2 warrants per Letter page (standard 8.5" x 5.5" half-sheets).
+        """
+        count_warrants = sheet_count if full_sheet else sheet_count * 2
+        warrants: List[TrackWarrantBlank] = []
+        for _ in range(count_warrants):
+            warrants.append(
+                TrackWarrantBlank(
+                    warrant_number="",
+                    date_str="",
+                    to_train="",
+                    at_station="",
+                    dispatcher="",
+                    ok_time="",
+                    copied_by="",
+                    relayed_to="",
+                    clear_time="",
+                    clear_by="",
+                )
+            )
+
+        return TrackWarrantSheet(
+            railroad_name=self.layout.railroad_name.upper(),
+            division_name="Coast Division",
+            full_sheet=full_sheet,
+            page_count=sheet_count,
+            warrants=warrants,
+        )
+

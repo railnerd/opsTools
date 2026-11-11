@@ -131,3 +131,31 @@ class ClearanceCardSheet(BaseModel):
     railroad_name: str = "SOUTHERN PACIFIC COMPANY"
     date_str: str = "OCTOBER 15, 1953"
     cards: List[ClearanceCardBlank] = Field(default_factory=list)
+
+
+class TrackWarrantBlank(BaseModel):
+    """
+    Blank Track Warrant Form (GCOR Rule 14 / TWC Form) template.
+    """
+    warrant_number: str = ""
+    date_str: str = ""
+    to_train: str = ""
+    at_station: str = ""
+    dispatcher: str = ""
+    ok_time: str = ""
+    copied_by: str = ""
+    relayed_to: str = ""
+    clear_time: str = ""
+    clear_by: str = ""
+
+
+class TrackWarrantSheet(BaseModel):
+    """
+    Sheet or pad of blank Track Warrant forms (GCOR Rule 14).
+    """
+    railroad_name: str = "SOUTHERN PACIFIC TRANSPORTATION CO."
+    division_name: str = "Coast Division"
+    full_sheet: bool = False
+    page_count: int = 1
+    warrants: List[TrackWarrantBlank] = Field(default_factory=list)
+

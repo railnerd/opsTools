@@ -22,11 +22,12 @@
   - Modeled after **Southern Pacific Form 2603 (Conductor's Switch List)**.
   - Available as **Full-Sheet** and **Tall & Narrow Timetable Half-Sheet (4.25" x 11", 2 side-by-side per Letter page)** designed to slip directly inside an Employee Timetable or coat pocket.
   - Step-by-step sequential actions: Set Out, Pick Up, Hold, Off-Spot, and Runaround.
-- **Prototypical Dispatching & Timetable Paperwork (TT&TO)**:
+- **Prototypical Dispatching & Timetable Paperwork (TT&TO / TWC)**:
   - **Employee Timetable (ETT No. 154)**: Standard schedule matrix (Westward / Eastward columns, station mileposts, siding capacities in 40ft cars, station telegraph & facility codes, special operating rules), available in Letter full-sheet and 4.25" x 11" tall & narrow timetable half-sheets.
   - **Dispatcher's Train Sheet (SP Form 2611)**: Prototypical landscape master dispatching ledger for recording locomotive power, crew roster, initial terminal departure, caboose, tonnage, and station-by-station arrival/departure OS (Order of Station) logs.
   - **Blank Form 19 Train Order Pads**: Prototypical 5.5" x 8.5" operator pads (2 per Letter page) with authentic telegraph shorthand headers, blank fill lines, and ruled longhand body for operators copying train orders in real time. Includes toggle for pre-colored yellow/onion-skin paper.
   - **Blank Clearance Card (Form A)**: Prototypical 4.25" x 5.5" operator clearance slips (4 per Letter page) authorizing trains to depart train-order stations.
+  - **Track Warrant Control Form (GCOR Rule 14 / Form 1714)**: Prototypical modern and transition dispatching forms with 17 standard operating checkboxes (proceed, work between, hold main track, clear main track, restricted speed, switch positions, and clear reports). Formatted as 8.5" x 5.5" half-sheet pads (2 per Letter page) or full-sheet forms with pre-colored yellow paper toggle.
 - **Interchanges & Off-Layout Staging**:
   - Dedicated support for `interchange` and `staging` gateway tracks (see [STAGING_GUIDE.md](STAGING_GUIDE.md)), plus specialized marine `car_float` barges (see [CAR_FLOATS.md](CAR_FLOATS.md)).
   - Automatic gateway routing via `connecting_railroads` and `junction_name` on train switch lists.
@@ -195,6 +196,19 @@ ops clearance --sheets 1 --output output/clearance_form_a.html
 ops form-a
 ```
 
+#### 5. Track Warrant Forms (GCOR Rule 14 / Form 1714)
+Prototypical Track Warrant Control (TWC) forms featuring 17 standard operating checkboxes, clear limits, and dispatcher authorization fields:
+```bash
+# Half-sheet pads (2 per Letter page, 8.5" x 5.5", standard for conductor clipboards)
+ops track-warrant --sheets 2 --output output/track_warrants.html
+
+# Roomy full-sheet format (1 per Letter page, 8.5" x 11")
+ops track-warrant --full-sheet --sheets 1 --output output/track_warrants_full.html
+
+# Short aliases: ops twc or ops warrant
+ops twc
+```
+
 ### CSV / Spreadsheet Import
 Import rolling stock rosters or waybills from Excel, Apple Numbers, Google Sheets, or JMRI `.csv` files (or pass `.csv` files directly to `--roster` / `--traffic`):
 ```bash
@@ -258,6 +272,7 @@ Then open in your browser:
 | **Dispatcher's Train Sheet** | 24–28 lb ledger or standard Letter (Landscape) | 8.5" x 11" (SP Form 2611) | Kept on the dispatcher desk to log station OS times, locomotive power, and crew rosters. |
 | **Form 19 Train Orders** | Canary / Yellow lightweight onion-skin or 20 lb paper | 5.5" x 8.5" (2 per 8.5" x 11" sheet) | Blank pads for station operators to copy train orders dictated by dispatcher. |
 | **Clearance Card Form A** | Buff / Manila or white 20–24 lb paper or cardstock | 4.25" x 5.5" (4 per 8.5" x 11" sheet) | Delivered with train orders to authorize departure from train-order stations. |
+| **Track Warrant Pads** | Canary / Yellow 20–24 lb paper or cardstock | 8.5" x 5.5" (2 per 8.5" x 11" sheet) or Full 8.5" x 11" | GCOR Rule 14 Track Warrant Control (TWC) forms for radio dispatching. |
 
 ---
 

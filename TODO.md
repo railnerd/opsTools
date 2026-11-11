@@ -35,6 +35,9 @@ Tracking upcoming enhancements, prototypical paperwork forms, operational mechan
   - [x] Authentic Timetable & Train Order blank paperwork for 1950s branch line and main line dispatching:
     - [x] SP Form 19 Train Order blank slips (printed 2 per Letter sheet on 5.5" x 8.5" pads with telegraph shorthand and faint ruled copying lines, with pre-colored canary/onion-skin paper toggle).
     - [x] Clearance Card Form A blank slips authorizing trains to depart train-order stations with listed order numbers (printed 4 per Letter sheet with pre-colored paper toggle).
+- [x] **Track Warrant Control Forms (GCOR Rule 14 / Form 1714)**:
+  - [x] Prototypical modern and transition radio dispatching forms with 17 standard operating checkboxes (proceed, work between, hold main track, clear main track, restricted speed, switch positions, and clear reports).
+  - [x] Formatted as 8.5" x 5.5" half-sheet pads (2 per Letter page) and full-sheet forms with pre-colored canary paper toggle.
 
 ---
 

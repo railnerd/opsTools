@@ -5,6 +5,7 @@ from opstools.renderers.dispatch_renderer import (
     render_dispatcher_train_sheet,
     render_train_orders_form19,
     render_clearance_form_a,
+    render_track_warrant,
 )
 
 
@@ -150,3 +151,28 @@ def test_clearance_card_form_a():
     assert "CLEARANCE CARD (FORM A)" in html
     assert "To Conductor and Engineman" in html
     assert "clearance-card" in html
+
+
+def test_track_warrant():
+    layout = _build_test_layout()
+    engine = TimetableEngine(layout)
+
+    # Half-sheet (2 per page)
+    sheet_half = engine.generate_track_warrant_sheet(sheet_count=1, full_sheet=False)
+    assert len(sheet_half.warrants) == 2
+    assert not sheet_half.full_sheet
+    html_half = render_track_warrant(sheet_half)
+    assert "TRACK WARRANT" in html_half
+    assert "GCOR RULE 14" in html_half
+    assert "FORM 1714" in html_half
+    assert "Track warrant No." in html_half
+    assert "half-page" in html_half
+
+    # Full-sheet (1 per page)
+    sheet_full = engine.generate_track_warrant_sheet(sheet_count=2, full_sheet=True)
+    assert len(sheet_full.warrants) == 2
+    assert sheet_full.full_sheet
+    html_full = render_track_warrant(sheet_full)
+    assert "TRACK WARRANT" in html_full
+    assert "full-page" in html_full
+

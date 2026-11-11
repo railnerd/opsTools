@@ -17,6 +17,7 @@ from .dispatch_renderer import (
     render_dispatcher_train_sheet,
     render_train_orders_form19,
     render_clearance_form_a,
+    render_track_warrant,
 )
 
 __all__ = [
@@ -34,4 +35,5 @@ __all__ = [
     "render_dispatcher_train_sheet",
     "render_train_orders_form19",
     "render_clearance_form_a",
+    "render_track_warrant",
 ]

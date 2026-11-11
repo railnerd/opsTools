@@ -26,6 +26,7 @@ from opstools.renderers.dispatch_renderer import (
     render_dispatcher_train_sheet,
     render_train_orders_form19,
     render_clearance_form_a,
+    render_track_warrant,
 )
 from opstools.engine.ops_engine import OpsEngine
 from opstools.engine.timetable_engine import TimetableEngine
@@ -389,6 +390,22 @@ def cmd_clearance(args):
     print(f"Successfully generated {len(clearance_sheet.cards)} blank Clearance Cards Form A ({sheets} sheets) to: {out}")
 
 
+def cmd_track_warrant(args):
+    layout_path = Path(args.layout) if args.layout else DATA_DIR / "sample_layout.yaml"
+    layout = Layout(**load_yaml(layout_path))
+    engine = TimetableEngine(layout)
+    sheets = getattr(args, "sheets", 1)
+    full_sheet = getattr(args, "full_sheet", False)
+    warrant_sheet = engine.generate_track_warrant_sheet(sheet_count=sheets, full_sheet=full_sheet)
+    html = render_track_warrant(warrant_sheet)
+    out = Path(args.output)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(html, encoding="utf-8")
+    mode_str = "Full-Sheet" if full_sheet else "Half-Sheet (2 per page)"
+    print(f"Successfully generated {len(warrant_sheet.warrants)} blank Track Warrant forms ({mode_str}, {sheets} sheets) to: {out}")
+
+
+
 def cmd_opsig_fetch(args):
     regions = list(OPSIG_URLS.keys()) if args.region == "all" else [args.region.lower()]
     cache_dir = Path(args.cache_dir)
@@ -660,6 +677,19 @@ def build_parser():
     p_cl.add_argument("--sheets", type=int, default=1, help="Number of 4-card sheets to generate (default: 1)")
     p_cl.add_argument("--output", "-o", default="output/clearance_form_a.html", help="Output HTML path")
     p_cl.set_defaults(func=cmd_clearance)
+
+    # track-warrant / twc / warrant
+    p_tw = subparsers.add_parser(
+        "track-warrant",
+        aliases=["twc", "warrant"],
+        help="Generate blank Track Warrant forms (GCOR Rule 14 / Form 1714)",
+    )
+    p_tw.add_argument("--layout", "-l", help="Path to layout YAML")
+    p_tw.add_argument("--sheets", "-n", type=int, default=1, help="Number of pages to generate (default: 1)")
+    p_tw.add_argument("--full-sheet", action="store_true", help="Format as 1 full-page warrant per Letter sheet instead of 2 half-sheets")
+    p_tw.add_argument("--output", "-o", default="output/track_warrants.html", help="Output HTML path")
+    p_tw.set_defaults(func=cmd_track_warrant)
+
 
     # opsig
     p_opsig = subparsers.add_parser("opsig", help="Import, search, and generate waybills from the OpSIG Industry Database")

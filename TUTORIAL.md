@@ -930,6 +930,43 @@ ops form-a
 - **Dispatcher OK & Operator Signature Blocks**: Blank fields for time repeated, dispatcher initials, and operator signature.
 - **4 Cards per Letter Sheet**: Trim along cut guidelines to produce four 4.25" x 5.5" cards per page.
 
+---
+
+### Step F: Track Warrant Control Forms (`ops track-warrant` / `ops twc`)
+
+On modern and transition-era railroads operating under the **General Code of Operating Rules (GCOR)**, **Track Warrant Control (TWC)** replaced train order telegraphy with direct radio transmission between train dispatchers and train crews or maintenance forces.
+
+Under GCOR Rule 14, the dispatcher verbally transmits instructions using standard numbered condition check-boxes ("X-boxes"), which the conductor or engineer copies down onto a standardized Track Warrant form and repeats back before the dispatcher issues the authorizing "OK" timestamp.
+
+```bash
+# Standard 8.5" x 5.5" half-sheet pads (2 per Letter page, standard for clipboards)
+ops track-warrant --sheets 2 --output output/track_warrants.html
+
+# Roomy full-sheet format (1 per Letter page)
+ops track-warrant --full-sheet --sheets 1 --output output/track_warrants_full.html
+
+# Short aliases
+ops twc
+ops warrant
+```
+
+- **17 Prototypical GCOR Condition Checkboxes**:
+  1. Voiding previous warrants (`Box 1: Track warrant No. ___ is void`)
+  2. Directional proceed authority (`Box 2 & 3: Proceed from ___ to ___ on ___ track`)
+  3. Work extra bidirectional authority (`Box 4: Work between ___ and ___ on ___ track`)
+  4. Time-delay and expiration limits (`Box 5 & 6: Not in effect until ___ / Authority expires at ___`)
+  5. Conditional meet authority (`Box 7: Not in effect until after the arrival of ___ at ___`)
+  6. Main track authority at limits (`Box 8: Hold main track / Box 10: Clear main track`)
+  7. Protection against following trains and preceding limits (`Box 9 & 15`)
+  8. Joint occupancy & restricted speed (`Box 11: Train/engine / Box 12: Men or equipment`)
+  9. Main track hand-throw switch alignment (`Box 13: Restore to normal / Box 14: Leave open`)
+  10. Bulletins & special instructions (`Box 16 & 17`)
+- **Dual-Row Validation & Clearance Footer**:
+  - `OK: ___ M. • DISPATCHER: ___ • COPIED BY: ___ • RELAYED TO/BY: ___`
+  - `LIMITS REPORTED CLEAR AT: ___ M. • BY: ___ • DISPATCHER: ___`
+- **Pre-colored Canary Paper Toggle**: Just like Form 19, check **"Pre-colored Paper (Plain Background)"** when feeding yellow paper into your printer to print crisp black typewriter borders and text.
+
+
 
 
 

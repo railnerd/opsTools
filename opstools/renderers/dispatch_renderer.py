@@ -5,6 +5,7 @@ from opstools.models.timetable import (
     DispatcherTrainSheet,
     Form19OrderSheet,
     ClearanceCardSheet,
+    TrackWarrantSheet,
 )
 
 TEMPLATE_DIR = Path(__file__).resolve().parent.parent / "templates"
@@ -54,3 +55,14 @@ def render_clearance_form_a(sheet: ClearanceCardSheet) -> str:
     env = _get_jinja_env()
     template = env.get_template("dispatch/clearance_form_a.html.j2")
     return template.render(sheet=sheet)
+
+
+def render_track_warrant(sheet: TrackWarrantSheet) -> str:
+    """
+    Renders blank Track Warrant forms (GCOR Rule 14).
+    Supports 2-up half-sheets (8.5" x 5.5") and 1-up full sheets (8.5" x 11").
+    """
+    env = _get_jinja_env()
+    template = env.get_template("dispatch/track_warrant.html.j2")
+    return template.render(sheet=sheet)
+
