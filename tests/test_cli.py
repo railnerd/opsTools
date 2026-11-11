@@ -1,3 +1,4 @@
+from pathlib import Path
 import subprocess
 import sys
 
@@ -425,4 +426,101 @@ def test_cli_track_warrant_render(tmp_path):
     assert out_full.exists()
     content_full = out_full.read_text(encoding="utf-8")
     assert "full-page" in content_full
+
+
+def test_cli_output_dir_and_no_source_tree_pollution(tmp_path):
+    # 1. Initialize a layout in tmp_path
+    p_layout = tmp_path / "test_rr"
+    subprocess.run(
+        [sys.executable, "-m", "opstools.cli", "init", "--sample", str(p_layout)],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+
+    # 2. Run switchlist pointing to layout with --layout-dir without -o or -O
+    # It must default to <layout_dir>/output/switch_list.html
+    res_sw = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "opstools.cli",
+            "switchlist",
+            "--layout-dir",
+            str(p_layout),
+            "--all",
+        ],
+        capture_output=True,
+        text=True,
+    )
+    assert res_sw.returncode == 0
+    default_sw = p_layout / "output" / "switch_list.html"
+    assert default_sw.exists()
+    # Ensure source tree output directory was NOT created
+    assert not Path("output").exists()
+
+    # 3. Test explicit --out-dir / -O
+    custom_out = tmp_path / "custom_printouts"
+    res_out = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "opstools.cli",
+            "switchlist",
+            "--layout-dir",
+            str(p_layout),
+            "--out-dir",
+            str(custom_out),
+            "--all",
+        ],
+        capture_output=True,
+        text=True,
+    )
+    assert res_out.returncode == 0
+    assert (custom_out / "switch_list.html").exists()
+
+    # 4. Test explicit -O combined with bare filename -o
+    res_bare_o = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "opstools.cli",
+            "switchlist",
+            "-L",
+            str(p_layout),
+            "-O",
+            str(custom_out),
+            "-o",
+            "my_switch_list.html",
+            "--all",
+        ],
+        capture_output=True,
+        text=True,
+    )
+    assert res_bare_o.returncode == 0
+    assert (custom_out / "my_switch_list.html").exists()
+
+    # 5. Test separation of waybills into specified output directory
+    res_wb = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "opstools.cli",
+            "waybills",
+            "-L",
+            str(p_layout),
+            "-O",
+            str(custom_out),
+            "--separate-perishable",
+        ],
+        capture_output=True,
+        text=True,
+    )
+    assert res_wb.returncode == 0
+    assert (custom_out / "prototype_waybills_standard.html").exists()
+    assert (custom_out / "prototype_waybills_perishable.html").exists()
+
+    # 6. Verify source tree is still clean (no output/ directory created in repo root)
+    assert not Path("output").exists()
+
 

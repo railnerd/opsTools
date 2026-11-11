@@ -73,6 +73,21 @@ This creates:
 - `traffic.yaml`: Loaded shipments, empty car distributions, and bad order defects.
 
 You can then run all commands against that directory with `--layout-dir` (or `-L`), without needing to pass individual file paths!
+Generated paperwork automatically saves into `<layout_dir>/output/`, completely keeping your source tree clean.
+
+### Output Paths & Safe Directory Defaults (`--out-dir` / `-O`)
+
+`opsTools` prevents output files from cluttering your source code tree:
+- **Automatic Layout Output**: When targeting a layout directory (`-L my_railroad`), paperwork is automatically saved in `my_railroad/output/`.
+- **Dedicated Output Directory (`--out-dir` / `-O`)**: Direct generated paperwork to any directory:
+  ```bash
+  ops switchlist -L my_railroad -O ~/Documents/Operations --all
+  ops waybills -L my_railroad -O ~/Documents/Operations --separate-perishable
+  ```
+- **Layout Config (`output_dir`)**: Specify `output_dir: "output"` or a custom path directly in your `layout.yaml`.
+- **Environment Variable**: Set `export OPSTOOLS_OUTPUT_DIR=~/Desktop/ops_output`.
+- **Custom Filename (`--output` / `-o`)**: Provide a filename like `-o local501.html` (saved inside the active output directory) or an explicit path like `-o /tmp/test.html`.
+- **Source Repository Safety**: If commands are run inside the opsTools source repository without a custom layout directory or output flag, output safely defaults to `~/.opstools/output/` rather than polluting git.
 
 > 📖 **See [TUTORIAL.md](docs/TUTORIAL.md)** for a complete step-by-step guide on configuring **on-layout** and **off-layout** industries, **interchanges**, **off-layout staging**, and the **OpSIG Industry Database** (and [CAR_FLOATS.md](docs/CAR_FLOATS.md) for marine car float operations).
 

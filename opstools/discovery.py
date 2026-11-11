@@ -1,13 +1,28 @@
 """
-Data discovery and layout directory resolution helpers for opsTools.
+Data discovery, layout directory resolution, and output path helpers for opsTools.
 """
 
+import os
 from pathlib import Path
-from typing import Optional, Tuple
+from typing import Optional, Tuple, Union
 
-# Fallback root sample_layout directory
+# Fallback root sample_layout directory and repository root
 REPO_ROOT = Path(__file__).resolve().parent.parent
 SAMPLE_LAYOUT_DIR = REPO_ROOT / "sample_layout"
+USER_DEFAULT_OUTPUT_DIR = Path.home() / ".opstools" / "output"
+
+
+def is_inside_repo(path: Union[str, Path]) -> bool:
+    """
+    Returns True if the given path is inside the opsTools source repository.
+    Used to prevent commands from polluting the source tree with generated output.
+    """
+    try:
+        p = Path(path).resolve()
+        p.relative_to(REPO_ROOT)
+        return True
+    except (ValueError, RuntimeError):
+        return False
 
 
 def resolve_layout_dir(dir_path: Optional[str] = None) -> Path:
@@ -93,3 +108,127 @@ def resolve_layout_files(
             t_path = base_dir / "traffic.yaml"
 
     return l_path, r_path, t_path
+
+
+def resolve_output_dir(
+    out_dir: Optional[Union[str, Path]] = None,
+    layout_dir: Optional[Union[str, Path]] = None,
+    layout: Optional[object] = None,
+) -> Path:
+    """
+    Resolves the directory where generated paperwork documents should be saved.
+
+    Priority order:
+    1. Explicit out_dir passed via CLI (--out-dir / -O / --output-dir).
+    2. OPSTOOLS_OUTPUT_DIR environment variable.
+    3. output_dir specified in the layout model/config (resolved relative to layout_dir if relative).
+    4. If layout_dir was provided or resolved outside the source repository:
+       `<layout_dir> / "output"`
+    5. If current working directory is outside the source repository:
+       `<cwd> / "output"`
+    6. Default fallback (when running directly in the source repository without an external layout):
+       `~/.opstools/output` (strictly preventing output from generating into the source tree).
+    """
+    # 1. Explicit CLI out_dir
+    if out_dir:
+        p = Path(out_dir).expanduser().resolve()
+        p.mkdir(parents=True, exist_ok=True)
+        return p
+
+    # 2. Environment variable
+    env_out = os.environ.get("OPSTOOLS_OUTPUT_DIR") or os.environ.get("OPS_OUTPUT_DIR")
+    if env_out:
+        p = Path(env_out).expanduser().resolve()
+        p.mkdir(parents=True, exist_ok=True)
+        return p
+
+    # 3. Layout config attribute (layout.output_dir)
+    layout_out_dir = getattr(layout, "output_dir", None) if layout else None
+    if layout_out_dir:
+        p = Path(layout_out_dir).expanduser()
+        if not p.is_absolute():
+            base = resolve_layout_dir(str(layout_dir) if layout_dir else None)
+            p = base / p
+        p = p.resolve()
+        p.mkdir(parents=True, exist_ok=True)
+        return p
+
+    # 4. If layout_dir was explicitly passed or resolved outside the source repo
+    if layout_dir:
+        base = Path(layout_dir).expanduser().resolve()
+        if not is_inside_repo(base):
+            p = base / "output"
+            p.mkdir(parents=True, exist_ok=True)
+            return p
+
+    cwd = Path.cwd().resolve()
+    # 5. If current working directory is outside the repo
+    if not is_inside_repo(cwd):
+        p = cwd / "output"
+        p.mkdir(parents=True, exist_ok=True)
+        return p
+
+    # 6. Fallback outside the source tree: ~/.opstools/output
+    fallback = USER_DEFAULT_OUTPUT_DIR.resolve()
+    fallback.mkdir(parents=True, exist_ok=True)
+    return fallback
+
+
+def resolve_output_file(
+    default_filename: str,
+    output_arg: Optional[Union[str, Path]] = None,
+    out_dir_arg: Optional[Union[str, Path]] = None,
+    layout_dir_arg: Optional[Union[str, Path]] = None,
+    layout: Optional[object] = None,
+) -> Path:
+    """
+    Resolves the final destination file Path for a generated output document.
+
+    - If output_arg is provided:
+        - If it has parent directory components (e.g. 'custom/foo.html' or '/tmp/foo.html'):
+          uses Path(output_arg).expanduser().resolve().
+        - If it is just a plain filename (e.g. 'custom.html'):
+          places it inside the resolved output directory.
+    - If output_arg is None (or empty):
+        - Places default_filename inside the resolved output directory.
+    """
+    out_dir = resolve_output_dir(
+        out_dir=out_dir_arg,
+        layout_dir=layout_dir_arg,
+        layout=layout,
+    )
+
+    if output_arg:
+        p = Path(output_arg).expanduser()
+        if len(p.parts) > 1:
+            dest = p.resolve()
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            return dest
+        else:
+            dest = out_dir / p.name
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            return dest
+
+    dest = out_dir / default_filename
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    return dest
+
+
+def resolve_cache_dir(cache_dir_arg: Optional[Union[str, Path]] = None) -> Path:
+    """
+    Resolves the cache directory for OpSIG database downloads.
+    Avoids writing into the opsTools source repository.
+    """
+    if cache_dir_arg:
+        p = Path(cache_dir_arg).expanduser().resolve()
+        p.mkdir(parents=True, exist_ok=True)
+        return p
+
+    # If an existing .opsig_cache exists outside repo, use it
+    local_cache = Path.cwd() / ".opsig_cache"
+    if local_cache.exists() and not is_inside_repo(local_cache):
+        return local_cache.resolve()
+
+    user_cache = (Path.home() / ".opstools" / "cache").resolve()
+    user_cache.mkdir(parents=True, exist_ok=True)
+    return user_cache

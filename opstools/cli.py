@@ -2,6 +2,7 @@ import argparse
 import sys
 import shutil
 from pathlib import Path
+from typing import Optional
 import yaml
 
 from opstools.models.roster import Car
@@ -31,13 +32,17 @@ from opstools.engine.ops_engine import OpsEngine
 from opstools.engine.timetable_engine import TimetableEngine
 from opstools.importers.opsig import (
     OPSIG_URLS,
-    DEFAULT_CACHE_DIR,
     fetch_opsig_region,
     load_opsig_file,
     search_opsig,
     generate_traffic_from_opsig,
 )
-from opstools.discovery import resolve_layout_files, SAMPLE_LAYOUT_DIR
+from opstools.discovery import (
+    resolve_layout_files,
+    resolve_output_file,
+    resolve_cache_dir,
+    SAMPLE_LAYOUT_DIR,
+)
 from opstools.importers.csv_importer import (
     import_roster_csv,
     import_waybills_csv,
@@ -45,6 +50,33 @@ from opstools.importers.csv_importer import (
 
 INIT_TEMPLATES_DIR = Path(__file__).resolve().parent / "templates" / "init"
 DATA_DIR = SAMPLE_LAYOUT_DIR
+
+
+def _get_layout(args) -> Optional[Layout]:
+    """Helper to lazily load Layout model from resolved layout files if available."""
+    try:
+        layout_path, _, _ = resolve_layout_files(
+            layout_dir=getattr(args, "layout_dir", None),
+            layout_file=getattr(args, "layout", None),
+        )
+        if layout_path.exists():
+            return Layout(**load_yaml(layout_path))
+    except Exception:
+        pass
+    return None
+
+
+def _resolve_out(args, default_filename: str, layout: Optional[Layout] = None) -> Path:
+    """Helper to resolve destination output path across commands."""
+    if layout is None:
+        layout = _get_layout(args)
+    return resolve_output_file(
+        default_filename=default_filename,
+        output_arg=getattr(args, "output", None),
+        out_dir_arg=getattr(args, "out_dir", None),
+        layout_dir_arg=getattr(args, "layout_dir", None),
+        layout=layout,
+    )
 
 
 def load_yaml(path: Path):
@@ -68,12 +100,13 @@ def load_waybills_file(path: Path):
     return [WaybillRecord(**item) for item in data.get("waybills", [])]
 
 
-def _load_opsig_records(file_arg: str = None, cache_dir: Path = DEFAULT_CACHE_DIR):
+def _load_opsig_records(file_arg: str = None, cache_dir: Path = None):
     """Loads OpSIG records from a specified file, cached regional files, or built-in sample DB."""
     if file_arg:
         return load_opsig_file(Path(file_arg))
 
-    cached_files = sorted(cache_dir.glob("OpSig*.txt")) if cache_dir.exists() else []
+    c_dir = resolve_cache_dir(cache_dir)
+    cached_files = sorted(c_dir.glob("OpSig*.txt")) if c_dir.exists() else []
     if cached_files:
         records = []
         for cf in cached_files:
@@ -123,38 +156,51 @@ def cmd_init(args):
 
 
 def cmd_cards_backer(args):
+    layout = _get_layout(args)
     _, roster_path, _ = resolve_layout_files(layout_dir=getattr(args, "layout_dir", None), roster_file=args.roster)
     cars = load_roster_file(roster_path)
     html = render_sleeve_backers(cars)
-    out = Path(args.output)
+    out = _resolve_out(args, "sleeve_backers.html", layout=layout)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(html, encoding="utf-8")
     print(f"Successfully rendered {len(cars)} sleeve backers to: {out}")
 
 
 def cmd_cards_label(args):
+    layout = _get_layout(args)
     _, roster_path, _ = resolve_layout_files(layout_dir=getattr(args, "layout_dir", None), roster_file=args.roster)
     cars = load_roster_file(roster_path)
     html = render_sleeve_labels(cars)
-    out = Path(args.output)
+    out = _resolve_out(args, "sleeve_labels.html", layout=layout)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(html, encoding="utf-8")
     print(f"Successfully rendered {len(cars)} sleeve labels to: {out}")
 
 
 def cmd_waybills(args):
-    _, _, traffic_path = resolve_layout_files(layout_dir=getattr(args, "layout_dir", None), traffic_file=args.traffic)
+    layout_path, _, traffic_path = resolve_layout_files(
+        layout_dir=getattr(args, "layout_dir", None),
+        layout_file=args.layout,
+        traffic_file=args.traffic,
+    )
+    layout = Layout(**load_yaml(layout_path)) if layout_path.exists() else None
     waybills = load_waybills_file(traffic_path)
+    out = _resolve_out(args, "prototype_waybills.html", layout=layout)
 
     per_out_arg = getattr(args, "perishable_output", None)
     if getattr(args, "separate_perishable", False) or per_out_arg:
         std_wbs = [w for w in waybills if not w.is_perishable]
         per_wbs = [w for w in waybills if w.is_perishable]
-        out = Path(args.output)
         out.parent.mkdir(parents=True, exist_ok=True)
         if per_out_arg:
             out_std = out
-            out_per = Path(per_out_arg)
+            out_per = resolve_output_file(
+                default_filename=f"{out.stem}_perishable.html",
+                output_arg=per_out_arg,
+                out_dir_arg=getattr(args, "out_dir", None),
+                layout_dir_arg=getattr(args, "layout_dir", None),
+                layout=layout,
+            )
         else:
             out_std = out.with_name(f"{out.stem}_standard.html")
             out_per = out.with_name(f"{out.stem}_perishable.html")
@@ -171,7 +217,6 @@ def cmd_waybills(args):
         waybills = [w for w in waybills if w.is_perishable]
 
     html = render_prototype_waybills(waybills)
-    out = Path(args.output)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(html, encoding="utf-8")
     desc = f" ({wb_filter.upper()} only)" if wb_filter != "all" else ""
@@ -179,22 +224,24 @@ def cmd_waybills(args):
 
 
 def cmd_empty_bills(args):
+    layout = _get_layout(args)
     _, _, traffic_path = resolve_layout_files(layout_dir=getattr(args, "layout_dir", None), traffic_file=args.traffic)
     data = load_yaml(traffic_path)
     empty_cars = [EmptyCarRecord(**item) for item in data.get("empty_cars", [])]
     html = render_empty_car_bills(empty_cars)
-    out = Path(args.output)
+    out = _resolve_out(args, "empty_car_bills.html", layout=layout)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(html, encoding="utf-8")
     print(f"Successfully rendered {len(empty_cars)} empty car bills to: {out}")
 
 
 def cmd_bad_orders(args):
+    layout = _get_layout(args)
     _, _, traffic_path = resolve_layout_files(layout_dir=getattr(args, "layout_dir", None), traffic_file=args.traffic)
     data = load_yaml(traffic_path)
     bad_orders = [BadOrderRecord(**item) for item in data.get("bad_orders", [])]
     html = render_bad_orders(bad_orders)
-    out = Path(args.output)
+    out = _resolve_out(args, "bad_order_slips.html", layout=layout)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(html, encoding="utf-8")
     print(f"Successfully rendered {len(bad_orders)} bad order slips to: {out}")
@@ -226,7 +273,7 @@ def cmd_switchlist(args):
         bad_orders=bad_orders,
     )
 
-    out = Path(args.output)
+    out = _resolve_out(args, "switch_list.html", layout=layout)
     out.parent.mkdir(parents=True, exist_ok=True)
 
     if getattr(args, "all", False):
@@ -278,7 +325,7 @@ def cmd_yardlist(args):
     )
 
     html = render_yard_list(sheet)
-    out = Path(args.output)
+    out = _resolve_out(args, "yard_list.html", layout=layout)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(html, encoding="utf-8")
     print(f"Successfully generated yardmaster classification sheet ({len(sheet.classifications)} cuts) to: {out}")
@@ -307,11 +354,12 @@ def cmd_float_manifest(args):
         bad_orders=bad_orders,
     )
 
+    out = _resolve_out(args, "car_float_manifest.html", layout=layout)
+    out.parent.mkdir(parents=True, exist_ok=True)
+
     if getattr(args, "all", False):
         manifests = engine.generate_all_car_float_manifests(date=getattr(args, "date", None))
         html = render_car_float_manifest(manifests)
-        out = Path(args.output)
-        out.parent.mkdir(parents=True, exist_ok=True)
         out.write_text(html, encoding="utf-8")
         print(f"Successfully generated Car Float Packet ({len(manifests)} marine transfers) to: {out}")
         return
@@ -328,8 +376,6 @@ def cmd_float_manifest(args):
     )
 
     html = render_car_float_manifest(manifest)
-    out = Path(args.output)
-    out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(html, encoding="utf-8")
     transfer_label = f" [Transfer #{manifest.transfer_id}]" if manifest.transfer_id else ""
     print(f"Successfully generated Car Float Manifest ({manifest.float_name} @ {manifest.apron_track}{transfer_label}) to: {out}")
@@ -365,7 +411,7 @@ def cmd_mole_sheet(args):
     )
 
     html = render_mole_staging_sheet(sheet)
-    out = Path(args.output)
+    out = _resolve_out(args, "active_staging_sheet.html", layout=layout)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(html, encoding="utf-8")
     print(f"Successfully generated Active Staging Sheet ({len(sheet.tracks)} staging tracks) to: {out}")
@@ -381,7 +427,7 @@ def cmd_timetable(args):
     )
     half = getattr(args, "half_sheet", False)
     html = render_employee_timetable(tt, half_sheet=half)
-    out = Path(args.output)
+    out = _resolve_out(args, "employee_timetable.html", layout=layout)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(html, encoding="utf-8")
     fmt = "Half-Sheet (4.25x11)" if half else "Full-Sheet"
@@ -396,7 +442,7 @@ def cmd_train_sheet(args):
     dispatcher = getattr(args, "dispatcher", None)
     sheet = engine.generate_dispatcher_train_sheet(date_str=date_str, dispatcher=dispatcher)
     html = render_dispatcher_train_sheet(sheet)
-    out = Path(args.output)
+    out = _resolve_out(args, "dispatcher_train_sheet.html", layout=layout)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(html, encoding="utf-8")
     print(f"Successfully generated Dispatcher's Train Sheet (Form 2611) to: {out}")
@@ -410,7 +456,7 @@ def cmd_train_orders(args):
     sheets = getattr(args, "sheets", 2)
     order_sheet = engine.generate_form19_order_sheet(date_str=date_str, count_orders=sheets * 2)
     html = render_train_orders_form19(order_sheet)
-    out = Path(args.output)
+    out = _resolve_out(args, "train_orders_form19.html", layout=layout)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(html, encoding="utf-8")
     print(f"Successfully generated {len(order_sheet.orders)} blank Form 19 Train Order slips ({sheets} sheets) to: {out}")
@@ -424,7 +470,7 @@ def cmd_clearance(args):
     sheets = getattr(args, "sheets", 1)
     clearance_sheet = engine.generate_clearance_card_sheet(date_str=date_str, count_cards=sheets * 4)
     html = render_clearance_form_a(clearance_sheet)
-    out = Path(args.output)
+    out = _resolve_out(args, "clearance_form_a.html", layout=layout)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(html, encoding="utf-8")
     print(f"Successfully generated {len(clearance_sheet.cards)} blank Clearance Cards Form A ({sheets} sheets) to: {out}")
@@ -438,7 +484,7 @@ def cmd_track_warrant(args):
     full_sheet = getattr(args, "full_sheet", False)
     warrant_sheet = engine.generate_track_warrant_sheet(sheet_count=sheets, full_sheet=full_sheet)
     html = render_track_warrant(warrant_sheet)
-    out = Path(args.output)
+    out = _resolve_out(args, "track_warrants.html", layout=layout)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(html, encoding="utf-8")
     mode_str = "Full-Sheet" if full_sheet else "Half-Sheet (2 per page)"
@@ -448,7 +494,7 @@ def cmd_track_warrant(args):
 
 def cmd_opsig_fetch(args):
     regions = list(OPSIG_URLS.keys()) if args.region == "all" else [args.region.lower()]
-    cache_dir = Path(args.cache_dir)
+    cache_dir = resolve_cache_dir(getattr(args, "cache_dir", None))
     for reg in regions:
         print(f"Downloading OpSIG region '{reg.upper()}' from {OPSIG_URLS[reg]}...")
         path = fetch_opsig_region(region=reg, cache_dir=cache_dir, force=args.force)
@@ -457,7 +503,7 @@ def cmd_opsig_fetch(args):
 
 
 def cmd_opsig_search(args):
-    records = _load_opsig_records(args.file)
+    records = _load_opsig_records(args.file, cache_dir=getattr(args, "cache_dir", None))
     matches = search_opsig(
         records,
         commodity=args.commodity,
@@ -478,7 +524,7 @@ def cmd_opsig_search(args):
 
 
 def cmd_opsig_generate(args):
-    records = _load_opsig_records(args.file)
+    records = _load_opsig_records(args.file, cache_dir=getattr(args, "cache_dir", None))
     layout_path, roster_path, _ = resolve_layout_files(
         layout_dir=getattr(args, "layout_dir", None),
         layout_file=args.layout,
@@ -506,8 +552,17 @@ def cmd_opsig_generate(args):
     waybills = traffic["waybills"]
     empty_cars = traffic["empty_cars"]
 
+    out = _resolve_out(args, "opsig_waybills.html", layout=layout)
+    out.parent.mkdir(parents=True, exist_ok=True)
+
     if args.yaml_out:
-        yaml_path = Path(args.yaml_out)
+        yaml_path = resolve_output_file(
+            default_filename=f"{out.stem}.yaml",
+            output_arg=args.yaml_out,
+            out_dir_arg=getattr(args, "out_dir", None),
+            layout_dir_arg=getattr(args, "layout_dir", None),
+            layout=layout,
+        )
         yaml_path.parent.mkdir(parents=True, exist_ok=True)
         payload = {
             "waybills": [wb.model_dump() for wb in waybills],
@@ -521,9 +576,6 @@ def cmd_opsig_generate(args):
             msg += f" and {len(empty_cars)} SP Form 151 empty car bills"
         print(f"{msg} to YAML: {yaml_path}")
 
-    out = Path(args.output)
-    out.parent.mkdir(parents=True, exist_ok=True)
-
     per_out_arg = getattr(args, "perishable_output", None)
     # Automatically separate perishables if --separate-perishable is passed,
     # or if --perishable-output is explicitly provided,
@@ -535,7 +587,13 @@ def cmd_opsig_generate(args):
 
     if separate_per and per_wbs:
         if per_out_arg:
-            out_per = Path(per_out_arg)
+            out_per = resolve_output_file(
+                default_filename=f"{out.stem}_perishable.html",
+                output_arg=per_out_arg,
+                out_dir_arg=getattr(args, "out_dir", None),
+                layout_dir_arg=getattr(args, "layout_dir", None),
+                layout=layout,
+            )
             out_std = out
         elif getattr(args, "separate_perishable", False):
             out_std = out.with_name(f"{out.stem}_standard.html")
@@ -557,7 +615,16 @@ def cmd_opsig_generate(args):
         print(f"Rendered {len(waybills)} OpSIG prototype waybills to HTML: {out}")
 
     if empty_cars:
-        empty_out_path = Path(args.empty_output) if getattr(args, "empty_output", None) else out.with_name(f"{out.stem}_empty.html")
+        if getattr(args, "empty_output", None):
+            empty_out_path = resolve_output_file(
+                default_filename=f"{out.stem}_empty.html",
+                output_arg=args.empty_output,
+                out_dir_arg=getattr(args, "out_dir", None),
+                layout_dir_arg=getattr(args, "layout_dir", None),
+                layout=layout,
+            )
+        else:
+            empty_out_path = out.with_name(f"{out.stem}_empty.html")
         empty_out_path.parent.mkdir(parents=True, exist_ok=True)
         html_empty = render_empty_car_bills(empty_cars)
         empty_out_path.write_text(html_empty, encoding="utf-8")
@@ -566,7 +633,12 @@ def cmd_opsig_generate(args):
 
 def cmd_import_roster_csv(args):
     cars = import_roster_csv(Path(args.csv_file))
-    yaml_out = Path(args.yaml_out)
+    yaml_out = resolve_output_file(
+        default_filename="roster.yaml",
+        output_arg=args.yaml_out,
+        out_dir_arg=getattr(args, "out_dir", None),
+        layout_dir_arg=getattr(args, "layout_dir", None),
+    )
     yaml_out.parent.mkdir(parents=True, exist_ok=True)
     payload = {"cars": [c.model_dump(exclude_none=True) for c in cars]}
     with open(yaml_out, "w", encoding="utf-8") as f:
@@ -576,7 +648,12 @@ def cmd_import_roster_csv(args):
 
 def cmd_import_waybills_csv(args):
     waybills = import_waybills_csv(Path(args.csv_file))
-    yaml_out = Path(args.yaml_out)
+    yaml_out = resolve_output_file(
+        default_filename="traffic.yaml",
+        output_arg=args.yaml_out,
+        out_dir_arg=getattr(args, "out_dir", None),
+        layout_dir_arg=getattr(args, "layout_dir", None),
+    )
     yaml_out.parent.mkdir(parents=True, exist_ok=True)
     payload = {"waybills": [wb.model_dump(exclude_none=True) for wb in waybills], "empty_cars": [], "bad_orders": []}
     with open(yaml_out, "w", encoding="utf-8") as f:
@@ -609,6 +686,7 @@ def build_parser():
     p_layout_opts.add_argument("--layout", "-l", help="Override path to layout YAML")
     p_layout_opts.add_argument("--roster", "-r", help="Override path to roster YAML or CSV")
     p_layout_opts.add_argument("--traffic", "-t", help="Override path to traffic YAML or CSV")
+    p_layout_opts.add_argument("--out-dir", "-O", "--output-dir", dest="out_dir", help="Directory where generated output files should be saved (defaults to <layout_dir>/output or ~/.opstools/output)")
 
     # init
     p_init = subparsers.add_parser("init", help="Initialize sample config files")
@@ -622,11 +700,11 @@ def build_parser():
     cards_subs = p_cards.add_subparsers(dest="cards_sub")
 
     p_backer = cards_subs.add_parser("backer", parents=[p_layout_opts], help="Render 2.5x3.5 sleeve backer cards")
-    p_backer.add_argument("--output", "-o", default="output/sleeve_backers.html", help="Output HTML path")
+    p_backer.add_argument("--output", "-o", default=None, help="Output HTML path (default: <out-dir>/sleeve_backers.html)")
     p_backer.set_defaults(func=cmd_cards_backer)
 
     p_label = cards_subs.add_parser("label", parents=[p_layout_opts], help="Render Avery Presta 94200 (1x2-5/8) sleeve labels")
-    p_label.add_argument("--output", "-o", default="output/sleeve_labels.html", help="Output HTML path")
+    p_label.add_argument("--output", "-o", default=None, help="Output HTML path (default: <out-dir>/sleeve_labels.html)")
     p_label.set_defaults(func=cmd_cards_label)
 
     # waybills
@@ -634,17 +712,17 @@ def build_parser():
     p_wb.add_argument("--filter", choices=["all", "standard", "perishable"], default="all", help="Filter waybills by paper type: standard (white paper) or perishable (pink paper)")
     p_wb.add_argument("--separate-perishable", action="store_true", help="Separate waybills into two print files: _standard.html (white paper) and _perishable.html (pink paper)")
     p_wb.add_argument("--perishable-output", help="Optional path to save rendered perishable reefer waybills (defaults to <output_stem>_perishable.html when separating)")
-    p_wb.add_argument("--output", "-o", default="output/prototype_waybills.html", help="Output HTML path")
+    p_wb.add_argument("--output", "-o", default=None, help="Output HTML path (default: <out-dir>/prototype_waybills.html)")
     p_wb.set_defaults(func=cmd_waybills)
 
     # empty-bills
     p_mt = subparsers.add_parser("empty-bills", parents=[p_layout_opts], help="Render empty car / home route bills")
-    p_mt.add_argument("--output", "-o", default="output/empty_car_bills.html", help="Output HTML path")
+    p_mt.add_argument("--output", "-o", default=None, help="Output HTML path (default: <out-dir>/empty_car_bills.html)")
     p_mt.set_defaults(func=cmd_empty_bills)
 
     # bad-orders
     p_bo = subparsers.add_parser("bad-orders", parents=[p_layout_opts], help="Render bad order overlay slips")
-    p_bo.add_argument("--output", "-o", default="output/bad_order_slips.html", help="Output HTML path")
+    p_bo.add_argument("--output", "-o", default=None, help="Output HTML path (default: <out-dir>/bad_order_slips.html)")
     p_bo.set_defaults(func=cmd_bad_orders)
 
     # switchlist
@@ -654,7 +732,7 @@ def build_parser():
     p_sw.add_argument("--engine", help="Engine number and type")
     p_sw.add_argument("--conductor", help="Conductor name")
     p_sw.add_argument("--half-sheet", action="store_true", help="Format as 4.25x11 tall & narrow timetable half-sheets (2 per page)")
-    p_sw.add_argument("--output", "-o", default="output/switch_list.html", help="Output HTML path")
+    p_sw.add_argument("--output", "-o", default=None, help="Output HTML path (default: <out-dir>/switch_list.html)")
     p_sw.set_defaults(func=cmd_switchlist)
 
     # yardlist
@@ -662,7 +740,7 @@ def build_parser():
     p_yd.add_argument("--station", "-s", help="Yard station name (default: first yard terminal, e.g. 'Guadalupe')")
     p_yd.add_argument("--yardmaster", help="Yardmaster name on duty")
     p_yd.add_argument("--shift", help="Operating shift / trick (default: '1st Trick (07:00 - 15:00)')")
-    p_yd.add_argument("--output", "-o", default="output/yard_list.html", help="Output HTML path")
+    p_yd.add_argument("--output", "-o", default=None, help="Output HTML path (default: <out-dir>/yard_list.html)")
     p_yd.set_defaults(func=cmd_yardlist)
 
     # float-manifest
@@ -674,7 +752,7 @@ def build_parser():
     p_float.add_argument("--tugboat", default="Tug 'Sea Wolf'", help="Name of assigned tugboat")
     p_float.add_argument("--date", default=None, help="Manifest date (default: layout session_date)")
     p_float.add_argument("--time", default="08:15 AM", help="Departure or arrival time")
-    p_float.add_argument("--output", "-o", default="output/car_float_manifest.html", help="Output HTML path")
+    p_float.add_argument("--output", "-o", default=None, help="Output HTML path (default: <out-dir>/car_float_manifest.html)")
     p_float.set_defaults(func=cmd_float_manifest)
 
     # active-staging / staging (tribute to John Armstrong's classic 1978 concept "The Mole")
@@ -687,7 +765,7 @@ def build_parser():
     p_staging.add_argument("--station", "-s", help="Filter by staging station name")
     p_staging.add_argument("--operator", default="Active Staging Yardmaster (\"The Mole\")", help="Staging operator title")
     p_staging.add_argument("--date", default=None, help="Operating session date (default: layout session_date)")
-    p_staging.add_argument("--output", "-o", default="output/active_staging_sheet.html", help="Output HTML path")
+    p_staging.add_argument("--output", "-o", default=None, help="Output HTML path (default: <out-dir>/active_staging_sheet.html)")
     p_staging.set_defaults(func=cmd_mole_sheet)
 
     # timetable / ett
@@ -700,7 +778,7 @@ def build_parser():
     p_tt.add_argument("--number", default="154", help="Timetable number (default: 154)")
     p_tt.add_argument("--effective", help="Effective date string")
     p_tt.add_argument("--half-sheet", action="store_true", help="Format as 4.25x11 timetable narrow half-sheet (2 per page)")
-    p_tt.add_argument("--output", "-o", default="output/employee_timetable.html", help="Output HTML path")
+    p_tt.add_argument("--output", "-o", default=None, help="Output HTML path (default: <out-dir>/employee_timetable.html)")
     p_tt.set_defaults(func=cmd_timetable)
 
     # train-sheet / dispatcher
@@ -712,7 +790,7 @@ def build_parser():
     )
     p_ts.add_argument("--date", default=None, help="Operating session date (default: layout session_date)")
     p_ts.add_argument("--dispatcher", default=None, help="Dispatcher name on duty (default: layout chief_dispatcher)")
-    p_ts.add_argument("--output", "-o", default="output/dispatcher_train_sheet.html", help="Output HTML path")
+    p_ts.add_argument("--output", "-o", default=None, help="Output HTML path (default: <out-dir>/dispatcher_train_sheet.html)")
     p_ts.set_defaults(func=cmd_train_sheet)
 
     # train-orders / form19
@@ -723,7 +801,7 @@ def build_parser():
         help="Generate blank Form 19 Train Order operator pads (2 per sheet)",
     )
     p_to.add_argument("--sheets", type=int, default=2, help="Number of 2-order sheets to generate (default: 2)")
-    p_to.add_argument("--output", "-o", default="output/train_orders_form19.html", help="Output HTML path")
+    p_to.add_argument("--output", "-o", default=None, help="Output HTML path (default: <out-dir>/train_orders_form19.html)")
     p_to.set_defaults(func=cmd_train_orders)
 
     # clearance / form-a
@@ -735,7 +813,7 @@ def build_parser():
     )
     p_cl.add_argument("--date", default=None, help="Date string on cards (default: layout session_date)")
     p_cl.add_argument("--sheets", type=int, default=1, help="Number of 4-card sheets to generate (default: 1)")
-    p_cl.add_argument("--output", "-o", default="output/clearance_form_a.html", help="Output HTML path")
+    p_cl.add_argument("--output", "-o", default=None, help="Output HTML path (default: <out-dir>/clearance_form_a.html)")
     p_cl.set_defaults(func=cmd_clearance)
 
     # track-warrant / twc / warrant
@@ -747,7 +825,7 @@ def build_parser():
     )
     p_tw.add_argument("--sheets", "-n", type=int, default=1, help="Number of pages to generate (default: 1)")
     p_tw.add_argument("--full-sheet", action="store_true", help="Format as 1 full-page warrant per Letter sheet instead of 2 half-sheets")
-    p_tw.add_argument("--output", "-o", default="output/track_warrants.html", help="Output HTML path")
+    p_tw.add_argument("--output", "-o", default=None, help="Output HTML path (default: <out-dir>/track_warrants.html)")
     p_tw.set_defaults(func=cmd_track_warrant)
 
 
@@ -757,12 +835,13 @@ def build_parser():
 
     p_fetch = opsig_subs.add_parser("fetch", help="Download regional OpSIG Industry Database files from opsig.org")
     p_fetch.add_argument("--region", choices=["wst", "mwc", "sth", "est", "all"], default="wst", help="Region to download (default: wst)")
-    p_fetch.add_argument("--cache-dir", default=".opsig_cache", help="Directory to store downloaded files")
+    p_fetch.add_argument("--cache-dir", default=None, help="Directory to store downloaded files (default: ~/.opstools/cache)")
     p_fetch.add_argument("--force", "-f", action="store_true", help="Re-download even if cached")
     p_fetch.set_defaults(func=cmd_opsig_fetch)
 
     p_search = opsig_subs.add_parser("search", help="Search OpSIG Industry Database records")
     p_search.add_argument("--file", help="Path to custom OpSIG TSV file (uses cache or built-in sample if omitted)")
+    p_search.add_argument("--cache-dir", default=None, help="Directory where OpSIG database files are cached")
     p_search.add_argument("--commodity", "-c", help="Filter by commodity keyword (e.g. 'Lumber', 'Celery')")
     p_search.add_argument("--state", "-s", help="Filter by 2-letter state/province code (e.g. 'CA', 'IL')")
     p_search.add_argument("--railroad", "-r", help="Filter by serving railroad (e.g. 'SP', 'UP', 'PRR')")
@@ -775,6 +854,7 @@ def build_parser():
 
     p_gen = opsig_subs.add_parser("generate-waybills", parents=[p_layout_opts], help="Auto-generate waybills pairing layout industries with OpSIG off-layout industries")
     p_gen.add_argument("--file", help="Path to OpSIG TSV file (uses cache or built-in sample if omitted)")
+    p_gen.add_argument("--cache-dir", default=None, help="Directory where OpSIG database files are cached")
     p_gen.add_argument("--count", "-n", type=int, default=9, help="Number of waybills to generate when not using --per-car (default: 9)")
     p_gen.add_argument("--per-car", "--deck-per-car", type=int, help="Generate a varied shipment deck of N prototype waybills for every car in roster")
     p_gen.add_argument("--max-year", type=int, help="Maximum era year for OpSIG industries (e.g. 1960)")
@@ -785,7 +865,7 @@ def build_parser():
     p_gen.add_argument("--include-empty", dest="include_empty", action="store_true", default=None, help="Include SP Form 151 Empty Car Bills in the generated session deck (default: True when using --per-car)")
     p_gen.add_argument("--no-empty", dest="include_empty", action="store_false", help="Do not generate empty car bills; generate all loaded waybills")
     p_gen.add_argument("--separate-perishable", action="store_true", help="Separate loaded waybills into _standard.html (white paper) and _perishable.html (pink paper)")
-    p_gen.add_argument("--output", "-o", default="output/opsig_waybills.html", help="Output HTML path")
+    p_gen.add_argument("--output", "-o", default=None, help="Output HTML path (default: <out-dir>/opsig_waybills.html)")
     p_gen.set_defaults(func=cmd_opsig_generate)
 
     # serve
@@ -798,14 +878,14 @@ def build_parser():
     p_imp = subparsers.add_parser("import", help="Import roster or waybills from CSV spreadsheets")
     imp_subs = p_imp.add_subparsers(dest="import_sub")
 
-    p_imp_r = imp_subs.add_parser("roster-csv", help="Convert a CSV rolling stock roster into YAML")
+    p_imp_r = imp_subs.add_parser("roster-csv", parents=[p_layout_opts], help="Convert a CSV rolling stock roster into YAML")
     p_imp_r.add_argument("csv_file", help="Path to input CSV roster file")
-    p_imp_r.add_argument("--yaml-out", "-o", default="roster.yaml", help="Output YAML path (default: roster.yaml)")
+    p_imp_r.add_argument("--yaml-out", "-o", default=None, help="Output YAML path (default: <out-dir>/roster.yaml)")
     p_imp_r.set_defaults(func=cmd_import_roster_csv)
 
-    p_imp_w = imp_subs.add_parser("waybills-csv", help="Convert a CSV waybills spreadsheet into YAML")
+    p_imp_w = imp_subs.add_parser("waybills-csv", parents=[p_layout_opts], help="Convert a CSV waybills spreadsheet into YAML")
     p_imp_w.add_argument("csv_file", help="Path to input CSV waybills file")
-    p_imp_w.add_argument("--yaml-out", "-o", default="traffic.yaml", help="Output YAML path (default: traffic.yaml)")
+    p_imp_w.add_argument("--yaml-out", "-o", default=None, help="Output YAML path (default: <out-dir>/traffic.yaml)")
     p_imp_w.set_defaults(func=cmd_import_waybills_csv)
 
     return parser

@@ -14,6 +14,8 @@ era: "October 1953"
 session_date: "OCTOBER 15, 1953"
 division_name: "Valley Division"
 chief_dispatcher: "J. B. Barnes"
+# Optional: default directory where generated paperwork is saved (defaults to './output' inside this layout dir)
+# output_dir: "output"
 
 # ------------------------------------------------------------------------------
 # Stations & On-Layout Tracks

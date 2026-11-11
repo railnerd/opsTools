@@ -96,6 +96,7 @@ class Layout(BaseModel):
     session_date: str = Field(DEFAULT_SESSION_DATE, description="Default operating session date printed on paperwork")
     division_name: str = Field(DEFAULT_DIVISION_NAME, description="Division name printed on dispatching paperwork")
     chief_dispatcher: str = Field(DEFAULT_CHIEF_DISPATCHER, description="Chief train dispatcher name (e.g. 'J. B. Barnes')")
+    output_dir: Optional[str] = Field(None, description="Default directory where generated paperwork is saved")
     stations: List[Station] = Field(default_factory=list)
     trains: List[Train] = Field(default_factory=list, description="Scheduled trains operating on the layout")
     marine_transfers: List[MarineTransfer] = Field(default_factory=list, description="Scheduled car float marine transfers")
