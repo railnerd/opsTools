@@ -57,16 +57,22 @@ pip install -e .
 
 ### 2. Scaffold a New Layout
 
-Initialize sample configuration files in your current directory:
+Initialize clean, commented starter templates in a new directory:
 
 ```bash
-ops init
+# Initialize a fresh blank slate in my_railroad/
+ops init my_railroad
+
+# Or initialize with rich pre-filled Southern Pacific sample data:
+ops init --sample my_sample_railroad
 ```
 
 This creates:
-- `sample_roster.yaml` & `sample_roster.csv`: Freight cars, reporting marks, AAR types, lengths, colors, and notes (in both YAML and spreadsheet CSV formats).
-- `sample_layout.yaml`: Stations, tracks (industry spurs, team tracks, yard tracks, interchanges, and staging), and spot capacities.
-- `sample_traffic.yaml`: Loaded shipments, empty car distributions, and bad order defects.
+- `layout.yaml`: Stations, on-layout tracks (industries, team tracks, yards, passing sidings), spot capacities, and scheduled trains.
+- `roster.yaml`: Freight cars, reporting marks, AAR types, lengths, colors, and notes.
+- `traffic.yaml`: Loaded shipments, empty car distributions, and bad order defects.
+
+You can then run all commands against that directory with `--layout-dir` (or `-L`), without needing to pass individual file paths!
 
 > 📖 **See [TUTORIAL.md](docs/TUTORIAL.md)** for a complete step-by-step guide on configuring **on-layout** and **off-layout** industries, **interchanges**, **off-layout staging**, and the **OpSIG Industry Database** (and [CAR_FLOATS.md](docs/CAR_FLOATS.md) for marine car float operations).
 
@@ -253,7 +259,10 @@ Launch the local web server:
 # Launch with default sample data
 ops serve --port 8000
 
-# Launch with your custom layout, roster, and traffic files:
+# Launch pointing to your layout directory:
+ops serve --layout-dir my_railroad/
+
+# Or launch with individual custom file overrides:
 ops serve --layout my_layout.yaml --roster my_roster.yaml --traffic my_traffic.yaml
 ```
 

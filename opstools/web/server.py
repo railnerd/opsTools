@@ -30,23 +30,27 @@ from opstools.renderers.dispatch_renderer import (
 )
 from opstools.engine.ops_engine import OpsEngine
 from opstools.engine.timetable_engine import TimetableEngine
+from opstools.discovery import resolve_layout_files
 
 BASE_DIR = Path(__file__).resolve().parent.parent
-DATA_DIR = BASE_DIR / "data"
 WEB_TEMPLATE_DIR = BASE_DIR / "templates" / "web"
 
 # Configured paths for the running server instance
 CONFIGURED_PATHS = {
-    "roster": None,
+    "layout_dir": None,
     "layout": None,
+    "roster": None,
     "traffic": None,
 }
 
 
 def load_app_data():
-    roster_path = Path(CONFIGURED_PATHS["roster"]) if CONFIGURED_PATHS["roster"] else DATA_DIR / "sample_roster.yaml"
-    layout_path = Path(CONFIGURED_PATHS["layout"]) if CONFIGURED_PATHS["layout"] else DATA_DIR / "sample_layout.yaml"
-    traffic_path = Path(CONFIGURED_PATHS["traffic"]) if CONFIGURED_PATHS["traffic"] else DATA_DIR / "sample_traffic.yaml"
+    layout_path, roster_path, traffic_path = resolve_layout_files(
+        layout_dir=CONFIGURED_PATHS.get("layout_dir"),
+        layout_file=CONFIGURED_PATHS.get("layout"),
+        roster_file=CONFIGURED_PATHS.get("roster"),
+        traffic_file=CONFIGURED_PATHS.get("traffic"),
+    )
 
     # Support CSV or YAML for roster
     if roster_path.suffix.lower() == ".csv":
@@ -251,10 +255,12 @@ class OpsHttpHandler(http.server.BaseHTTPRequestHandler):
 def run_server(
     host: str = "0.0.0.0",
     port: int = 8000,
+    layout_dir: str = None,
     layout: str = None,
     roster: str = None,
     traffic: str = None,
 ):
+    CONFIGURED_PATHS["layout_dir"] = layout_dir
     CONFIGURED_PATHS["layout"] = layout
     CONFIGURED_PATHS["roster"] = roster
     CONFIGURED_PATHS["traffic"] = traffic
@@ -266,6 +272,8 @@ def run_server(
         display_host = "localhost" if host == "0.0.0.0" else host
         print("\n=======================================================")
         print("🚂 opsTools Server Running!")
+        if layout_dir:
+            print(f"📁 Layout Directory: {layout_dir}")
         if layout:
             print(f"📐 Layout File:      {layout}")
         if roster:

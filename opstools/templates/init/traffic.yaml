@@ -1,0 +1,61 @@
+# ==============================================================================
+# Model Railroad Traffic, Waybills & Car Routing (traffic.yaml)
+# ==============================================================================
+# This file defines:
+# 1. Loaded Prototype Freight Waybills (AAR Form C.S. 102 open-sided bills)
+# 2. SP Form 151 Empty Car Bills (home route & distribution under Car Service rules)
+# 3. SP Form 156 Bad Order Slips (setouts for mechanical repair on Rip Track)
+# ==============================================================================
+
+waybills:
+  # Inbound Shipment from Off-Layout Shipper to On-Layout Receiver
+  - waybill_number: "WB-1001"
+    date: "OCT 14 1953"
+    origin_road: "SOUTHERN PACIFIC COMPANY"
+    origin_station: "Eugene, OR"
+    shipper: "Booth-Kelly Lumber Co."
+    destination_station: "Oak Grove"
+    destination_track: "Team Track"
+    consignee: "Valley Building Supply"
+    route: "SP Direct"
+    commodity: "Rough Douglas Fir Dimension Lumber"
+    car_reporting_marks: "SP"
+    car_number: "94821"
+    car_aar_type: "XM"
+    weight_lbs: 52000
+    special_instructions: "Inspect tie-down straps before switching."
+
+  # Outbound Perishable Reefer Shipment (Prints on Pink Paper Stock)
+  - waybill_number: "PFE-2041"
+    date: "OCT 14 1953"
+    origin_road: "SOUTHERN PACIFIC COMPANY"
+    origin_station: "Oak Grove"
+    origin_track: "Team Track"
+    shipper: "Valley Farmers Cooperative"
+    destination_station: "Chicago, IL"
+    consignee: "Produce Terminal Wholesale"
+    route: "SP - OGDEN - UP - CNW"
+    commodity: "Crated Celery under Standard Refrigeration"
+    car_reporting_marks: "PFE"
+    car_number: "41982"
+    car_aar_type: "RS"
+    weight_lbs: 42000
+    special_instructions: "Re-ice to full capacity at all regular icing stations."
+
+empty_cars:
+  # Empty Car / Home Route Distribution (Prints on Canary Yellow Stock)
+  - reporting_marks: "PFE"
+    car_number: "41982"
+    aar_type: "RS"
+    home_road: "PFE"
+    home_junction: "Roseville"
+    destination_station: "Valley Yard"
+    billing_station: "Oak Grove"
+    agent_instructions: "Return empty to Roseville Icing Platform for citrus loading."
+
+bad_orders:
+  # Bad Order Slips (Prints on Coral/Salmon Stock with Inspector Handwriting)
+  - reporting_marks: "SP"
+    car_number: "94821"
+    defect: "Bent brake staff and defective coupler knuckle pin"
+    station_set_out: "Valley Yard"

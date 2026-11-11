@@ -37,12 +37,14 @@ from opstools.importers.opsig import (
     search_opsig,
     generate_traffic_from_opsig,
 )
+from opstools.discovery import resolve_layout_files, SAMPLE_LAYOUT_DIR
 from opstools.importers.csv_importer import (
     import_roster_csv,
     import_waybills_csv,
 )
 
-DATA_DIR = Path(__file__).resolve().parent / "data"
+INIT_TEMPLATES_DIR = Path(__file__).resolve().parent / "templates" / "init"
+DATA_DIR = SAMPLE_LAYOUT_DIR
 
 
 def load_yaml(path: Path):
@@ -84,20 +86,44 @@ def _load_opsig_records(file_arg: str = None, cache_dir: Path = DEFAULT_CACHE_DI
 def cmd_init(args):
     target = Path(args.dir)
     target.mkdir(parents=True, exist_ok=True)
-    sample_files = ["sample_roster.yaml", "sample_roster.csv", "sample_layout.yaml", "sample_traffic.yaml"]
-    for sf in sample_files:
-        src = DATA_DIR / sf
-        dst = target / sf
-        if not dst.exists() or args.force:
-            shutil.copyfile(src, dst)
-            print(f"Created: {dst}")
-        else:
-            print(f"Skipped (already exists): {dst}")
-    print(f"\nInitialized opsTools files in '{target}'. You can now run:\n  ops cards backer\n  ops waybills\n  ops switchlist\n  ops serve")
+
+    if getattr(args, "sample", False):
+        # Populate with rich Southern Pacific Coast Division sample data
+        sample_files = [
+            ("sample_layout.yaml", "layout.yaml"),
+            ("sample_roster.yaml", "roster.yaml"),
+            ("sample_roster.csv", "roster.csv"),
+            ("sample_traffic.yaml", "traffic.yaml"),
+        ]
+        for src_name, dst_name in sample_files:
+            src = SAMPLE_LAYOUT_DIR / src_name
+            dst = target / dst_name
+            if not dst.exists() or args.force:
+                shutil.copyfile(src, dst)
+                print(f"Created: {dst}")
+            else:
+                print(f"Skipped (already exists): {dst}")
+        print(f"\nInitialized opsTools rich sample layout in '{target}'.")
+    else:
+        # Create a clean, commented starter template for the user's layout
+        template_files = ["layout.yaml", "roster.yaml", "traffic.yaml"]
+        for tf in template_files:
+            src = INIT_TEMPLATES_DIR / tf
+            dst = target / tf
+            if not dst.exists() or args.force:
+                shutil.copyfile(src, dst)
+                print(f"Created: {dst}")
+            else:
+                print(f"Skipped (already exists): {dst}")
+        print(f"\nInitialized fresh layout starter templates in '{target}'.")
+
+    print("\nYou can now run:")
+    print(f"  ops switchlist --layout-dir {target} --all")
+    print(f"  ops serve --layout-dir {target}")
 
 
 def cmd_cards_backer(args):
-    roster_path = Path(args.roster) if args.roster else DATA_DIR / "sample_roster.yaml"
+    _, roster_path, _ = resolve_layout_files(layout_dir=getattr(args, "layout_dir", None), roster_file=args.roster)
     cars = load_roster_file(roster_path)
     html = render_sleeve_backers(cars)
     out = Path(args.output)
@@ -107,7 +133,7 @@ def cmd_cards_backer(args):
 
 
 def cmd_cards_label(args):
-    roster_path = Path(args.roster) if args.roster else DATA_DIR / "sample_roster.yaml"
+    _, roster_path, _ = resolve_layout_files(layout_dir=getattr(args, "layout_dir", None), roster_file=args.roster)
     cars = load_roster_file(roster_path)
     html = render_sleeve_labels(cars)
     out = Path(args.output)
@@ -117,7 +143,7 @@ def cmd_cards_label(args):
 
 
 def cmd_waybills(args):
-    traffic_path = Path(args.traffic) if args.traffic else DATA_DIR / "sample_traffic.yaml"
+    _, _, traffic_path = resolve_layout_files(layout_dir=getattr(args, "layout_dir", None), traffic_file=args.traffic)
     waybills = load_waybills_file(traffic_path)
 
     per_out_arg = getattr(args, "perishable_output", None)
@@ -153,7 +179,7 @@ def cmd_waybills(args):
 
 
 def cmd_empty_bills(args):
-    traffic_path = Path(args.traffic) if args.traffic else DATA_DIR / "sample_traffic.yaml"
+    _, _, traffic_path = resolve_layout_files(layout_dir=getattr(args, "layout_dir", None), traffic_file=args.traffic)
     data = load_yaml(traffic_path)
     empty_cars = [EmptyCarRecord(**item) for item in data.get("empty_cars", [])]
     html = render_empty_car_bills(empty_cars)
@@ -164,7 +190,7 @@ def cmd_empty_bills(args):
 
 
 def cmd_bad_orders(args):
-    traffic_path = Path(args.traffic) if args.traffic else DATA_DIR / "sample_traffic.yaml"
+    _, _, traffic_path = resolve_layout_files(layout_dir=getattr(args, "layout_dir", None), traffic_file=args.traffic)
     data = load_yaml(traffic_path)
     bad_orders = [BadOrderRecord(**item) for item in data.get("bad_orders", [])]
     html = render_bad_orders(bad_orders)
@@ -175,15 +201,17 @@ def cmd_bad_orders(args):
 
 
 def cmd_switchlist(args):
-    layout_path = Path(args.layout) if args.layout else DATA_DIR / "sample_layout.yaml"
-    roster_path = Path(args.roster) if args.roster else DATA_DIR / "sample_roster.yaml"
-    traffic_path = Path(args.traffic) if args.traffic else DATA_DIR / "sample_traffic.yaml"
+    layout_path, roster_path, traffic_path = resolve_layout_files(
+        layout_dir=getattr(args, "layout_dir", None),
+        layout_file=args.layout,
+        roster_file=args.roster,
+        traffic_file=args.traffic,
+    )
 
     layout_data = load_yaml(layout_path)
     layout = Layout(**layout_data)
 
-    roster_data = load_yaml(roster_path)
-    cars = [Car(**item) for item in roster_data.get("cars", [])]
+    cars = load_roster_file(roster_path)
 
     traffic_data = load_yaml(traffic_path)
     waybills = [WaybillRecord(**item) for item in traffic_data.get("waybills", [])]
@@ -219,9 +247,12 @@ def cmd_switchlist(args):
 
 
 def cmd_yardlist(args):
-    layout_path = Path(args.layout) if args.layout else DATA_DIR / "sample_layout.yaml"
-    roster_path = Path(args.roster) if args.roster else DATA_DIR / "sample_roster.yaml"
-    traffic_path = Path(args.traffic) if args.traffic else DATA_DIR / "sample_traffic.yaml"
+    layout_path, roster_path, traffic_path = resolve_layout_files(
+        layout_dir=getattr(args, "layout_dir", None),
+        layout_file=args.layout,
+        roster_file=args.roster,
+        traffic_file=args.traffic,
+    )
 
     layout_data = load_yaml(layout_path)
     layout = Layout(**layout_data)
@@ -254,12 +285,15 @@ def cmd_yardlist(args):
 
 
 def cmd_float_manifest(args):
-    layout_path = Path(args.layout) if args.layout else DATA_DIR / "sample_layout.yaml"
-    traffic_path = Path(args.traffic) if args.traffic else DATA_DIR / "sample_traffic.yaml"
-    roster_path = Path(args.roster) if args.roster else DATA_DIR / "sample_roster.yaml"
+    layout_path, roster_path, traffic_path = resolve_layout_files(
+        layout_dir=getattr(args, "layout_dir", None),
+        layout_file=args.layout,
+        roster_file=args.roster,
+        traffic_file=args.traffic,
+    )
 
     layout = Layout(**load_yaml(layout_path))
-    cars = [Car(**item) for item in load_yaml(roster_path).get("cars", [])]
+    cars = load_roster_file(roster_path)
     traffic_data = load_yaml(traffic_path)
     waybills = [WaybillRecord(**item) for item in traffic_data.get("waybills", [])]
     empty_cars = [EmptyCarRecord(**item) for item in traffic_data.get("empty_cars", [])]
@@ -302,12 +336,15 @@ def cmd_float_manifest(args):
 
 
 def cmd_mole_sheet(args):
-    layout_path = Path(args.layout) if args.layout else DATA_DIR / "sample_layout.yaml"
-    traffic_path = Path(args.traffic) if args.traffic else DATA_DIR / "sample_traffic.yaml"
-    roster_path = Path(args.roster) if args.roster else DATA_DIR / "sample_roster.yaml"
+    layout_path, roster_path, traffic_path = resolve_layout_files(
+        layout_dir=getattr(args, "layout_dir", None),
+        layout_file=args.layout,
+        roster_file=args.roster,
+        traffic_file=args.traffic,
+    )
 
     layout = Layout(**load_yaml(layout_path))
-    cars = [Car(**item) for item in load_yaml(roster_path).get("cars", [])]
+    cars = load_roster_file(roster_path)
     traffic_data = load_yaml(traffic_path)
     waybills = [WaybillRecord(**item) for item in traffic_data.get("waybills", [])]
     empty_cars = [EmptyCarRecord(**item) for item in traffic_data.get("empty_cars", [])]
@@ -335,7 +372,7 @@ def cmd_mole_sheet(args):
 
 
 def cmd_timetable(args):
-    layout_path = Path(args.layout) if args.layout else DATA_DIR / "sample_layout.yaml"
+    layout_path, _, _ = resolve_layout_files(layout_dir=getattr(args, "layout_dir", None), layout_file=args.layout)
     layout = Layout(**load_yaml(layout_path))
     engine = TimetableEngine(layout)
     tt = engine.generate_employee_timetable(
@@ -352,7 +389,7 @@ def cmd_timetable(args):
 
 
 def cmd_train_sheet(args):
-    layout_path = Path(args.layout) if args.layout else DATA_DIR / "sample_layout.yaml"
+    layout_path, _, _ = resolve_layout_files(layout_dir=getattr(args, "layout_dir", None), layout_file=args.layout)
     layout = Layout(**load_yaml(layout_path))
     engine = TimetableEngine(layout)
     date_str = getattr(args, "date", None)
@@ -366,7 +403,7 @@ def cmd_train_sheet(args):
 
 
 def cmd_train_orders(args):
-    layout_path = Path(args.layout) if args.layout else DATA_DIR / "sample_layout.yaml"
+    layout_path, _, _ = resolve_layout_files(layout_dir=getattr(args, "layout_dir", None), layout_file=args.layout)
     layout = Layout(**load_yaml(layout_path))
     engine = TimetableEngine(layout)
     date_str = getattr(args, "date", "")
@@ -380,7 +417,7 @@ def cmd_train_orders(args):
 
 
 def cmd_clearance(args):
-    layout_path = Path(args.layout) if args.layout else DATA_DIR / "sample_layout.yaml"
+    layout_path, _, _ = resolve_layout_files(layout_dir=getattr(args, "layout_dir", None), layout_file=args.layout)
     layout = Layout(**load_yaml(layout_path))
     engine = TimetableEngine(layout)
     date_str = getattr(args, "date", None)
@@ -394,7 +431,7 @@ def cmd_clearance(args):
 
 
 def cmd_track_warrant(args):
-    layout_path = Path(args.layout) if args.layout else DATA_DIR / "sample_layout.yaml"
+    layout_path, _, _ = resolve_layout_files(layout_dir=getattr(args, "layout_dir", None), layout_file=args.layout)
     layout = Layout(**load_yaml(layout_path))
     engine = TimetableEngine(layout)
     sheets = getattr(args, "sheets", 1)
@@ -442,11 +479,14 @@ def cmd_opsig_search(args):
 
 def cmd_opsig_generate(args):
     records = _load_opsig_records(args.file)
-    layout_path = Path(args.layout) if args.layout else DATA_DIR / "sample_layout.yaml"
-    roster_path = Path(args.roster) if args.roster else DATA_DIR / "sample_roster.yaml"
+    layout_path, roster_path, _ = resolve_layout_files(
+        layout_dir=getattr(args, "layout_dir", None),
+        layout_file=args.layout,
+        roster_file=args.roster,
+    )
 
     layout = Layout(**load_yaml(layout_path))
-    cars = [Car(**item) for item in load_yaml(roster_path).get("cars", [])]
+    cars = load_roster_file(roster_path)
 
     if getattr(args, "include_empty", None) is None:
         include_empty = bool(args.per_car and args.per_car >= 2)
@@ -549,6 +589,7 @@ def cmd_serve(args):
     run_server(
         host=args.host,
         port=args.port,
+        layout_dir=args.layout_dir,
         layout=args.layout,
         roster=args.roster,
         traffic=args.traffic,
@@ -562,9 +603,17 @@ def build_parser():
     )
     subparsers = parser.add_subparsers(dest="command", help="Sub-commands")
 
+    # Common parent parser for layout directory & file options
+    p_layout_opts = argparse.ArgumentParser(add_help=False)
+    p_layout_opts.add_argument("--layout-dir", "-L", help="Path to layout directory (containing layout.yaml, roster.yaml, traffic.yaml)")
+    p_layout_opts.add_argument("--layout", "-l", help="Override path to layout YAML")
+    p_layout_opts.add_argument("--roster", "-r", help="Override path to roster YAML or CSV")
+    p_layout_opts.add_argument("--traffic", "-t", help="Override path to traffic YAML or CSV")
+
     # init
     p_init = subparsers.add_parser("init", help="Initialize sample config files")
-    p_init.add_argument("dir", nargs="?", default=".", help="Directory to initialize")
+    p_init.add_argument("dir", nargs="?", default=".", help="Directory to initialize (default: current directory)")
+    p_init.add_argument("--sample", "-s", action="store_true", help="Initialize with rich pre-filled sample layout data instead of clean starter templates")
     p_init.add_argument("--force", "-f", action="store_true", help="Overwrite existing files")
     p_init.set_defaults(func=cmd_init)
 
@@ -572,19 +621,16 @@ def build_parser():
     p_cards = subparsers.add_parser("cards", help="Generate car card sleeve backers or labels")
     cards_subs = p_cards.add_subparsers(dest="cards_sub")
 
-    p_backer = cards_subs.add_parser("backer", help="Render 2.5x3.5 sleeve backer cards")
-    p_backer.add_argument("--roster", "-r", help="Path to roster YAML")
+    p_backer = cards_subs.add_parser("backer", parents=[p_layout_opts], help="Render 2.5x3.5 sleeve backer cards")
     p_backer.add_argument("--output", "-o", default="output/sleeve_backers.html", help="Output HTML path")
     p_backer.set_defaults(func=cmd_cards_backer)
 
-    p_label = cards_subs.add_parser("label", help="Render Avery Presta 94200 (1x2-5/8) sleeve labels")
-    p_label.add_argument("--roster", "-r", help="Path to roster YAML")
+    p_label = cards_subs.add_parser("label", parents=[p_layout_opts], help="Render Avery Presta 94200 (1x2-5/8) sleeve labels")
     p_label.add_argument("--output", "-o", default="output/sleeve_labels.html", help="Output HTML path")
     p_label.set_defaults(func=cmd_cards_label)
 
     # waybills
-    p_wb = subparsers.add_parser("waybills", help="Render prototype freight waybills")
-    p_wb.add_argument("--traffic", "-t", help="Path to traffic YAML")
+    p_wb = subparsers.add_parser("waybills", parents=[p_layout_opts], help="Render prototype freight waybills")
     p_wb.add_argument("--filter", choices=["all", "standard", "perishable"], default="all", help="Filter waybills by paper type: standard (white paper) or perishable (pink paper)")
     p_wb.add_argument("--separate-perishable", action="store_true", help="Separate waybills into two print files: _standard.html (white paper) and _perishable.html (pink paper)")
     p_wb.add_argument("--perishable-output", help="Optional path to save rendered perishable reefer waybills (defaults to <output_stem>_perishable.html when separating)")
@@ -592,22 +638,17 @@ def build_parser():
     p_wb.set_defaults(func=cmd_waybills)
 
     # empty-bills
-    p_mt = subparsers.add_parser("empty-bills", help="Render empty car / home route bills")
-    p_mt.add_argument("--traffic", "-t", help="Path to traffic YAML")
+    p_mt = subparsers.add_parser("empty-bills", parents=[p_layout_opts], help="Render empty car / home route bills")
     p_mt.add_argument("--output", "-o", default="output/empty_car_bills.html", help="Output HTML path")
     p_mt.set_defaults(func=cmd_empty_bills)
 
     # bad-orders
-    p_bo = subparsers.add_parser("bad-orders", help="Render bad order overlay slips")
-    p_bo.add_argument("--traffic", "-t", help="Path to traffic YAML")
+    p_bo = subparsers.add_parser("bad-orders", parents=[p_layout_opts], help="Render bad order overlay slips")
     p_bo.add_argument("--output", "-o", default="output/bad_order_slips.html", help="Output HTML path")
     p_bo.set_defaults(func=cmd_bad_orders)
 
     # switchlist
-    p_sw = subparsers.add_parser("switchlist", help="Generate prototypical train switch list")
-    p_sw.add_argument("--layout", "-l", help="Path to layout YAML")
-    p_sw.add_argument("--roster", "-r", help="Path to roster YAML")
-    p_sw.add_argument("--traffic", "-t", help="Path to traffic YAML")
+    p_sw = subparsers.add_parser("switchlist", parents=[p_layout_opts], help="Generate prototypical train switch list")
     p_sw.add_argument("--train", help="Train ID name (or search query for configured train)")
     p_sw.add_argument("--all", "-a", action="store_true", help="Generate switch lists for all scheduled trains in layout config as a packet")
     p_sw.add_argument("--engine", help="Engine number and type")
@@ -617,21 +658,15 @@ def build_parser():
     p_sw.set_defaults(func=cmd_switchlist)
 
     # yardlist
-    p_yd = subparsers.add_parser("yardlist", help="Generate prototypical Yardmaster's Classification Sheet (Form 2605)")
+    p_yd = subparsers.add_parser("yardlist", parents=[p_layout_opts], help="Generate prototypical Yardmaster's Classification Sheet (Form 2605)")
     p_yd.add_argument("--station", "-s", help="Yard station name (default: first yard terminal, e.g. 'Guadalupe')")
     p_yd.add_argument("--yardmaster", help="Yardmaster name on duty")
     p_yd.add_argument("--shift", help="Operating shift / trick (default: '1st Trick (07:00 - 15:00)')")
-    p_yd.add_argument("--layout", "-l", help="Path to layout YAML")
-    p_yd.add_argument("--roster", "-r", help="Path to roster YAML")
-    p_yd.add_argument("--traffic", "-t", help="Path to traffic YAML")
     p_yd.add_argument("--output", "-o", default="output/yard_list.html", help="Output HTML path")
     p_yd.set_defaults(func=cmd_yardlist)
 
     # float-manifest
-    p_float = subparsers.add_parser("float-manifest", help="Generate prototypical Marine Car Float Transfer Manifest (Form 3201)")
-    p_float.add_argument("--layout", "-l", help="Path to layout YAML")
-    p_float.add_argument("--traffic", "-t", help="Path to traffic YAML")
-    p_float.add_argument("--roster", "-r", help="Path to roster YAML")
+    p_float = subparsers.add_parser("float-manifest", parents=[p_layout_opts], help="Generate prototypical Marine Car Float Transfer Manifest (Form 3201)")
     p_float.add_argument("--transfer", "--voyage", help="Scheduled marine transfer ID (e.g. 'F-101') or name")
     p_float.add_argument("--all", "-a", action="store_true", help="Generate manifests for all scheduled marine transfers as a packet")
     p_float.add_argument("--track", help="Car float track/slip name (defaults to first CAR_FLOAT track)")
@@ -645,12 +680,10 @@ def build_parser():
     # active-staging / staging (tribute to John Armstrong's classic 1978 concept "The Mole")
     p_staging = subparsers.add_parser(
         "active-staging",
+        parents=[p_layout_opts],
         aliases=["staging", "mole-sheet"],
         help="Generate active staging yardmaster lineup & turnover sheet (Form 2610, aka 'The Mole')",
     )
-    p_staging.add_argument("--layout", "-l", help="Path to layout YAML")
-    p_staging.add_argument("--traffic", "-t", help="Path to traffic YAML")
-    p_staging.add_argument("--roster", "-r", help="Path to roster YAML")
     p_staging.add_argument("--station", "-s", help="Filter by staging station name")
     p_staging.add_argument("--operator", default="Active Staging Yardmaster (\"The Mole\")", help="Staging operator title")
     p_staging.add_argument("--date", default=None, help="Operating session date (default: layout session_date)")
@@ -660,10 +693,10 @@ def build_parser():
     # timetable / ett
     p_tt = subparsers.add_parser(
         "timetable",
+        parents=[p_layout_opts],
         aliases=["ett"],
         help="Generate prototypical Employee Timetable (ETT No. 154) schedule matrix",
     )
-    p_tt.add_argument("--layout", "-l", help="Path to layout YAML")
     p_tt.add_argument("--number", default="154", help="Timetable number (default: 154)")
     p_tt.add_argument("--effective", help="Effective date string")
     p_tt.add_argument("--half-sheet", action="store_true", help="Format as 4.25x11 timetable narrow half-sheet (2 per page)")
@@ -673,10 +706,10 @@ def build_parser():
     # train-sheet / dispatcher
     p_ts = subparsers.add_parser(
         "train-sheet",
+        parents=[p_layout_opts],
         aliases=["dispatcher"],
         help="Generate prototypical Dispatcher's Train Sheet (SP Form 2611 ledger)",
     )
-    p_ts.add_argument("--layout", "-l", help="Path to layout YAML")
     p_ts.add_argument("--date", default=None, help="Operating session date (default: layout session_date)")
     p_ts.add_argument("--dispatcher", default=None, help="Dispatcher name on duty (default: layout chief_dispatcher)")
     p_ts.add_argument("--output", "-o", default="output/dispatcher_train_sheet.html", help="Output HTML path")
@@ -685,10 +718,10 @@ def build_parser():
     # train-orders / form19
     p_to = subparsers.add_parser(
         "train-orders",
+        parents=[p_layout_opts],
         aliases=["form19"],
         help="Generate blank Form 19 Train Order operator pads (2 per sheet)",
     )
-    p_to.add_argument("--layout", "-l", help="Path to layout YAML")
     p_to.add_argument("--sheets", type=int, default=2, help="Number of 2-order sheets to generate (default: 2)")
     p_to.add_argument("--output", "-o", default="output/train_orders_form19.html", help="Output HTML path")
     p_to.set_defaults(func=cmd_train_orders)
@@ -696,10 +729,10 @@ def build_parser():
     # clearance / form-a
     p_cl = subparsers.add_parser(
         "clearance",
+        parents=[p_layout_opts],
         aliases=["form-a"],
         help="Generate blank Clearance Card (Form A) operator slips (4 per sheet)",
     )
-    p_cl.add_argument("--layout", "-l", help="Path to layout YAML")
     p_cl.add_argument("--date", default=None, help="Date string on cards (default: layout session_date)")
     p_cl.add_argument("--sheets", type=int, default=1, help="Number of 4-card sheets to generate (default: 1)")
     p_cl.add_argument("--output", "-o", default="output/clearance_form_a.html", help="Output HTML path")
@@ -708,10 +741,10 @@ def build_parser():
     # track-warrant / twc / warrant
     p_tw = subparsers.add_parser(
         "track-warrant",
+        parents=[p_layout_opts],
         aliases=["twc", "warrant"],
         help="Generate blank Track Warrant forms (GCOR Rule 14 / Form 1714)",
     )
-    p_tw.add_argument("--layout", "-l", help="Path to layout YAML")
     p_tw.add_argument("--sheets", "-n", type=int, default=1, help="Number of pages to generate (default: 1)")
     p_tw.add_argument("--full-sheet", action="store_true", help="Format as 1 full-page warrant per Letter sheet instead of 2 half-sheets")
     p_tw.add_argument("--output", "-o", default="output/track_warrants.html", help="Output HTML path")
@@ -740,10 +773,8 @@ def build_parser():
     p_search.add_argument("--limit", "-n", type=int, default=25, help="Max records to display (default: 25)")
     p_search.set_defaults(func=cmd_opsig_search)
 
-    p_gen = opsig_subs.add_parser("generate-waybills", help="Auto-generate waybills pairing layout industries with OpSIG off-layout industries")
+    p_gen = opsig_subs.add_parser("generate-waybills", parents=[p_layout_opts], help="Auto-generate waybills pairing layout industries with OpSIG off-layout industries")
     p_gen.add_argument("--file", help="Path to OpSIG TSV file (uses cache or built-in sample if omitted)")
-    p_gen.add_argument("--layout", "-l", help="Path to layout YAML")
-    p_gen.add_argument("--roster", "-r", help="Path to roster YAML")
     p_gen.add_argument("--count", "-n", type=int, default=9, help="Number of waybills to generate when not using --per-car (default: 9)")
     p_gen.add_argument("--per-car", "--deck-per-car", type=int, help="Generate a varied shipment deck of N prototype waybills for every car in roster")
     p_gen.add_argument("--max-year", type=int, help="Maximum era year for OpSIG industries (e.g. 1960)")
@@ -758,12 +789,9 @@ def build_parser():
     p_gen.set_defaults(func=cmd_opsig_generate)
 
     # serve
-    p_srv = subparsers.add_parser("serve", help="Launch local web application & mobile conductor screen")
+    p_srv = subparsers.add_parser("serve", parents=[p_layout_opts], help="Launch local web application & mobile conductor screen")
     p_srv.add_argument("--port", "-p", type=int, default=8000, help="Port to listen on (default 8000)")
     p_srv.add_argument("--host", default="0.0.0.0", help="Host binding (default 0.0.0.0)")
-    p_srv.add_argument("--layout", "-l", help="Path to layout YAML (default: packaged sample_layout.yaml)")
-    p_srv.add_argument("--roster", "-r", help="Path to roster YAML or CSV (default: packaged sample_roster.yaml)")
-    p_srv.add_argument("--traffic", "-t", help="Path to traffic YAML or CSV (default: packaged sample_traffic.yaml)")
     p_srv.set_defaults(func=cmd_serve)
 
     # import

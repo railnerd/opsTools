@@ -1,0 +1,181 @@
+# Sample Layout Topology: SP Coast Division Branch Line
+railroad_name: "Southern Pacific - Coast Division"
+era: "October 1953"
+session_date: "OCTOBER 15, 1953"
+division_name: "Coast Division"
+chief_dispatcher: "J. B. Barnes"
+stations:
+  - name: "Guadalupe"
+    code: "GPE"
+    order: 1
+    milepost: 275.4
+    facilities: ["R", "B", "TO", "P", "W", "F", "T"]
+    train_order_office: true
+    tracks:
+      - name: "Class Yard Track 1"
+        track_type: "yard"
+        capacity_cars: 8
+      - name: "Class Yard Track 2"
+        track_type: "yard"
+        capacity_cars: 8
+      - name: "Interchange Track"
+        track_type: "interchange"
+        capacity_cars: 6
+        industry_name: "Santa Maria Valley RR / Santa Fe Interchange"
+        connecting_railroads: ["SMV", "ATSF"]
+        junction_name: "Guadalupe"
+      - name: "East Staging (Mainline)"
+        track_type: "staging"
+        capacity_cars: 12
+        industry_name: "SP Coast Mainline / Overland Connections"
+        connecting_railroads: ["SP", "UP", "CNW"]
+        junction_name: "Ogden"
+      - name: "West Staging Track 1 (Mole)"
+        track_type: "staging"
+        capacity_cars: 12
+        industry_name: "Active Mole Staging Track 1"
+        connecting_railroads: ["SP"]
+      - name: "West Staging Track 2 (Mole)"
+        track_type: "staging"
+        capacity_cars: 12
+        industry_name: "Active Mole Staging Track 2"
+        connecting_railroads: ["SP"]
+      - name: "China Basin Float Slip"
+        track_type: "car_float"
+        capacity_cars: 12
+        industry_name: "SF Bay Car Float Slip (Barge Transfer)"
+        connecting_railroads: ["ATSF", "WP", "NW_PACIFIC", "PRR"]
+        junction_name: "China Basin / Richmond"
+        idler_required: true
+        spots:
+          - name: "Port Track (West)"
+            capacity: 6
+          - name: "Starboard Track (East)"
+            capacity: 6
+      - name: "Rip Track"
+        track_type: "yard"
+        capacity_cars: 3
+
+  - name: "Santa Maria"
+    code: "SMA"
+    order: 2
+    milepost: 282.8
+    facilities: ["TO", "P"]
+    train_order_office: true
+    tracks:
+      - name: "Packing House Spur"
+        track_type: "industry"
+        capacity_cars: 4
+        industry_name: "Santa Maria Citrus & Vegetable Assn"
+        commodities_shipped: ["Crated Celery", "Lettuce in Ice", "Valencia Oranges"]
+        commodities_received: ["Box Shook", "Paper Wrappers", "Ice"]
+        spots:
+          - name: "Door 1"
+            description: "Citrus loading"
+          - name: "Door 2"
+            description: "Vegetable iced loading"
+          - name: "Icing Dock"
+            description: "Top icing"
+
+      - name: "Union Oil Bulk Plant"
+        track_type: "industry"
+        capacity_cars: 3
+        industry_name: "Union Oil Distributing"
+        commodities_received: ["Refined Gasoline", "Fuel Oil", "Lubricants"]
+        spots:
+          - name: "Rack 1"
+            description: "Gasoline unloading standpipe"
+          - name: "Rack 2"
+            description: "Fuel oil unloading"
+
+      - name: "Team Track"
+        track_type: "team"
+        capacity_cars: 4
+        industry_name: "Public Delivery & Freight House"
+        commodities_received: ["General Merchandise", "Lumber", "Farm Machinery", "Fertilizer"]
+        commodities_shipped: ["Bagged Beans", "Grain"]
+
+      - name: "Passing Siding"
+        track_type: "siding"
+        capacity_cars: 10
+
+  - name: "Surf"
+    code: "SRF"
+    order: 3
+    milepost: 299.1
+    facilities: ["R", "B", "TO", "P", "W"]
+    train_order_office: true
+    tracks:
+      - name: "Main Line Passing Track"
+        track_type: "siding"
+        capacity_cars: 12
+      - name: "Team Track"
+        track_type: "team"
+        capacity_cars: 3
+        industry_name: "Local Public Delivery"
+
+# Scheduled Operating Trains
+trains:
+  - name: "SP Local 501 (Santa Maria Turn)"
+    train_number: "501"
+    class_type: "4th Class (Local Freight)"
+    description: "Morning local freight from Guadalupe to Santa Maria and return"
+    engine: "SP 2788 (Consolidation 2-8-0)"
+    caboose: "SP 1024"
+    conductor: "J. D. Thompson"
+    engineer: "W. C. Myers"
+    staging_track: "West Staging Track 1 (Mole)"
+    departure_time: "07:30 AM"
+    arrival_time: "11:45 AM"
+    direction: "WESTBOUND"
+    stations: ["Guadalupe", "Santa Maria"]
+
+  - name: "SP Local 502 (Surf Branch Freight)"
+    train_number: "502"
+    class_type: "4th Class (Local Freight)"
+    description: "Way freight serving Surf Team Track and main line passing siding setouts"
+    engine: "SP 2831 (Consolidation 2-8-0)"
+    caboose: "SP 1088"
+    conductor: "H. A. Davis"
+    engineer: "G. R. Adams"
+    staging_track: "West Staging Track 2 (Mole)"
+    departure_time: "08:15 AM"
+    arrival_time: "12:30 PM"
+    direction: "EASTBOUND"
+    stations: ["Guadalupe", "Surf"]
+
+  - name: "Guadalupe Yard Switcher (Job 101)"
+    train_number: "101"
+    class_type: "Yard Switcher"
+    description: "Classifies inbound mainline and SMV interchange cuts; spots Rip Track and makes up outbound local turns"
+    engine: "SP 1004 (Alco S-2)"
+    caboose: "SP 1010"
+    conductor: "R. M. Martinez"
+    engineer: "E. V. Kelly"
+    stations: ["Guadalupe"]
+
+# Scheduled Marine Car Float Transfers
+marine_transfers:
+  - transfer_id: "F-101"
+    name: "Morning Richmond Transfer (Santa Fe)"
+    float_name: "ATSF Barge No. 5"
+    tugboat: "Tug 'Paul P. Hastings'"
+    apron_track: "China Basin Float Slip"
+    connecting_railroads: ["ATSF"]
+    origin_terminal: "Richmond Yard, CA"
+    destination_terminal: "Richmond Yard, CA"
+    arrival_time: "07:30 AM"
+    departure_time: "08:45 AM"
+    capacity_cars: 8
+
+  - transfer_id: "F-102"
+    name: "Mid-Day Oakland Transfer (Western Pacific)"
+    float_name: "WP Float No. 2"
+    tugboat: "Tug 'Sea Wolf'"
+    apron_track: "China Basin Float Slip"
+    connecting_railroads: ["WP"]
+    origin_terminal: "Oakland Yard, CA"
+    destination_terminal: "Oakland Yard, CA"
+    arrival_time: "11:15 AM"
+    departure_time: "12:30 PM"
+    capacity_cars: 8

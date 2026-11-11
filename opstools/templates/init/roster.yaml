@@ -1,0 +1,43 @@
+# ==============================================================================
+# Model Railroad Rolling Stock Roster (roster.yaml)
+# ==============================================================================
+# This file defines the freight cars on your layout:
+# - Used to print Tony Thompson 2.5" x 3.5" baseball card sleeve backer inserts
+# - Used to print Avery Presta 94200 (1" x 2-5/8") clear sleeve bottom labels
+# ==============================================================================
+
+cars:
+  - reporting_marks: "SP"
+    car_number: "94821"
+    aar_type: "XM"                         # XM = Boxcar, RS = Reefer, GS = Gondola, TM = Tank, etc.
+    length: 40                             # Length in feet (e.g. 40, 50)
+    car_type_desc: "40ft Steel Boxcar"
+    color: "Boxcar Red"
+    notes: "6ft Youngstown door, diagonal roof"
+    home_road: "SP"
+    home_division: "Coast Division"
+    built_date: "BLT 4-48"
+    capacity_tons: 50
+
+  - reporting_marks: "PFE"
+    car_number: "41982"
+    aar_type: "RS"
+    length: 40
+    car_type_desc: "Bunker Refrigerator Car"
+    color: "Orange / Light Gray"
+    notes: "Ice hatches, Bettendorf trucks"
+    home_road: "PFE"
+    home_division: "Pacific Fruit Express Pool"
+    built_date: "BLT 5-37"
+    capacity_tons: 40
+
+  - reporting_marks: "GATX"
+    car_number: "28415"
+    aar_type: "TM"
+    length: 38
+    car_type_desc: "Single Compartment Tank Car"
+    color: "Black"
+    notes: "Expansion dome, safety valves"
+    home_road: "GATX"
+    built_date: "BLT 11-40"
+    capacity_tons: 50

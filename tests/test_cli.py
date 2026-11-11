@@ -15,6 +15,53 @@ def test_cli_help():
     assert "switchlist" in result.stdout
 
 
+def test_cli_init_clean_and_sample(tmp_path):
+    # 1. Clean init with minimal template
+    p_clean = tmp_path / "clean_layout"
+    res1 = subprocess.run(
+        [sys.executable, "-m", "opstools.cli", "init", str(p_clean)],
+        capture_output=True,
+        text=True,
+    )
+    assert res1.returncode == 0
+    assert (p_clean / "layout.yaml").exists()
+    assert (p_clean / "roster.yaml").exists()
+    assert (p_clean / "traffic.yaml").exists()
+    assert "My Model Railroad" in (p_clean / "layout.yaml").read_text(encoding="utf-8")
+
+    # Verify document generation with --layout-dir
+    out_sw = p_clean / "sw.html"
+    res_sw = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "opstools.cli",
+            "switchlist",
+            "--layout-dir",
+            str(p_clean),
+            "--all",
+            "-o",
+            str(out_sw),
+        ],
+        capture_output=True,
+        text=True,
+    )
+    assert res_sw.returncode == 0
+    assert out_sw.exists()
+    assert "Valley Yard" in out_sw.read_text(encoding="utf-8")
+
+    # 2. Sample init with rich sample data
+    p_sample = tmp_path / "sp_sample"
+    res2 = subprocess.run(
+        [sys.executable, "-m", "opstools.cli", "init", "--sample", str(p_sample)],
+        capture_output=True,
+        text=True,
+    )
+    assert res2.returncode == 0
+    assert (p_sample / "layout.yaml").exists()
+    assert "Guadalupe" in (p_sample / "layout.yaml").read_text(encoding="utf-8")
+
+
 def test_cli_cards_render(tmp_path):
     out_file = tmp_path / "backers.html"
     result = subprocess.run(

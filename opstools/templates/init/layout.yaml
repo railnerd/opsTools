@@ -1,0 +1,98 @@
+# ==============================================================================
+# Model Railroad Layout Specification (layout.yaml)
+# ==============================================================================
+# This file defines the physical and operational characteristics of your layout:
+# - Era, operating session date, division name, and chief dispatcher
+# - Stations, mileposts, siding capacities, and station telegraph/phone facilities
+# - On-layout tracks (industries, team tracks, yards, passing sidings, interchanges)
+# - Scheduled trains (train numbers, engines, cabooses, crews, directions, times)
+# - Marine transfers (car float barges, tugboats, float bridge aprons - optional)
+# ==============================================================================
+
+railroad_name: "My Model Railroad"
+era: "October 1953"
+session_date: "OCTOBER 15, 1953"
+division_name: "Valley Division"
+chief_dispatcher: "J. B. Barnes"
+
+# ------------------------------------------------------------------------------
+# Stations & On-Layout Tracks
+# ------------------------------------------------------------------------------
+stations:
+  - name: "Valley Yard"
+    code: "VY"
+    order: 1
+    milepost: 0.0
+    facilities: ["R", "B", "TO", "P", "W", "F"]  # R: Register, TO: Train Order Office, P: Phone, W: Water, F: Fuel
+    train_order_office: true
+    tracks:
+      - name: "Yard Track 1"
+        track_type: "yard"
+        capacity_cars: 8
+        industry_name: "Inbound / Classification Track"
+
+      - name: "Rip Track"
+        track_type: "yard"
+        capacity_cars: 3
+        industry_name: "Bad Order Repair Track"
+
+      - name: "Freight House Track"
+        track_type: "industry"
+        capacity_cars: 3
+        industry_name: "Valley Freight House"
+        commodities_received: ["L.C.L. Freight", "Merchandise"]
+        commodities_shipped: ["L.C.L. Freight"]
+
+  - name: "Oak Grove"
+    code: "OG"
+    order: 2
+    milepost: 12.4
+    facilities: ["TO", "P"]
+    train_order_office: true
+    tracks:
+      - name: "Passing Siding"
+        track_type: "siding"
+        capacity_cars: 15
+
+      - name: "Grain Elevator Spur"
+        track_type: "industry"
+        capacity_cars: 4
+        industry_name: "Farmers Grain Elevator"
+        commodities_received: ["Fertilizer"]
+        commodities_shipped: ["Wheat", "Barley", "Oats"]
+
+      - name: "Team Track"
+        track_type: "team"
+        capacity_cars: 3
+        industry_name: "Public Delivery Track"
+        commodities_received: ["Lumber", "Coal", "Machinery"]
+        commodities_shipped: ["Bagged Beans"]
+
+# ------------------------------------------------------------------------------
+# Scheduled Trains (Conductor Switch Lists & Employee Timetable)
+# ------------------------------------------------------------------------------
+trains:
+  - name: "Local Turn (Job 1)"
+    train_number: "101"
+    class_type: "4th Class (Local Freight)"
+    description: "Daily local freight serving all on-line industries"
+    engine: "2-8-0 Consolidation"
+    caboose: "C-40"
+    conductor: "J. Conductor"
+    engineer: "E. Engineer"
+    staging_track: "Yard Track 1"
+    departure_time: "08:00 AM"
+    arrival_time: "11:30 AM"
+    direction: "WESTBOUND"
+    stations: ["Valley Yard", "Oak Grove"]
+
+# ------------------------------------------------------------------------------
+# Optional: Marine Transfers (Car Float Barges)
+# ------------------------------------------------------------------------------
+# marine_transfers:
+#   - transfer_id: "F-101"
+#     name: "Morning Richmond Transfer"
+#     float_name: "Float No. 18"
+#     tugboat: "Tug 'Sea Wolf'"
+#     apron_track: "Slip 1"
+#     departure_time: "08:15 AM"
