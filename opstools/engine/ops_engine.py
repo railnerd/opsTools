@@ -675,6 +675,12 @@ class OpsEngine:
                 if trk.track_type == TrackType.STAGING:
                     staging_tracks.append((stn, trk))
 
+        if not staging_tracks:
+            stn_suffix = f" at station '{staging_station}'" if staging_station else ""
+            raise ValueError(
+                f"No staging tracks found on layout{stn_suffix}. Define tracks with 'track_type: staging' to generate active staging sheets."
+            )
+
         trains_to_process = list(self.layout.trains)
         if not trains_to_process:
             trains_to_process = [

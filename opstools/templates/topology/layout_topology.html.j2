@@ -427,11 +427,13 @@
       <div class="stat-value">{{ stats.total_tracks }}</div>
       <div class="stat-sub">{{ stats.total_capacity_cars }} Car Spots</div>
     </div>
+    {% if layout.has_staging %}
     <div class="stat-card" style="--accent: #ef4444;">
       <div class="stat-label">Staging Mole Capacity</div>
       <div class="stat-value">{{ stats.staging_capacity_cars }} <span style="font-size: 0.9rem; font-weight: normal;">cars</span></div>
       <div class="stat-sub">{{ stats.staging_tracks_count }} Off-Layout Tracks</div>
     </div>
+    {% endif %}
     {% if layout.has_car_float %}
     <div class="stat-card" style="--accent: #14b8a6;">
       <div class="stat-label">Marine Float Slip</div>
@@ -453,6 +455,7 @@
 
   <!-- Special Gateways & Operations Callouts -->
   <div class="callouts-banner">
+    {% if layout.has_staging %}
     <!-- Staging Mole Callout -->
     <div class="callout-box staging">
       <div class="callout-title">
@@ -467,11 +470,10 @@
           {{ stn.name }}: {{ trk.name }} ({{ trk.capacity_cars }} cars)
           {% if trk.connecting_railroads %}&bull; RRs: {{ trk.connecting_railroads | join('/') }}{% endif %}
         </span>
-        {% else %}
-        <span class="pill pill-staging">No staging tracks currently configured</span>
         {% endfor %}
       </div>
     </div>
+    {% endif %}
 
     <!-- Marine Car Float Callout -->
     {% if layout.has_car_float %}
@@ -494,8 +496,10 @@
         {% endfor %}
       </div>
     </div>
-    {% else %}
-    <div class="callout-box" style="background: rgba(30, 41, 59, 0.4); border-color: #475569;">
+    {% endif %}
+
+    {% if not layout.has_staging and not layout.has_car_float %}
+    <div class="callout-box" style="background: rgba(30, 41, 59, 0.4); border-color: #475569; grid-column: 1 / -1;">
       <div class="callout-title" style="color: #cbd5e1;">
         <span>🏢 Classification &amp; Foreign Interchanges</span>
       </div>
@@ -507,6 +511,8 @@
         <span class="pill" style="background: #451a03; color: #fef3c7; border: 1px solid #f59e0b;">
           {{ stn.name }}: {{ trk.name }} ({{ trk.connecting_railroads | join(', ') }})
         </span>
+        {% else %}
+        <span class="pill" style="background: #1e293b; color: #94a3b8;">Point-to-point / local switching operation</span>
         {% endfor %}
       </div>
     </div>

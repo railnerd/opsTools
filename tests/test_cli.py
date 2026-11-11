@@ -559,4 +559,39 @@ stations:
     assert "No car float track or marine transfer specified" in res.stderr
 
 
+def test_cli_mole_sheet_error_when_no_staging(tmp_path):
+    p_layout = tmp_path / "inland_layout"
+    p_layout.mkdir()
+    (p_layout / "layout.yaml").write_text(
+        """
+railroad_name: "Inland Shortline"
+session_date: "MAY 10, 1956"
+stations:
+  - name: "Valley"
+    tracks:
+      - name: "Team Track"
+        track_type: "team"
+        capacity_cars: 4
+""",
+        encoding="utf-8",
+    )
+    (p_layout / "roster.yaml").write_text("cars: []\n", encoding="utf-8")
+    (p_layout / "traffic.yaml").write_text("waybills: []\n", encoding="utf-8")
+
+    res = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "opstools.cli",
+            "mole-sheet",
+            "-L",
+            str(p_layout),
+        ],
+        capture_output=True,
+        text=True,
+    )
+    assert res.returncode != 0
+    assert "No staging tracks specified" in res.stderr
+
+
 

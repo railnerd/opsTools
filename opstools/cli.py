@@ -409,6 +409,10 @@ def cmd_mole_sheet(args):
         bad_orders=bad_orders,
     )
 
+    if not layout.has_staging:
+        print(f"Error: No staging tracks specified in layout '{layout.railroad_name}'.", file=sys.stderr)
+        sys.exit(1)
+
     sheet = engine.generate_mole_staging_sheet(
         staging_station=args.station,
         date=getattr(args, "date", None),

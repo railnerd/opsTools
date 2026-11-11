@@ -97,9 +97,12 @@ def load_app_data():
             float_manifest = None
     else:
         float_manifest = None
-    try:
-        mole_sheet = engine.generate_mole_staging_sheet()
-    except Exception:
+    if layout.has_staging:
+        try:
+            mole_sheet = engine.generate_mole_staging_sheet()
+        except Exception:
+            mole_sheet = None
+    else:
         mole_sheet = None
     timetable_engine = TimetableEngine(layout)
 
@@ -215,6 +218,9 @@ class OpsHttpHandler(http.server.BaseHTTPRequestHandler):
                 html = render_car_float_manifest(manifest)
                 self._send_html(html)
             elif path in ("/print/mole-sheet", "/mole-sheet", "/print/active-staging", "/active-staging", "/print/staging", "/staging"):
+                if not data["layout"].has_staging:
+                    self.send_error(404, "No staging tracks specified on this layout")
+                    return
                 stn_name = query.get("station", [None])[0]
                 mole_sheet = data["engine"].generate_mole_staging_sheet(staging_station=stn_name)
                 html = render_mole_staging_sheet(mole_sheet)

@@ -285,3 +285,67 @@ stations:
             httpd.server_close()
     finally:
         server.CONFIGURED_PATHS.update(old_paths)
+
+
+def test_no_staging_not_served(tmp_path):
+    """Verify that when a layout has no staging tracks, mole staging sheets are not served and omitted from web UI."""
+    no_staging_layout = tmp_path / "layout_no_staging.yaml"
+    no_staging_layout.write_text(
+        """
+railroad_name: "Inland Shortline"
+session_date: "MAY 10, 1956"
+stations:
+  - name: "Valley"
+    tracks:
+      - name: "Team Track"
+        track_type: "team"
+        capacity_cars: 4
+      - name: "Yard Track 1"
+        track_type: "yard"
+        capacity_cars: 6
+""",
+        encoding="utf-8",
+    )
+    old_paths = dict(server.CONFIGURED_PATHS)
+    try:
+        server.CONFIGURED_PATHS["layout"] = str(no_staging_layout)
+        server.CONFIGURED_PATHS["roster"] = None
+        server.CONFIGURED_PATHS["traffic"] = None
+
+        data = server.load_app_data()
+        assert data["layout"].has_staging is False
+        assert data["mole_sheet"] is None
+
+        socketserver.TCPServer.allow_reuse_address = True
+        httpd = socketserver.TCPServer(("127.0.0.1", 0), server.OpsHttpHandler)
+        port = httpd.server_address[1]
+        t = threading.Thread(target=httpd.serve_forever, daemon=True)
+        t.start()
+        srv_url = f"http://127.0.0.1:{port}"
+
+        try:
+            # 1. /print/active-staging and /print/mole-sheet must return 404
+            with pytest.raises(urllib.error.HTTPError) as exc_info:
+                urllib.request.urlopen(f"{srv_url}/print/active-staging")
+            assert exc_info.value.code == 404
+
+            with pytest.raises(urllib.error.HTTPError) as exc_info2:
+                urllib.request.urlopen(f"{srv_url}/print/mole-sheet")
+            assert exc_info2.value.code == 404
+
+            # 2. Index page must NOT include the Active Staging Yardmaster Sheet card
+            with urllib.request.urlopen(f"{srv_url}/") as resp:
+                index_html = resp.read().decode("utf-8")
+                assert "Active Staging Yardmaster Sheet" not in index_html
+                assert "/print/active-staging" not in index_html
+
+            # 3. Topology page must NOT show Staging Mole Capacity card or Active Staging callout
+            with urllib.request.urlopen(f"{srv_url}/topology") as resp:
+                top_html = resp.read().decode("utf-8")
+                assert "Staging Mole Capacity" not in top_html
+                assert "Active Staging Mole &amp; Off-Layout Gateway Yards" not in top_html
+        finally:
+            httpd.shutdown()
+            httpd.server_close()
+    finally:
+        server.CONFIGURED_PATHS.update(old_paths)

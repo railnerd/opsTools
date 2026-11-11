@@ -112,6 +112,15 @@ class Layout(BaseModel):
                     return True
         return False
 
+    @property
+    def has_staging(self) -> bool:
+        """Returns True if the layout specifies any STAGING tracks."""
+        for stn in self.stations:
+            for trk in stn.tracks:
+                if trk.track_type == TrackType.STAGING or trk.track_type == "staging":
+                    return True
+        return False
+
     def find_marine_transfer(self, query: str) -> Optional[MarineTransfer]:
         q = query.strip().lower()
         for t in self.marine_transfers:
