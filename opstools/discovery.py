@@ -28,14 +28,14 @@ def is_inside_repo(path: Union[str, Path]) -> bool:
 def resolve_layout_dir(dir_path: Optional[str] = None) -> Path:
     """
     Resolves the layout directory to use.
-    If dir_path is provided, uses it.
+    If dir_path is provided, uses it (expanding ~ user paths).
     Otherwise checks:
       1. ./layout.yaml in current working directory -> Path.cwd()
       2. ./sample_layout in current working directory / repo root -> Path("sample_layout")
       3. Packaged sample_layout directory
     """
     if dir_path:
-        p = Path(dir_path).resolve()
+        p = Path(dir_path).expanduser().resolve()
         if not p.exists():
             raise FileNotFoundError(f"Layout directory not found: {dir_path}")
         return p
@@ -70,7 +70,7 @@ def resolve_layout_files(
 
     # 1. Resolve layout file
     if layout_file:
-        l_path = Path(layout_file).resolve()
+        l_path = Path(layout_file).expanduser().resolve()
     else:
         if (base_dir / "layout.yaml").exists():
             l_path = base_dir / "layout.yaml"
@@ -81,7 +81,7 @@ def resolve_layout_files(
 
     # 2. Resolve roster file
     if roster_file:
-        r_path = Path(roster_file).resolve()
+        r_path = Path(roster_file).expanduser().resolve()
     else:
         if (base_dir / "roster.yaml").exists():
             r_path = base_dir / "roster.yaml"
@@ -96,7 +96,7 @@ def resolve_layout_files(
 
     # 3. Resolve traffic file
     if traffic_file:
-        t_path = Path(traffic_file).resolve()
+        t_path = Path(traffic_file).expanduser().resolve()
     else:
         if (base_dir / "traffic.yaml").exists():
             t_path = base_dir / "traffic.yaml"

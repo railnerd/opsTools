@@ -1,6 +1,7 @@
 from pathlib import Path
 from opstools.discovery import (
     is_inside_repo,
+    resolve_layout_dir,
     resolve_output_dir,
     resolve_output_file,
     resolve_cache_dir,
@@ -86,3 +87,16 @@ def test_resolve_cache_dir_no_repo_pollution(tmp_path):
     c2 = resolve_cache_dir()
     assert not is_inside_repo(c2)
     assert c2 == (Path.home() / ".opstools" / "cache").resolve()
+
+
+def test_resolve_layout_dir_tilde_expansion(tmp_path, monkeypatch):
+    # Simulate user home directory
+    fake_home = tmp_path / "fake_home"
+    fake_home.mkdir()
+    fake_layout = fake_home / "TestLayout"
+    fake_layout.mkdir()
+    (fake_layout / "layout.yaml").write_text("railroad_name: Test", encoding="utf-8")
+
+    monkeypatch.setenv("HOME", str(fake_home))
+    resolved = resolve_layout_dir("~/TestLayout")
+    assert resolved == fake_layout.resolve()

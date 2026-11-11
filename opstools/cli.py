@@ -156,6 +156,18 @@ def cmd_init(args):
     print(f"  ops serve --layout-dir {target}")
 
 
+def cmd_cards_all(args):
+    """Render both sleeve backers and labels (or the specific sub-command if selected)."""
+    sub = getattr(args, "cards_sub", None)
+    if sub == "backer":
+        cmd_cards_backer(args)
+    elif sub == "label":
+        cmd_cards_label(args)
+    else:
+        cmd_cards_backer(args)
+        cmd_cards_label(args)
+
+
 def cmd_cards_backer(args):
     layout = _get_layout(args)
     _, roster_path, _ = resolve_layout_files(layout_dir=getattr(args, "layout_dir", None), roster_file=args.roster)
@@ -724,7 +736,8 @@ def build_parser():
     p_init.set_defaults(func=cmd_init)
 
     # cards
-    p_cards = subparsers.add_parser("cards", help="Generate car card sleeve backers or labels")
+    p_cards = subparsers.add_parser("cards", parents=[p_layout_opts], help="Generate car card sleeve backers or labels")
+    p_cards.set_defaults(func=cmd_cards_all)
     cards_subs = p_cards.add_subparsers(dest="cards_sub")
 
     p_backer = cards_subs.add_parser("backer", parents=[p_layout_opts], help="Render 2.5x3.5 sleeve backer cards")

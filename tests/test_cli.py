@@ -83,6 +83,24 @@ def test_cli_cards_render(tmp_path):
     content = out_file.read_text(encoding="utf-8")
     assert "SP 94821" in content
 
+    # Test top-level cards command rendering both backers and labels
+    out_dir = tmp_path / "cards_out"
+    res_all = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "opstools.cli",
+            "cards",
+            "--out-dir",
+            str(out_dir),
+        ],
+        capture_output=True,
+        text=True,
+    )
+    assert res_all.returncode == 0
+    assert (out_dir / "sleeve_backers.html").exists()
+    assert (out_dir / "sleeve_labels.html").exists()
+
 
 def test_cli_switchlist_render(tmp_path):
     out_file = tmp_path / "switchlist.html"
