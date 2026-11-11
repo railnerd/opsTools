@@ -1,0 +1,110 @@
+# Sample Model Railroad Freight Car Roster
+# Designed for Tony Thompson Baseball Card Sleeves (2.5" x 3.5")
+cars:
+  - reporting_marks: "SP"
+    car_number: "94821"
+    aar_type: "XM"
+    length: 40
+    car_type_desc: "40ft Steel Boxcar (Class B-50-24)"
+    color: "Boxcar Red"
+    notes: "Overhanging diagonal roof, 6ft Youngstown door"
+    home_road: "SP"
+    home_division: "Coast Division"
+    built_date: "BLT 4-48"
+    capacity_tons: 50
+
+  - reporting_marks: "SP"
+    car_number: "98104"
+    aar_type: "XM"
+    length: 40
+    car_type_desc: "40ft Single Sheathed Boxcar (B-50-14)"
+    color: "Boxcar Red"
+    notes: "Wood sides, steel ends, Viking roof"
+    home_road: "SP"
+    home_division: "Western Division"
+    built_date: "BLT 9-24 / REBLT 38"
+    capacity_tons: 50
+
+  - reporting_marks: "PFE"
+    car_number: "41982"
+    aar_type: "RS"
+    length: 40
+    car_type_desc: "Bunker Refrigerator (Class R-40-10)"
+    color: "Orange / Light Gray"
+    notes: "Ice hatches, Bettendorf trucks, SP/UP shields"
+    home_road: "PFE"
+    home_division: "Roseville Pool"
+    built_date: "BLT 5-37"
+    capacity_tons: 40
+
+  - reporting_marks: "PFE"
+    car_number: "66120"
+    aar_type: "RS"
+    length: 40
+    car_type_desc: "Bunker Refrigerator (Class R-40-23)"
+    color: "Orange / Black"
+    notes: "Preco fan equipped, half-stage grates"
+    home_road: "PFE"
+    home_division: "Salinas Pool"
+    built_date: "BLT 11-47"
+    capacity_tons: 40
+
+  - reporting_marks: "GATX"
+    car_number: "28415"
+    aar_type: "TM"
+    length: 38
+    car_type_desc: "General Service Tank Car (8,000 Gal)"
+    color: "Black / White Lettering"
+    notes: "Type 30 single compartment, oil service"
+    home_road: "GATX"
+    home_division: "Avon Refinery"
+    built_date: "BLT 6-36"
+    capacity_tons: 50
+
+  - reporting_marks: "ATSF"
+    car_number: "145210"
+    aar_type: "XM"
+    length: 40
+    car_type_desc: "40ft Steel Boxcar (Bx-34)"
+    color: "Boxcar Red / Santa Fe Map"
+    notes: "Dreadnaught ends, Duryea underframe"
+    home_road: "ATSF"
+    home_division: "Valley Division"
+    built_date: "BLT 2-41"
+    capacity_tons: 50
+
+  - reporting_marks: "UP"
+    car_number: "185340"
+    aar_type: "XM"
+    length: 40
+    car_type_desc: "40ft Boxcar (Class B-50-39)"
+    color: "Boxcar Red / Shield Herald"
+    notes: "Standard corrugated door, wood lined"
+    home_road: "UP"
+    home_division: "Idaho Division"
+    built_date: "BLT 10-44"
+    capacity_tons: 50
+
+  - reporting_marks: "SP"
+    car_number: "53180"
+    aar_type: "GS"
+    length: 41
+    car_type_desc: "Gondola (Class G-50-13, Drop Bottom)"
+    color: "Boxcar Red"
+    notes: "Drop doors for gravel/aggregate loading"
+    home_road: "SP"
+    home_division: "Coast Division"
+    built_date: "BLT 1-42"
+    capacity_tons: 50
+
+  - reporting_marks: "SP"
+    car_number: "79105"
+    aar_type: "FM"
+    length: 40
+    car_type_desc: "Flat Car (Class F-50-10)"
+    color: "Boxcar Red"
+    notes: "Wood deck, stake pockets, lumber or machinery loading"
+    home_road: "SP"
+    home_division: "Coast Division"
+    built_date: "BLT 7-29"
+    capacity_tons: 50

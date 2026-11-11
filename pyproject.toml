@@ -7,7 +7,7 @@ name = "opstools"
 version = "0.1.0"
 description = "Model Railroad Operations Tools: Tony Thompson Baseball Card Sleeves & Prototypical Switch Lists"
 authors = [{ name = "Model Railroad Ops Team" }]
-license = { text = "MIT" }
+license = "MIT"
 readme = "README.md"
 requires-python = ">=3.9"
 dependencies = [
@@ -24,3 +24,18 @@ dev = [
 [project.scripts]
 ops = "opstools.cli:main"
 opstools = "opstools.cli:main"
+
+[tool.setuptools]
+include-package-data = true
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["opstools*"]
+exclude = ["tests*", "sample_layout*"]
+
+[tool.setuptools.package-data]
+opstools = [
+    "templates/**/*",
+    "templates/*",
+    "sample_layout/*",
+]

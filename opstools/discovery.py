@@ -8,7 +8,8 @@ from typing import Optional, Tuple, Union
 
 # Fallback root sample_layout directory and repository root
 REPO_ROOT = Path(__file__).resolve().parent.parent
-SAMPLE_LAYOUT_DIR = REPO_ROOT / "sample_layout"
+_BUNDLED_SAMPLE_LAYOUT = Path(__file__).resolve().parent / "sample_layout"
+SAMPLE_LAYOUT_DIR = _BUNDLED_SAMPLE_LAYOUT if _BUNDLED_SAMPLE_LAYOUT.exists() else (REPO_ROOT / "sample_layout")
 USER_DEFAULT_OUTPUT_DIR = Path.home() / ".opstools" / "output"
 
 

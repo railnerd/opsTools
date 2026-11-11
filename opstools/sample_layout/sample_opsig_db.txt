@@ -1,0 +1,22 @@
+50	Pacific Fruit Express Icing	Colton	CA	SP	R	Ice			opsig
+53	Tidewater Associated Oil	Avon	CA	SP	S	Refined gasoline, fuel oil, lubricants			opsig
+51	Union Oil Refinery	Oleum	CA	SP	S	Gasoline, kerosene, fuel oil, asphalt			opsig
+50	Fruit Growers Supply	Hilt	CA	SP	S	Box shook, lumber			opsig
+52	Lassen Lumber & Box	Susanville	CA	SP	S	Box shook, pine lumber			opsig
+50	Crown Zellerbach Paper	Camas	WA	SP&S	S	Paper wrappers, kraft paper, newsprint			opsig
+54	Weyerhaeuser Timber Co	Klamath Falls	OR	SP	S	Lumber, plywood, box shook			opsig
+48	Boise Payette Lumber	Emmett	ID	UP	S	Lumber, millwork			opsig
+53	Deere & Mansur Works	Moline	IL	CB&Q	S	Farm machinery, agricultural implements			opsig
+50	International Harvester	Rock Island	IL	CRI&P	S	Farm machinery, tractors			opsig
+51	Allis-Chalmers Mfg Co	West Allis	WI	MILW	S	Farm machinery, heavy equipment			opsig
+53	Chicago Produce Terminal	Chicago	IL	ATSF	R	Lettuce, celery, oranges, fresh vegetables, produce			opsig
+50	Fulton Market Cold Storage	Chicago	IL	CMStP&P	R	Produce, celery, lettuce, frozen foods			opsig
+52	A&P National Produce Div	Pittsburgh	PA	PRR	R	Valencia oranges, citrus, celery, lettuce			opsig
+54	Kroger Grocery & Baking	Cincinnati	OH	NYC	R	Oranges, celery, lettuce, canned goods, beans			opsig
+50	Campbell Soup Company	Camden	NJ	PRSL	R	Celery, vegetables, canned goods, grain			opsig
+53	Pillsbury Mills	Minneapolis	MN	GN	R	Grain, wheat, beans			opsig
+52	Sperry Flour Co	Ogden	UT	UP	R	Grain, wheat, flour			opsig
+50	Stauffer Chemical Co	Stege	CA	SP	S	Fertilizer, agricultural chemicals, superphosphate			opsig
+53	Shell Chemical Corp	Shell Point	CA	SP	S	Ammonium sulfate fertilizer, anhydrous ammonia			opsig
+50	Sears Roebuck & Co Warehouse	Los Angeles	CA	UP	S	General merchandise, appliances, hardware			opsig
+52	Montgomery Ward & Co	Oakland	CA	SP	S	General merchandise, catalog goods			opsig

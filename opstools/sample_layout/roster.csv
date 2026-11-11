@@ -1,0 +1,10 @@
+reporting_marks,car_number,aar_type,length,car_type_desc,color,notes,home_road,home_division,built_date,capacity_tons
+SP,94821,XM,40,40ft Steel Boxcar (Class B-50-24),Boxcar Red,"Overhanging diagonal roof, 6ft Youngstown door",SP,Coast Division,BLT 4-48,50
+SP,98104,XM,40,40ft Single Sheathed Boxcar (B-50-14),Boxcar Red,"Wood sides, steel ends, Viking roof",SP,Western Division,BLT 9-24 / REBLT 38,50
+PFE,41982,RS,40,Bunker Refrigerator (Class R-40-10),Orange / Light Gray,"Ice hatches, Bettendorf trucks, SP/UP shields",PFE,Roseville Pool,BLT 5-37,40
+PFE,66120,RS,40,Bunker Refrigerator (Class R-40-23),Orange / Black,"Preco fan equipped, half-stage grates",PFE,Salinas Pool,BLT 11-47,40
+GATX,28415,TM,38,General Service Tank Car (8000 Gal),Black / White Lettering,"Type 30 single compartment, oil service",GATX,Avon Refinery,BLT 6-36,50
+ATSF,145210,XM,40,40ft Steel Boxcar (Bx-34),Boxcar Red / Santa Fe Map,"Dreadnaught ends, Duryea underframe",ATSF,Valley Division,BLT 2-41,50
+UP,185340,XM,40,40ft Boxcar (Class B-50-39),Boxcar Red / Shield Herald,"Standard corrugated door, wood lined",UP,Idaho Division,BLT 10-44,50
+SP,53180,GS,41,Gondola (Class G-50-13 Drop Bottom),Boxcar Red,Drop doors for gravel/aggregate loading,SP,Coast Division,BLT 1-42,50
+SP,79105,FM,40,Flat Car (Class F-50-10),Boxcar Red,"Wood deck, stake pockets, lumber or machinery loading",SP,Coast Division,BLT 7-29,50
