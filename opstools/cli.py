@@ -274,7 +274,7 @@ def cmd_float_manifest(args):
     )
 
     if getattr(args, "all", False):
-        manifests = engine.generate_all_car_float_manifests(date=args.date or "OCTOBER 15, 1953")
+        manifests = engine.generate_all_car_float_manifests(date=getattr(args, "date", None))
         html = render_car_float_manifest(manifests)
         out = Path(args.output)
         out.parent.mkdir(parents=True, exist_ok=True)
@@ -289,7 +289,7 @@ def cmd_float_manifest(args):
         transfer=transfer_query,
         float_name=args.float_name if args.float_name != "SP Float No. 18" else None,
         tugboat=args.tugboat if args.tugboat != "Tug 'Sea Wolf'" else None,
-        date=args.date or "OCTOBER 15, 1953",
+        date=getattr(args, "date", None),
         departure_time=args.time if args.time != "08:15 AM" else None,
     )
 
@@ -323,7 +323,7 @@ def cmd_mole_sheet(args):
 
     sheet = engine.generate_mole_staging_sheet(
         staging_station=args.station,
-        date=args.date or "OCTOBER 15, 1953",
+        date=getattr(args, "date", None),
         mole_operator=args.operator or "Active Staging Yardmaster (\"The Mole\")",
     )
 
@@ -355,8 +355,8 @@ def cmd_train_sheet(args):
     layout_path = Path(args.layout) if args.layout else DATA_DIR / "sample_layout.yaml"
     layout = Layout(**load_yaml(layout_path))
     engine = TimetableEngine(layout)
-    date_str = getattr(args, "date", "OCTOBER 15, 1953")
-    dispatcher = getattr(args, "dispatcher", "J. B. Barnes, Train Dispatcher")
+    date_str = getattr(args, "date", None)
+    dispatcher = getattr(args, "dispatcher", None)
     sheet = engine.generate_dispatcher_train_sheet(date_str=date_str, dispatcher=dispatcher)
     html = render_dispatcher_train_sheet(sheet)
     out = Path(args.output)
@@ -383,7 +383,7 @@ def cmd_clearance(args):
     layout_path = Path(args.layout) if args.layout else DATA_DIR / "sample_layout.yaml"
     layout = Layout(**load_yaml(layout_path))
     engine = TimetableEngine(layout)
-    date_str = getattr(args, "date", "OCTOBER 15, 1953")
+    date_str = getattr(args, "date", None)
     sheets = getattr(args, "sheets", 1)
     clearance_sheet = engine.generate_clearance_card_sheet(date_str=date_str, count_cards=sheets * 4)
     html = render_clearance_form_a(clearance_sheet)
@@ -631,7 +631,7 @@ def build_parser():
     p_float.add_argument("--track", help="Car float track/slip name (defaults to first CAR_FLOAT track)")
     p_float.add_argument("--float-name", default="SP Float No. 18", help="Name or number of barge")
     p_float.add_argument("--tugboat", default="Tug 'Sea Wolf'", help="Name of assigned tugboat")
-    p_float.add_argument("--date", default="OCTOBER 15, 1953", help="Manifest date")
+    p_float.add_argument("--date", default=None, help="Manifest date (default: layout session_date)")
     p_float.add_argument("--time", default="08:15 AM", help="Departure or arrival time")
     p_float.add_argument("--output", "-o", default="output/car_float_manifest.html", help="Output HTML path")
     p_float.set_defaults(func=cmd_float_manifest)
@@ -647,7 +647,7 @@ def build_parser():
     p_staging.add_argument("--roster", "-r", help="Path to roster YAML")
     p_staging.add_argument("--station", "-s", help="Filter by staging station name")
     p_staging.add_argument("--operator", default="Active Staging Yardmaster (\"The Mole\")", help="Staging operator title")
-    p_staging.add_argument("--date", default="OCTOBER 15, 1953", help="Operating session date")
+    p_staging.add_argument("--date", default=None, help="Operating session date (default: layout session_date)")
     p_staging.add_argument("--output", "-o", default="output/active_staging_sheet.html", help="Output HTML path")
     p_staging.set_defaults(func=cmd_mole_sheet)
 
@@ -671,8 +671,8 @@ def build_parser():
         help="Generate prototypical Dispatcher's Train Sheet (SP Form 2611 ledger)",
     )
     p_ts.add_argument("--layout", "-l", help="Path to layout YAML")
-    p_ts.add_argument("--date", default="OCTOBER 15, 1953", help="Operating session date")
-    p_ts.add_argument("--dispatcher", default="J. B. Barnes, Train Dispatcher", help="Dispatcher name on duty")
+    p_ts.add_argument("--date", default=None, help="Operating session date (default: layout session_date)")
+    p_ts.add_argument("--dispatcher", default=None, help="Dispatcher name on duty (default: layout chief_dispatcher)")
     p_ts.add_argument("--output", "-o", default="output/dispatcher_train_sheet.html", help="Output HTML path")
     p_ts.set_defaults(func=cmd_train_sheet)
 
@@ -694,7 +694,7 @@ def build_parser():
         help="Generate blank Clearance Card (Form A) operator slips (4 per sheet)",
     )
     p_cl.add_argument("--layout", "-l", help="Path to layout YAML")
-    p_cl.add_argument("--date", default="OCTOBER 15, 1953", help="Date string on cards")
+    p_cl.add_argument("--date", default=None, help="Date string on cards (default: layout session_date)")
     p_cl.add_argument("--sheets", type=int, default=1, help="Number of 4-card sheets to generate (default: 1)")
     p_cl.add_argument("--output", "-o", default="output/clearance_form_a.html", help="Output HTML path")
     p_cl.set_defaults(func=cmd_clearance)

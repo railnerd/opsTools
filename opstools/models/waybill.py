@@ -1,3 +1,4 @@
+from opstools.defaults import DEFAULT_WAYBILL_DATE, DEFAULT_ISSUE_DATE
 import hashlib
 import random
 from typing import Optional, Dict, Any
@@ -79,7 +80,7 @@ class WaybillRecord(BaseModel):
     Sized to fit inside standard 2.5" x 3.5" baseball card sleeves.
     """
     waybill_number: Optional[str] = Field("A-74821", description="Waybill serial number")
-    date: Optional[str] = Field("OCT 14 1953", description="Waybill date")
+    date: Optional[str] = Field(DEFAULT_WAYBILL_DATE, description="Waybill date")
     origin_road: str = Field("SOUTHERN PACIFIC COMPANY", description="Originating carrier")
     origin_station: str = Field(..., description="From Station, State")
     shipper: str = Field(..., description="Shipper name")
@@ -168,7 +169,7 @@ class EmptyCarRecord(BaseModel):
     destination_station: str = Field(..., description="Destination station for loading or return")
     destination_track: Optional[str] = Field("Holding Yard", description="Track or classification")
     billing_station: str = Field(..., description="Station issuing the empty slip")
-    date: Optional[str] = Field("OCT 15 1953", description="Date issued")
+    date: Optional[str] = Field(DEFAULT_ISSUE_DATE, description="Date issued")
     purpose: Optional[str] = Field(None, description="'loading' or 'home' (auto-inferred if omitted)")
     instructions: str = Field("Return empty via Reverse Route or direct to home rails under Car Service Rules.")
 
@@ -202,7 +203,7 @@ class BadOrderRecord(BaseModel):
     defect: str = Field(..., description="e.g. Defective Coupler Knuckle, Hot Journal, Broken Air Hose")
     station_set_out: str = Field(..., description="Station where car must be set out")
     track: str = Field("Rip Track", description="Repair / Rip track")
-    date: Optional[str] = Field("OCT 15 1953")
+    date: Optional[str] = Field(DEFAULT_ISSUE_DATE)
     inspector: Optional[str] = Field(None, description="Car inspector name; randomly assigned if omitted")
     handwriting_font: Optional[str] = Field(None, description="Optional override: 'apple', 'rocksalt', or 'marker'")
 

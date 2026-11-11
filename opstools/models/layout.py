@@ -1,3 +1,9 @@
+from opstools.defaults import (
+    DEFAULT_SESSION_DATE,
+    DEFAULT_ERA,
+    DEFAULT_DIVISION_NAME,
+    DEFAULT_CHIEF_DISPATCHER,
+)
 from typing import List, Optional
 from enum import Enum
 from pydantic import BaseModel, Field
@@ -86,7 +92,10 @@ class MarineTransfer(BaseModel):
 
 class Layout(BaseModel):
     railroad_name: str = Field("Southern Pacific - Coast Division", description="Layout railroad name")
-    era: Optional[str] = Field("October 1953", description="Modeled era/date")
+    era: Optional[str] = Field(DEFAULT_ERA, description="Modeled era/date")
+    session_date: str = Field(DEFAULT_SESSION_DATE, description="Default operating session date printed on paperwork")
+    division_name: str = Field(DEFAULT_DIVISION_NAME, description="Division name printed on dispatching paperwork")
+    chief_dispatcher: str = Field(DEFAULT_CHIEF_DISPATCHER, description="Chief train dispatcher name (e.g. 'J. B. Barnes')")
     stations: List[Station] = Field(default_factory=list)
     trains: List[Train] = Field(default_factory=list, description="Scheduled trains operating on the layout")
     marine_transfers: List[MarineTransfer] = Field(default_factory=list, description="Scheduled car float marine transfers")

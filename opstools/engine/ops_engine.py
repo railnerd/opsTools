@@ -211,7 +211,7 @@ class OpsEngine:
         engine: Optional[str] = None,
         conductor: Optional[str] = None,
         engineer: Optional[str] = None,
-        date: str = "OCTOBER 15, 1953",
+        date: Optional[str] = None,
         station_scope: Optional[str] = None,
         train: Optional[Train] = None,
     ) -> SwitchListSheet:
@@ -235,7 +235,7 @@ class OpsEngine:
                     else:
                         effective_station_scope = f"{matched_train.stations[0]} to {matched_train.stations[-1]}"
                 else:
-                    effective_station_scope = "Coast Division Territory"
+                    effective_station_scope = f"{self.layout.division_name} Territory"
             else:
                 effective_station_scope = station_scope
         else:
@@ -246,7 +246,7 @@ class OpsEngine:
             effective_station_scope = station_scope or (
                 f"{self.layout.stations[0].name} to {self.layout.stations[-1].name}"
                 if self.layout.stations
-                else "Coast Division Branch"
+                else f"{self.layout.division_name} Branch"
             )
 
         all_moves = self._generate_all_moves()
@@ -268,12 +268,12 @@ class OpsEngine:
             engine=effective_engine,
             conductor=effective_conductor,
             engineer=effective_engineer,
-            date=date,
+            date=date or self.layout.session_date,
             station=effective_station_scope,
             moves=selected_moves,
         )
 
-    def generate_all_switch_lists(self, date: str = "OCTOBER 15, 1953") -> List[SwitchListSheet]:
+    def generate_all_switch_lists(self, date: Optional[str] = None) -> List[SwitchListSheet]:
         """
         Generates individual switch lists for all scheduled trains configured on the layout.
         If no trains are explicitly configured, returns a single default switch list.
@@ -285,7 +285,7 @@ class OpsEngine:
     def generate_yard_list(
         self,
         yard_station: Optional[str] = None,
-        date: str = "OCTOBER 15, 1953",
+        date: Optional[str] = None,
         yardmaster: str = "F. K. Harmon",
         shift: str = "1st Trick (07:00 - 15:00)",
     ) -> YardListSheet:
@@ -468,7 +468,7 @@ class OpsEngine:
             form_number="FORM 2605 - YARDMASTER'S CLASSIFICATION SHEET",
             yard_name=f"{target_stn.name.upper()} YARD",
             yardmaster=yardmaster,
-            date=date,
+            date=date or self.layout.session_date,
             shift=shift,
             tracks=list(track_statuses.values()),
             classifications=classifications,
@@ -480,7 +480,7 @@ class OpsEngine:
         transfer: Optional[Union[MarineTransfer, str]] = None,
         float_name: Optional[str] = None,
         tugboat: Optional[str] = None,
-        date: str = "OCTOBER 15, 1953",
+        date: Optional[str] = None,
         departure_time: Optional[str] = None,
     ) -> CarFloatManifest:
         matched_transfer: Optional[MarineTransfer] = None
@@ -624,7 +624,7 @@ class OpsEngine:
             destination_terminal=destination_terminal,
             float_name=effective_float_name,
             tugboat=effective_tugboat,
-            date=date,
+            date=date or self.layout.session_date,
             departure_time=effective_departure,
             apron_track=float_track.name,
             port_cut=port_cut,
@@ -643,7 +643,7 @@ class OpsEngine:
             ],
         )
 
-    def generate_all_car_float_manifests(self, date: str = "OCTOBER 15, 1953") -> List[CarFloatManifest]:
+    def generate_all_car_float_manifests(self, date: Optional[str] = None) -> List[CarFloatManifest]:
         """
         Generates individual car float transfer manifests for all scheduled marine transfers
         (or all car float slips configured on the layout).
@@ -663,7 +663,7 @@ class OpsEngine:
     def generate_mole_staging_sheet(
         self,
         staging_station: Optional[str] = None,
-        date: str = "OCTOBER 15, 1953",
+        date: Optional[str] = None,
         mole_operator: str = "Active Staging Yardmaster",
     ) -> MoleStagingSheet:
         # Find staging tracks across layout or at staging_station
@@ -755,7 +755,7 @@ class OpsEngine:
             form_number="FORM 2610 - ACTIVE STAGING LINEUP & TURNOVER SHEET",
             staging_terminal=terminal_name,
             mole_operator=mole_operator,
-            date=date,
+            date=date or self.layout.session_date,
             tracks=mole_tracks,
             turnover_checklist=[
                 "Inbound train verified: All cars accounted for on lineup.",

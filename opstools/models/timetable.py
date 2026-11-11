@@ -1,3 +1,4 @@
+from opstools.defaults import DEFAULT_SESSION_DATE, DEFAULT_TIMETABLE_EFFECTIVE, DEFAULT_CHIEF_DISPATCHER, DEFAULT_DIVISION_NAME
 from typing import List, Optional, Dict
 from pydantic import BaseModel, Field
 
@@ -41,9 +42,9 @@ class EmployeeTimetable(BaseModel):
     division_name: str = "COAST DIVISION"
     subdivision_name: str = "SANTA MARIA BRANCH"
     timetable_number: str = "154"
-    effective_date: str = "SUNDAY, OCTOBER 11, 1953 AT 12:01 A.M."
+    effective_date: str = DEFAULT_TIMETABLE_EFFECTIVE
     superintendent: str = "E. D. Moody, Superintendent"
-    chief_dispatcher: str = "J. B. Barnes, Chief Train Dispatcher"
+    chief_dispatcher: str = f"{DEFAULT_CHIEF_DISPATCHER}, Chief Train Dispatcher"
     stations: List[TimetableStationRow] = Field(default_factory=list)
     westward_columns: List[TimetableColumn] = Field(default_factory=list)
     eastward_columns: List[TimetableColumn] = Field(default_factory=list)
@@ -81,12 +82,12 @@ class DispatcherTrainSheet(BaseModel):
     """
     railroad_name: str = "SOUTHERN PACIFIC COMPANY"
     division_name: str = "COAST DIVISION"
-    date_str: str = "OCTOBER 15, 1953"
-    dispatcher_name: str = "J. B. Barnes, Train Dispatcher"
+    date_str: str = DEFAULT_SESSION_DATE
+    dispatcher_name: str = f"{DEFAULT_CHIEF_DISPATCHER}, Train Dispatcher"
     stations: List[TimetableStationRow] = Field(default_factory=list)
     trains: List[TrainSheetColumn] = Field(default_factory=list)
     weather_notes: str = "Fair, 68° F, Calm"
-    first_trick_dispatcher: str = "J. B. Barnes (07:00 - 15:00)"
+    first_trick_dispatcher: str = f"{DEFAULT_CHIEF_DISPATCHER} (07:00 - 15:00)"
     second_trick_dispatcher: str = "W. R. Sterling (15:00 - 23:00)"
     third_trick_dispatcher: str = "H. L. Thorne (23:00 - 07:00)"
 
@@ -117,19 +118,19 @@ class ClearanceCardBlank(BaseModel):
     Blank Clearance Card Form A template.
     """
     station: str = ""
-    date_str: str = "OCTOBER 15, 1953"
+    date_str: str = DEFAULT_SESSION_DATE
     time_str: str = ""
     to_train: str = ""
     order_count: str = ""
     order_numbers: str = ""
     signals_displayed: str = "STOP"
-    chief_dispatcher: str = "J. B. Barnes"
+    chief_dispatcher: str = DEFAULT_CHIEF_DISPATCHER
     operator_name: str = ""
 
 
 class ClearanceCardSheet(BaseModel):
     railroad_name: str = "SOUTHERN PACIFIC COMPANY"
-    date_str: str = "OCTOBER 15, 1953"
+    date_str: str = DEFAULT_SESSION_DATE
     cards: List[ClearanceCardBlank] = Field(default_factory=list)
 
 
@@ -154,7 +155,7 @@ class TrackWarrantSheet(BaseModel):
     Sheet or pad of blank Track Warrant forms (GCOR Rule 14).
     """
     railroad_name: str = "SOUTHERN PACIFIC TRANSPORTATION CO."
-    division_name: str = "Coast Division"
+    division_name: str = DEFAULT_DIVISION_NAME
     full_sheet: bool = False
     page_count: int = 1
     warrants: List[TrackWarrantBlank] = Field(default_factory=list)

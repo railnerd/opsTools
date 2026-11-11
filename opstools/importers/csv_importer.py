@@ -1,3 +1,4 @@
+from opstools.defaults import DEFAULT_WAYBILL_DATE
 import csv
 import re
 from pathlib import Path
@@ -100,7 +101,7 @@ def import_waybills_csv(path: Path) -> List[WaybillRecord]:
             continue
 
         wb_no = _pick(row_norm, ["waybill_number", "waybillno", "wbno", "number"], f"WB-{seq}")
-        date = _pick(row_norm, ["date", "billingdate"], "OCT 14 1953")
+        date = _pick(row_norm, ["date", "billingdate"], DEFAULT_WAYBILL_DATE)
         orig_road = _pick(row_norm, ["origin_road", "originroad", "carrier", "railroad"], "SOUTHERN PACIFIC COMPANY")
         shipper = _pick(row_norm, ["shipper", "sender", "fromindustry"], "Local Shipper")
         dest_trk = _pick(row_norm, ["destination_track", "destinationtrack", "track", "spot"])

@@ -1,6 +1,9 @@
 # Sample Layout Topology: SP Coast Division Branch Line
 railroad_name: "Southern Pacific - Coast Division"
 era: "October 1953"
+session_date: "OCTOBER 15, 1953"
+division_name: "Coast Division"
+chief_dispatcher: "J. B. Barnes"
 stations:
   - name: "Guadalupe"
     code: "GPE"

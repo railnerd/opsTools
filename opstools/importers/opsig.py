@@ -1,3 +1,4 @@
+from opstools.defaults import DEFAULT_WAYBILL_DATE, DEFAULT_DIVISION_NAME
 import random
 import re
 import urllib.request
@@ -316,7 +317,7 @@ def _build_empty_car_bill(
     car: Car,
     layout: Layout,
     layout_rr_abbrev: str,
-    date_str: str = "OCT 14 1953",
+    date_str: str = DEFAULT_WAYBILL_DATE,
     cycle_idx: Optional[int] = None,
     rng: Optional[random.Random] = None,
 ) -> EmptyCarRecord:
@@ -386,7 +387,7 @@ def _build_empty_car_bill(
             instructions = "Spot at public delivery track for outbound loading."
 
         billing_stn = "Guadalupe, CA"
-        home_junction = car.home_division or "Coast Division"
+        home_junction = car.home_division or DEFAULT_DIVISION_NAME
         purpose = "loading"
         if cycle_idx:
             instructions += f" (Deck #{cycle_idx})"
@@ -414,7 +415,7 @@ def generate_traffic_from_opsig(
     per_car: Optional[int] = None,
     include_empty: bool = True,
     max_year: Optional[int] = None,
-    date_str: str = "OCT 14 1953",
+    date_str: str = DEFAULT_WAYBILL_DATE,
     seed: Optional[int] = None,
 ) -> Dict[str, Any]:
     """
@@ -561,7 +562,7 @@ def generate_waybills_from_opsig(
     per_car: Optional[int] = None,
     include_empty: bool = False,
     max_year: Optional[int] = None,
-    date_str: str = "OCT 14 1953",
+    date_str: str = DEFAULT_WAYBILL_DATE,
     seed: Optional[int] = None,
 ) -> List[WaybillRecord]:
     """

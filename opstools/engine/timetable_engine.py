@@ -1,5 +1,6 @@
 import re
 from typing import List, Optional, Dict
+from opstools.defaults import DEFAULT_TIMETABLE_EFFECTIVE
 from opstools.models.layout import Layout, TrackType, Train
 from opstools.models.waybill import WaybillRecord
 from opstools.models.timetable import (
@@ -96,7 +97,7 @@ class TimetableEngine:
         Generates an authentic Southern Pacific Employee Timetable (ETT).
         """
         stn_rows = self._build_station_rows()
-        date_str = effective_date or f"SUNDAY, {self.layout.era.upper() if self.layout.era else 'OCTOBER 11, 1953'} AT 12:01 A.M."
+        date_str = effective_date or DEFAULT_TIMETABLE_EFFECTIVE
 
         westward_cols: List[TimetableColumn] = []
         eastward_cols: List[TimetableColumn] = []
@@ -180,12 +181,12 @@ class TimetableEngine:
 
         return EmployeeTimetable(
             railroad_name=self.layout.railroad_name.upper(),
-            division_name="COAST DIVISION",
+            division_name=self.layout.division_name.upper(),
             subdivision_name="SANTA MARIA BRANCH & MAIN LINE",
             timetable_number=timetable_number,
             effective_date=date_str,
             superintendent="E. D. Moody, Superintendent",
-            chief_dispatcher="J. B. Barnes, Chief Train Dispatcher",
+            chief_dispatcher=f"{self.layout.chief_dispatcher}, Chief Train Dispatcher",
             stations=stn_rows,
             westward_columns=westward_cols,
             eastward_columns=eastward_cols,
@@ -194,8 +195,8 @@ class TimetableEngine:
 
     def generate_dispatcher_train_sheet(
         self,
-        date_str: str = "OCTOBER 15, 1953",
-        dispatcher: str = "J. B. Barnes, Train Dispatcher",
+        date_str: Optional[str] = None,
+        dispatcher: Optional[str] = None,
         traffic_waybills: Optional[List[WaybillRecord]] = None,
     ) -> DispatcherTrainSheet:
         """
@@ -274,13 +275,13 @@ class TimetableEngine:
 
         return DispatcherTrainSheet(
             railroad_name=self.layout.railroad_name.upper(),
-            division_name="COAST DIVISION",
-            date_str=date_str,
-            dispatcher_name=dispatcher,
+            division_name=self.layout.division_name.upper(),
+            date_str=date_str or self.layout.session_date,
+            dispatcher_name=dispatcher or f"{self.layout.chief_dispatcher}, Train Dispatcher",
             stations=stn_rows,
             trains=train_cols,
             weather_notes="Fair, 68° F, Calm (Barometer 30.12)",
-            first_trick_dispatcher="J. B. Barnes (07:00 - 15:00)",
+            first_trick_dispatcher=f"{self.layout.chief_dispatcher} (07:00 - 15:00)",
             second_trick_dispatcher="W. R. Sterling (15:00 - 23:00)",
             third_trick_dispatcher="H. L. Thorne (23:00 - 07:00)",
         )
@@ -317,7 +318,7 @@ class TimetableEngine:
 
     def generate_clearance_card_sheet(
         self,
-        date_str: str = "OCTOBER 15, 1953",
+        date_str: Optional[str] = None,
         count_cards: int = 4,
     ) -> ClearanceCardSheet:
         """
@@ -328,20 +329,20 @@ class TimetableEngine:
             cards.append(
                 ClearanceCardBlank(
                     station="",
-                    date_str=date_str,
+                    date_str=date_str or self.layout.session_date,
                     time_str="",
                     to_train="",
                     order_count="",
                     order_numbers="",
                     signals_displayed="STOP",
-                    chief_dispatcher="J. B. Barnes",
+                    chief_dispatcher=self.layout.chief_dispatcher,
                     operator_name="",
                 )
             )
 
         return ClearanceCardSheet(
             railroad_name=self.layout.railroad_name.upper(),
-            date_str=date_str,
+            date_str=date_str or self.layout.session_date,
             cards=cards,
         )
 
@@ -375,7 +376,7 @@ class TimetableEngine:
 
         return TrackWarrantSheet(
             railroad_name=self.layout.railroad_name.upper(),
-            division_name="Coast Division",
+            division_name=self.layout.division_name,
             full_sheet=full_sheet,
             page_count=sheet_count,
             warrants=warrants,

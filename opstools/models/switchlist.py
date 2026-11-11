@@ -1,3 +1,4 @@
+from opstools.defaults import DEFAULT_SESSION_DATE
 from typing import List, Optional
 from enum import Enum
 from pydantic import BaseModel, Field
@@ -33,7 +34,7 @@ class SwitchListSheet(BaseModel):
     engine: str = Field("SP 2788 (Consolidation 2-8-0)", description="Engine assignment")
     conductor: str = Field("J. D. Thompson", description="Conductor name")
     engineer: Optional[str] = Field("W. C. Myers", description="Engineer name")
-    date: str = Field("OCTOBER 15, 1953", description="Session date")
+    date: str = Field(DEFAULT_SESSION_DATE, description="Session date")
     station: str = Field("Guadalupe to Santa Maria", description="Territory / Station covered")
     moves: List[SwitchMove] = Field(default_factory=list)
 
@@ -65,7 +66,7 @@ class YardListSheet(BaseModel):
     form_number: str = Field("FORM 2605 - YARDMASTER'S CLASSIFICATION SHEET", description="Prototypical form title")
     yard_name: str = Field("Guadalupe Yard", description="Yard terminal name")
     yardmaster: str = Field("F. K. Harmon", description="Yardmaster on duty")
-    date: str = Field("OCTOBER 15, 1953", description="Session date")
+    date: str = Field(DEFAULT_SESSION_DATE, description="Session date")
     shift: str = Field("1st Trick (07:00 - 15:00)", description="Operating shift / trick")
     tracks: List[YardTrackStatus] = Field(default_factory=list, description="Yard track inventory and block assignments")
     classifications: List[YardClassification] = Field(default_factory=list, description="Car classification cuts")
@@ -96,7 +97,7 @@ class CarFloatManifest(BaseModel):
     destination_terminal: Optional[str] = Field(None, description="Connecting terminal across water, e.g. 'Richmond Yard, CA'")
     float_name: str = Field("SP Float No. 18", description="Name/Number of barge")
     tugboat: str = Field("Tug 'Sea Wolf'", description="Tugboat assigned")
-    date: str = Field("OCTOBER 15, 1953", description="Manifest date")
+    date: str = Field(DEFAULT_SESSION_DATE, description="Manifest date")
     departure_time: str = Field("08:15 AM", description="Float departure or arrival time")
     apron_track: str = Field("China Basin Slip No. 2", description="Float bridge / apron location")
     port_cut: CarFloatCut = Field(default_factory=lambda: CarFloatCut(track_name="Port Track (West)"))
@@ -146,7 +147,7 @@ class MoleStagingSheet(BaseModel):
     form_number: str = Field("FORM 2610 - ACTIVE STAGING LINEUP & TURNOVER SHEET", description="Form title")
     staging_terminal: str = Field("West Staging / Guadalupe Mole", description="Staging yard location")
     mole_operator: str = Field("Active Staging Yardmaster", description="Mole operator title")
-    date: str = Field("OCTOBER 15, 1953", description="Session date")
+    date: str = Field(DEFAULT_SESSION_DATE, description="Session date")
     tracks: List[MoleStagingTrack] = Field(default_factory=list)
     turnover_checklist: List[str] = Field(
         default_factory=lambda: [

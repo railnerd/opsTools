@@ -806,6 +806,16 @@ In prototype railroading prior to radio dispatching and Direct Traffic Control (
 
 ### Step A: Configuring Stations and Trains for Timetable Operations
 
+Era-wide settings live at the top of `sample_layout.yaml` and flow into every piece of paperwork (switch lists, manifests, timetable, train sheet, clearance cards). Each can still be overridden per run with `--date` / `--dispatcher`:
+
+```yaml
+railroad_name: "Southern Pacific - Coast Division"
+era: "October 1953"
+session_date: "OCTOBER 15, 1953"      # default date printed on paperwork
+division_name: "Coast Division"
+chief_dispatcher: "J. B. Barnes"
+```
+
 In `sample_layout.yaml`, stations and trains are enriched with prototypical TT&TO metadata:
 
 ```yaml
