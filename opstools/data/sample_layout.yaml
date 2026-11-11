@@ -5,6 +5,9 @@ stations:
   - name: "Guadalupe"
     code: "GPE"
     order: 1
+    milepost: 275.4
+    facilities: ["R", "B", "TO", "P", "W", "F", "T"]
+    train_order_office: true
     tracks:
       - name: "Class Yard Track 1"
         track_type: "yard"
@@ -53,6 +56,9 @@ stations:
   - name: "Santa Maria"
     code: "SMA"
     order: 2
+    milepost: 282.8
+    facilities: ["TO", "P"]
+    train_order_office: true
     tracks:
       - name: "Packing House Spur"
         track_type: "industry"
@@ -93,6 +99,9 @@ stations:
   - name: "Surf"
     code: "SRF"
     order: 3
+    milepost: 299.1
+    facilities: ["R", "B", "TO", "P", "W"]
+    train_order_office: true
     tracks:
       - name: "Main Line Passing Track"
         track_type: "siding"
@@ -105,6 +114,8 @@ stations:
 # Scheduled Operating Trains
 trains:
   - name: "SP Local 501 (Santa Maria Turn)"
+    train_number: "501"
+    class_type: "4th Class (Local Freight)"
     description: "Morning local freight from Guadalupe to Santa Maria and return"
     engine: "SP 2788 (Consolidation 2-8-0)"
     caboose: "SP 1024"
@@ -117,6 +128,8 @@ trains:
     stations: ["Guadalupe", "Santa Maria"]
 
   - name: "SP Local 502 (Surf Branch Freight)"
+    train_number: "502"
+    class_type: "4th Class (Local Freight)"
     description: "Way freight serving Surf Team Track and main line passing siding setouts"
     engine: "SP 2831 (Consolidation 2-8-0)"
     caboose: "SP 1088"
@@ -129,6 +142,8 @@ trains:
     stations: ["Guadalupe", "Surf"]
 
   - name: "Guadalupe Yard Switcher (Job 101)"
+    train_number: "101"
+    class_type: "Yard Switcher"
     description: "Classifies inbound mainline and SMV interchange cuts; spots Rip Track and makes up outbound local turns"
     engine: "SP 1004 (Alco S-2)"
     caboose: "SP 1010"

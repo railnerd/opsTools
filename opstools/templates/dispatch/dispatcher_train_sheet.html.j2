@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>{{ sheet.railroad_name }} - Dispatcher's Train Sheet (Form 2611)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Special+Elite&display=swap" rel="stylesheet">
+<style>
+  @page {
+    size: letter landscape;
+    margin: 0.25in 0.3in 0.25in 0.3in;
+  }
+  * {
+    box-sizing: border-box;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  body {
+    font-family: Georgia, "Times New Roman", Times, serif;
+    margin: 0;
+    padding: 0;
+    background: #f0f0f0;
+    color: #111;
+  }
+
+  .controls-bar {
+    max-width: 1000px;
+    margin: 15px auto;
+    padding: 10px 15px;
+    background: #0f172a;
+    color: white;
+    border-radius: 6px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+  }
+  .btn-print {
+    background: #27ae60;
+    color: white;
+    border: none;
+    padding: 8px 16px;
+    font-size: 14px;
+    font-weight: bold;
+    border-radius: 4px;
+    cursor: pointer;
+  }
+  .btn-print:hover { background: #219653; }
+
+  @media print {
+    body { background: transparent; }
+    .no-print { display: none !important; }
+    .print-page {
+      margin: 0 !important;
+      box-shadow: none !important;
+      page-break-after: always;
+    }
+  }
+
+  .print-page {
+    width: 10.4in;
+    min-height: 7.9in;
+    margin: 0 auto 20px auto;
+    background: white;
+    padding: 0.2in 0.25in;
+    border: 2px solid #000;
+    box-shadow: 0 0 10px rgba(0,0,0,0.1);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+
+  /* Header Section */
+  .sheet-header {
+    border-bottom: 2px solid #000;
+    padding-bottom: 4px;
+    margin-bottom: 6px;
+  }
+  .header-top-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 7.5pt;
+    font-weight: bold;
+    text-transform: uppercase;
+  }
+  .company-title {
+    font-size: 11pt;
+    font-weight: 900;
+    letter-spacing: 1.5px;
+    text-align: center;
+  }
+  .sheet-title {
+    font-size: 8.5pt;
+    font-weight: bold;
+    text-align: center;
+    letter-spacing: 0.5px;
+    margin-top: 1px;
+  }
+
+  /* Ledger Grid */
+  .ledger-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 6.5pt;
+    line-height: 1.15;
+  }
+  .ledger-table th, .ledger-table td {
+    border: 1px solid #333;
+    padding: 2px 3px;
+    text-align: center;
+  }
+
+  .th-meta {
+    background: #f1f5f9;
+    font-weight: bold;
+  }
+  .th-train {
+    background: #e2e8f0;
+    font-weight: bold;
+  }
+  .th-stn-head {
+    background: #fef08a;
+    font-weight: bold;
+  }
+
+  .td-stn-name {
+    text-align: left !important;
+    font-weight: bold;
+    padding-left: 5px !important;
+    font-size: 7pt;
+  }
+  .typewriter {
+    font-family: "Special Elite", "Courier New", monospace;
+    font-size: 7pt;
+  }
+
+  /* OS Sub-boxes */
+  .os-split {
+    display: flex;
+    justify-content: space-around;
+  }
+  .os-sub {
+    flex: 1;
+    font-family: "Special Elite", "Courier New", monospace;
+    font-size: 6.5pt;
+    min-height: 12px;
+  }
+  .os-sub:first-child {
+    border-right: 1px dotted #888;
+  }
+
+  /* Footer / Transfer Notes */
+  .sheet-footer {
+    display: flex;
+    justify-content: space-between;
+    border-top: 2px solid #000;
+    padding-top: 4px;
+    margin-top: 8px;
+    font-size: 6pt;
+  }
+  .footer-col {
+    flex: 1;
+    border-right: 1px solid #ccc;
+    padding: 0 8px;
+  }
+  .footer-col:last-child {
+    border-right: none;
+  }
+  .footer-heading {
+    font-weight: bold;
+    text-transform: uppercase;
+    margin-bottom: 2px;
+    border-bottom: 1px dotted #777;
+    padding-bottom: 1px;
+  }
+</style>
+</head>
+<body>
+
+<div class="controls-bar no-print">
+  <div>
+    <strong>{{ sheet.railroad_name }}</strong> &mdash; 
+    <span>Dispatcher's Train Sheet (SP Form 2611) &bull; {{ sheet.date_str }}</span>
+  </div>
+  <button class="btn-print" onclick="window.print()">Print Train Sheet</button>
+</div>
+
+<div class="print-page">
+  <div>
+    <div class="sheet-header">
+      <div class="header-top-row">
+        <span>FORM 2611 &bull; Coast Division</span>
+        <span>Date: {{ sheet.date_str }}</span>
+        <span>Dispatcher on Duty: {{ sheet.dispatcher_name }}</span>
+      </div>
+      <div class="company-title">{{ sheet.railroad_name }}</div>
+      <div class="sheet-title">TRAIN DISPATCHER'S RECORD OF MOVEMENT OF TRAINS (FORM 2611)</div>
+    </div>
+
+    <table class="ledger-table">
+      <thead>
+        <tr>
+          <th rowspan="4" class="th-stn-head" style="width: 32px;">Siding<br>Cap.</th>
+          <th rowspan="4" class="th-stn-head" style="width: 36px;">Mile<br>Post</th>
+          <th rowspan="4" class="th-stn-head" style="width: 140px;">STATION</th>
+          <th rowspan="4" class="th-stn-head" style="width: 30px;">Call</th>
+
+          {% for train in sheet.trains %}
+          <th colspan="2" class="th-train">
+            {{ train.train_symbol }} (#{{ train.train_number }})
+          </th>
+          {% endfor %}
+        </tr>
+        <tr>
+          {% for train in sheet.trains %}
+          <th colspan="2" class="th-meta" style="font-size: 5.5pt;">
+            Eng: {{ train.engine }} &bull; Ctr: {{ train.conductor }}
+          </th>
+          {% endfor %}
+        </tr>
+        <tr>
+          {% for train in sheet.trains %}
+          <th colspan="2" class="th-meta" style="font-size: 5.5pt;">
+            Loads: {{ train.loaded_cars }} &bull; Empties: {{ train.empty_cars }} &bull; Tons: {{ train.gross_tons }}
+          </th>
+          {% endfor %}
+        </tr>
+        <tr>
+          {% for train in sheet.trains %}
+          <th style="width: 50px; font-size: 5.5pt;">Arrive</th>
+          <th style="width: 50px; font-size: 5.5pt;">Depart</th>
+          {% endfor %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for stn in sheet.stations %}
+        <tr>
+          <td style="font-weight: bold;">{{ stn.siding_capacity_cars if stn.siding_capacity_cars > 0 else '—' }}</td>
+          <td style="font-family: monospace;">{{ "%.1f"|format(stn.milepost) }}</td>
+          <td class="td-stn-name">{{ stn.station_name }}</td>
+          <td style="font-weight: bold;">{{ stn.code }}</td>
+
+          {% for train in sheet.trains %}
+          {% set os = train.station_os.get(stn.station_name, {'ar': '', 'dep': ''}) %}
+          <td class="typewriter">{{ os.ar }}</td>
+          <td class="typewriter">{{ os.dep }}</td>
+          {% endfor %}
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="sheet-footer">
+    <div class="footer-col">
+      <div class="footer-heading">Dispatcher Transfer &amp; Relief Log</div>
+      <div><strong>1st Trick:</strong> {{ sheet.first_trick_dispatcher }}</div>
+      <div><strong>2nd Trick:</strong> {{ sheet.second_trick_dispatcher }}</div>
+      <div><strong>3rd Trick:</strong> {{ sheet.third_trick_dispatcher }}</div>
+    </div>
+    <div class="footer-col">
+      <div class="footer-heading">Weather &amp; Operating Conditions</div>
+      <div>{{ sheet.weather_notes }}</div>
+      <div style="margin-top: 2px;">Standard clock verified at 07:00 AM. Telegraph lines in service.</div>
+    </div>
+    <div class="footer-col">
+      <div class="footer-heading">Special Dispatcher Notes</div>
+      <div>Order No. 12 annulled at 08:35 AM. Santa Maria Turn clear of main line passing track at 11:45 AM.</div>
+    </div>
+  </div>
+</div>
+
+</body>
+</html>

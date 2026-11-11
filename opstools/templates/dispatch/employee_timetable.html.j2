@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>{{ timetable.railroad_name }} - Employee Timetable No. {{ timetable.timetable_number }}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Special+Elite&display=swap" rel="stylesheet">
+<style>
+  @page {
+    {% if half_sheet %}
+    size: letter landscape;
+    margin: 0.25in 0.3in 0.25in 0.3in;
+    {% else %}
+    size: letter portrait;
+    margin: 0.3in 0.4in 0.3in 0.4in;
+    {% endif %}
+  }
+  * {
+    box-sizing: border-box;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  body {
+    font-family: Georgia, "Times New Roman", Times, serif;
+    margin: 0;
+    padding: 0;
+    background: #f0f0f0;
+    color: #111;
+  }
+
+  .controls-bar {
+    max-width: 900px;
+    margin: 15px auto;
+    padding: 10px 15px;
+    background: #1e293b;
+    color: white;
+    border-radius: 6px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+  }
+  .btn-print {
+    background: #27ae60;
+    color: white;
+    border: none;
+    padding: 8px 16px;
+    font-size: 14px;
+    font-weight: bold;
+    border-radius: 4px;
+    cursor: pointer;
+  }
+  .btn-print:hover { background: #219653; }
+
+  @media print {
+    body { background: transparent; }
+    .no-print { display: none !important; }
+    .print-page {
+      margin: 0 !important;
+      box-shadow: none !important;
+      page-break-after: always;
+    }
+  }
+
+  {% if half_sheet %}
+  /* Timetable Half-Sheet Narrow (4.25" x 11", 2 side-by-side per page) */
+  .print-page {
+    width: 10.4in;
+    min-height: 7.9in;
+    margin: 0 auto 20px auto;
+    background: white;
+    padding: 0.15in;
+    display: flex;
+    gap: 0.3in;
+    box-shadow: 0 0 10px rgba(0,0,0,0.1);
+  }
+  .ett-panel {
+    width: 4.9in;
+    border: 2px solid #000;
+    padding: 6px 8px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  {% else %}
+  /* Full-Sheet Letter (8.5" x 11") */
+  .print-page {
+    width: 7.7in;
+    min-height: 10.4in;
+    margin: 0 auto 20px auto;
+    background: white;
+    padding: 0.25in;
+    border: 2px solid #000;
+    box-shadow: 0 0 10px rgba(0,0,0,0.1);
+  }
+  .ett-panel {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+  }
+  {% endif %}
+
+  /* Timetable Header */
+  .ett-header {
+    text-align: center;
+    border-bottom: 2px solid #000;
+    padding-bottom: 4px;
+    margin-bottom: 6px;
+  }
+  .ett-company {
+    font-size: 11pt;
+    font-weight: bold;
+    letter-spacing: 1.5px;
+  }
+  .ett-subdivision {
+    font-size: 9pt;
+    font-weight: bold;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-top: 2px;
+  }
+  .ett-tt-number {
+    font-size: 14pt;
+    font-weight: 900;
+    letter-spacing: 2px;
+    margin: 2px 0;
+  }
+  .ett-effective {
+    font-size: 6.5pt;
+    font-weight: bold;
+    letter-spacing: 0.5px;
+  }
+  .ett-disclaimer {
+    font-size: 5.5pt;
+    font-style: italic;
+    color: #333;
+    margin-top: 2px;
+  }
+
+  /* Schedule Table */
+  .ett-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 7pt;
+    line-height: 1.15;
+    margin-bottom: 8px;
+  }
+  .ett-table th, .ett-table td {
+    border: 1px solid #222;
+    padding: 3px 2px;
+    text-align: center;
+  }
+  .ett-table th {
+    background: #f5f5f5;
+    font-weight: bold;
+    font-size: 6pt;
+    text-transform: uppercase;
+  }
+  .th-west {
+    background: #e2e8f0;
+  }
+  .th-east {
+    background: #e2e8f0;
+  }
+  .th-spine {
+    background: #fef08a;
+  }
+
+  .station-name-cell {
+    text-align: left !important;
+    padding-left: 5px !important;
+    font-weight: bold;
+    font-size: 7.5pt;
+  }
+  .time-cell {
+    font-family: "Special Elite", "Courier New", monospace;
+    font-size: 7.5pt;
+  }
+  .time-cell-bold {
+    font-weight: bold;
+  }
+  .sub-note {
+    font-size: 5pt;
+    color: #444;
+    display: block;
+  }
+
+  /* Special Instructions Block */
+  .ett-instructions {
+    border: 1px solid #000;
+    padding: 5px 7px;
+    background: #fafafa;
+    font-size: 6pt;
+    line-height: 1.25;
+    margin-top: auto;
+  }
+  .ett-instr-title {
+    font-weight: bold;
+    text-align: center;
+    border-bottom: 1px dotted #555;
+    padding-bottom: 2px;
+    margin-bottom: 4px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  .ett-instructions ol {
+    margin: 0;
+    padding-left: 14px;
+  }
+  .ett-instructions li {
+    margin-bottom: 2px;
+  }
+
+  .ett-footer-credits {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 6px;
+    font-size: 6pt;
+    font-weight: bold;
+    text-transform: uppercase;
+    border-top: 1px solid #000;
+    padding-top: 3px;
+  }
+</style>
+</head>
+<body>
+
+<div class="controls-bar no-print">
+  <div>
+    <strong>{{ timetable.railroad_name }}</strong> &mdash; 
+    <span>Employee Timetable No. {{ timetable.timetable_number }}</span>
+  </div>
+  <button class="btn-print" onclick="window.print()">Print Timetable</button>
+</div>
+
+{% macro render_ett_content() %}
+  <div class="ett-header">
+    <div class="ett-company">{{ timetable.railroad_name }}</div>
+    <div class="ett-subdivision">{{ timetable.division_name }} &bull; {{ timetable.subdivision_name }}</div>
+    <div class="ett-tt-number">TIMETABLE No. {{ timetable.timetable_number }}</div>
+    <div class="ett-effective">EFFECTIVE {{ timetable.effective_date }}</div>
+    <div class="ett-disclaimer">FOR THE GOVERNMENT AND INFORMATION OF EMPLOYEES ONLY</div>
+  </div>
+
+  <table class="ett-table">
+    <thead>
+      <tr>
+        <th colspan="{{ timetable.westward_columns|length if timetable.westward_columns else 1 }}" class="th-west">
+          &larr; WESTWARD &larr;<br><small>(SUPERIOR DIRECTION)</small>
+        </th>
+        <th rowspan="2" class="th-spine" style="width: 32px;">Siding<br>Cap.</th>
+        <th rowspan="2" class="th-spine" style="width: 36px;">Mile<br>Post</th>
+        <th rowspan="2" class="th-spine">STATIONS &bull; CALLS &bull; FACILITIES</th>
+        <th colspan="{{ timetable.eastward_columns|length if timetable.eastward_columns else 1 }}" class="th-east">
+          &rarr; EASTWARD &rarr;<br><small>(INFERIOR DIRECTION)</small>
+        </th>
+      </tr>
+      <tr>
+        {% for col in timetable.westward_columns %}
+        <th class="th-west">
+          #{{ col.train_number }}<br>
+          <span style="font-size: 5pt;">{{ col.class_type }}</span>
+        </th>
+        {% else %}
+        <th class="th-west">—</th>
+        {% endfor %}
+
+        {% for col in timetable.eastward_columns %}
+        <th class="th-east">
+          #{{ col.train_number }}<br>
+          <span style="font-size: 5pt;">{{ col.class_type }}</span>
+        </th>
+        {% else %}
+        <th class="th-east">—</th>
+        {% endfor %}
+      </tr>
+    </thead>
+    <tbody>
+      {% for stn in timetable.stations %}
+      <tr>
+        {# Westward Train Times #}
+        {% for col in timetable.westward_columns %}
+        <td class="time-cell {{ 'time-cell-bold' if 's ' in col.station_times.get(stn.station_name, '') else '' }}">
+          {{ col.station_times.get(stn.station_name, '—') }}
+        </td>
+        {% else %}
+        <td>—</td>
+        {% endfor %}
+
+        {# Center Spine #}
+        <td style="font-weight: bold;">{{ stn.siding_capacity_cars if stn.siding_capacity_cars > 0 else '—' }}</td>
+        <td style="font-family: monospace; font-size: 6.5pt;">{{ "%.1f"|format(stn.milepost) }}</td>
+        <td class="station-name-cell">
+          {{ stn.station_name | upper }}
+          <span class="sub-note">[{{ stn.code }}] &bull; {{ stn.facilities_str }}</span>
+        </td>
+
+        {# Eastward Train Times #}
+        {% for col in timetable.eastward_columns %}
+        <td class="time-cell {{ 'time-cell-bold' if 's ' in col.station_times.get(stn.station_name, '') else '' }}">
+          {{ col.station_times.get(stn.station_name, '—') }}
+        </td>
+        {% else %}
+        <td>—</td>
+        {% endfor %}
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <div class="ett-instructions">
+    <div class="ett-instr-title">Special Instructions &amp; Operating Rules</div>
+    <ol>
+      {% for rule in timetable.special_instructions %}
+      <li>{{ rule }}</li>
+      {% endfor %}
+    </ol>
+  </div>
+
+  <div class="ett-footer-credits">
+    <span>{{ timetable.superintendent }}</span>
+    <span>{{ timetable.chief_dispatcher }}</span>
+  </div>
+{% endmacro %}
+
+<div class="print-page">
+  {% if half_sheet %}
+    <div class="ett-panel">
+      {{ render_ett_content() }}
+    </div>
+    <div class="ett-panel">
+      {{ render_ett_content() }}
+    </div>
+  {% else %}
+    <div class="ett-panel">
+      {{ render_ett_content() }}
+    </div>
+  {% endif %}
+</div>
+
+</body>
+</html>

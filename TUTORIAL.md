@@ -788,5 +788,148 @@ ops mole-sheet
   - `[ ]` Power & caboose turned / serviced for outbound run.
   - `[ ]` Outbound sleeve packet banded and placed in staging train box.
 
+---
+
+## 12. Timetable & Train Order (TT&TO) Dispatching Paperwork
+
+In prototype railroading prior to radio dispatching and Direct Traffic Control (DTC) or Centralized Traffic Control (CTC), trains operated under the **Timetable and Train Order (TT&TO)** system. Under TT&TO:
+1. **The Employee Timetable (ETT)** establishes standard operating schedules, train superiorities by class and direction, station mileposts, passing siding capacities, and station facilities.
+2. **Train Orders (SP Form 19)** are issued by the Train Dispatcher to authorize movements contrary to or not provided for in the timetable (such as running Extra trains, advancing inferior trains, establishing meeting points, or annulling scheduled trains).
+3. **The Station Operator** copies train orders dictated over the wire or telephone, hangs train order signals ("board red"), and delivers the orders to passing train crews along with an authorizing **Clearance Card (Form A)**.
+4. **The Dispatcher's Train Sheet (SP Form 2611)** serves as the dispatcher's master legal ledger, recording station-by-station "OS" (*On Sheet* or *Order of Station*) departure and arrival reports phoned in by operators along the line.
+
+`opsTools` includes a complete suite of prototypical TT&TO paperwork designed for operating sessions.
+
+---
+
+### Step A: Configuring Stations and Trains for Timetable Operations
+
+In `sample_layout.yaml`, stations and trains are enriched with prototypical TT&TO metadata:
+
+```yaml
+stations:
+  - id: "guadalupe"
+    name: "Guadalupe"
+    milepost: 275.9
+    call_code: "GPE"
+    train_order_office: true
+    facilities: "R B TO P W F T"  # Train order office, Register, Water, Fuel, Turntable
+    tracks:
+      - name: "Passing Siding"
+        track_type: "siding"
+        capacity_cars: 45
+      ...
+
+  - id: "surf"
+    name: "Surf"
+    milepost: 303.7
+    call_code: "SRF"
+    train_order_office: true
+    facilities: "TO P"            # Train order office, Telephone
+    tracks:
+      - name: "Passing Siding"
+        track_type: "siding"
+        capacity_cars: 52
+      ...
+
+trains:
+  - train_id: "501"
+    name: "Local 501"
+    train_number: 501
+    class_type: "Fourth Class"
+    direction: "Westward"
+    origin: "Guadalupe"
+    destination: "Surf"
+    scheduled_departure: "08:15 AM"
+    scheduled_arrival: "11:45 AM"
+    default_engine: "SP 2814 (2-8-0)"
+    default_conductor: "O. Nelson"
+```
+
+#### Facility Symbols Legend (Southern Pacific Standard)
+- **TO**: Train Order Office
+- **R**: Train Register Station
+- **B**: Bulletin Station
+- **P**: Telephone Station
+- **W**: Water Column
+- **F**: Fuel Oil Station
+- **T**: Turntable / Wye
+
+---
+
+### Step B: Employee Timetable (`ops timetable` / `ops ett`)
+
+Generate the official subdivision timetable matrix:
+
+```bash
+# Standard Letter full-sheet
+ops timetable --output output/employee_timetable.html
+
+# Tall & narrow timetable half-sheet (4.25" x 11", 2 side-by-side per page)
+ops timetable --half-sheet --output output/employee_timetable_half.html
+
+# Short alias
+ops ett
+```
+
+- **Westward vs. Eastward Schedule Matrix**: Displays scheduled trains arranged symmetrically around the central station list, with mileposts, telegraph call codes, facilities, and passing siding capacities (in 40-foot cars).
+- **Directional Superiority Rule**: Explicitly notes operating superiority (e.g. *Westward trains are superior to Eastward trains of the same class under Rule S-72*).
+- **Special Operating Rules & Yard Limits**: Documents Rule 93 yard limits, marine apron idler flatcar mandates, and timetable speed restrictions.
+- **Half-Sheet Timetable Format**: Formatted to 4.25" x 11" so operators can fold or cut the sheets and slip them into prototype timetable leather covers or clipboards alongside their conductor switch lists.
+
+---
+
+### Step C: Dispatcher's Train Sheet (`ops train-sheet` / `ops dispatcher`)
+
+The **SP Form 2611** Train Sheet is the centerpiece of the dispatcher's desk:
+
+```bash
+ops train-sheet --output output/dispatcher_train_sheet.html
+
+# Short alias
+ops dispatcher
+```
+
+- **Landscape Operating Ledger**: Designed to print cleanly on landscape 8.5" x 11" (or Tabloid 11" x 17") paper.
+- **Motive Power & Crew Columns**: Designated entry blocks for Engine number, Engineer, Fireman, Conductor, Brakemen, initial terminal departure time, caboose number, loaded cars, empty cars, and gross tonnage.
+- **Station-by-Station OS Grid**: Horizontal rows for every station on the subdivision with dual arrival/departure cells beneath each train column, allowing the dispatcher to record OS telegraph reports in real time during the session.
+
+---
+
+### Step D: Blank Form 19 Train Order Pads (`ops train-orders` / `ops form19`)
+
+In real operations, train orders were not pre-printed—operators copied them down by hand in telegraphic pencil or typewriter as the dispatcher dictated them simultaneously across the circuit:
+
+```bash
+# Generate 2 Letter pages (4 blank 5.5" x 8.5" operator half-sheets)
+ops train-orders --sheets 2 --output output/train_orders_form19.html
+
+# Short alias
+ops form19
+```
+
+- **Authentic Form 19 Headers**: Formatted with telegraph call codes, shorthand check boxes (`X`, `Opr.`, `Time`, `M.`), addressee lines (`19 To:`, `At:`), and dispatcher initials (`Made`, `Time`, `M.`, `Opr.`).
+- **Faint Ruled Writing Lines**: Faint blue ruled lines provide neat spacing for operators copying meet orders (e.g., `No 501 Eng 2814 meet Extra 2742 East at Santa Maria`).
+- **Pre-colored Paper (Canary / Yellow Onion-skin)**: Click the **"Pre-colored Paper (Plain Background)"** checkbox in the top toolbar when feeding physical canary yellow paper or onion-skin stock to suppress CSS background fills and print crisp black borders and text.
+
+---
+
+### Step E: Blank Clearance Cards Form A (`ops clearance` / `ops form-a`)
+
+Under TT&TO rules, a train order board displayed at "stop" may only be passed if the train receives a **Clearance Card (Form A)** certifying how many train orders are addressed to that train:
+
+```bash
+# Generate 1 Letter page (4 blank 4.25" x 5.5" clearance slips)
+ops clearance --sheets 1 --output output/clearance_form_a.html
+
+# Short alias
+ops form-a
+```
+
+- **Prototypical Clearance Statement**: Features the classic prototype phrasing: *"I have (0 / number) orders for your train, Nos. [ ]"*.
+- **Dispatcher OK & Operator Signature Blocks**: Blank fields for time repeated, dispatcher initials, and operator signature.
+- **4 Cards per Letter Sheet**: Trim along cut guidelines to produce four 4.25" x 5.5" cards per page.
+
+
 
 

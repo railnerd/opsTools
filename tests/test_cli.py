@@ -249,3 +249,89 @@ def test_cli_waybills_filtering_and_separation(tmp_path):
     )
     assert res_filt_per.returncode == 0
     assert out_filt_per.exists()
+
+
+def test_cli_timetable_render(tmp_path):
+    out_file = tmp_path / "ett.html"
+    res = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "opstools.cli",
+            "timetable",
+            "--half-sheet",
+            "--output",
+            str(out_file),
+        ],
+        capture_output=True,
+        text=True,
+    )
+    assert res.returncode == 0
+    assert out_file.exists()
+    content = out_file.read_text(encoding="utf-8")
+    assert "TIMETABLE No. 154" in content
+    assert "GUADALUPE" in content or "Guadalupe" in content
+
+
+def test_cli_train_sheet_render(tmp_path):
+    out_file = tmp_path / "train_sheet.html"
+    res = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "opstools.cli",
+            "train-sheet",
+            "--output",
+            str(out_file),
+        ],
+        capture_output=True,
+        text=True,
+    )
+    assert res.returncode == 0
+    assert out_file.exists()
+    content = out_file.read_text(encoding="utf-8")
+    assert "FORM 2611" in content
+    assert "RECORD OF MOVEMENT OF TRAINS" in content
+
+
+def test_cli_train_orders_render(tmp_path):
+    out_file = tmp_path / "form19.html"
+    res = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "opstools.cli",
+            "train-orders",
+            "--sheets",
+            "2",
+            "--output",
+            str(out_file),
+        ],
+        capture_output=True,
+        text=True,
+    )
+    assert res.returncode == 0
+    assert out_file.exists()
+    content = out_file.read_text(encoding="utf-8")
+    assert "FORM 19" in content
+    assert "TRAIN ORDER NO." in content
+
+
+def test_cli_clearance_render(tmp_path):
+    out_file = tmp_path / "clearance.html"
+    res = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "opstools.cli",
+            "clearance",
+            "--output",
+            str(out_file),
+        ],
+        capture_output=True,
+        text=True,
+    )
+    assert res.returncode == 0
+    assert out_file.exists()
+    content = out_file.read_text(encoding="utf-8")
+    assert "CLEARANCE CARD (FORM A)" in content

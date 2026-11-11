@@ -22,6 +22,11 @@
   - Modeled after **Southern Pacific Form 2603 (Conductor's Switch List)**.
   - Available as **Full-Sheet** and **Tall & Narrow Timetable Half-Sheet (4.25" x 11", 2 side-by-side per Letter page)** designed to slip directly inside an Employee Timetable or coat pocket.
   - Step-by-step sequential actions: Set Out, Pick Up, Hold, Off-Spot, and Runaround.
+- **Prototypical Dispatching & Timetable Paperwork (TT&TO)**:
+  - **Employee Timetable (ETT No. 154)**: Standard schedule matrix (Westward / Eastward columns, station mileposts, siding capacities in 40ft cars, station telegraph & facility codes, special operating rules), available in Letter full-sheet and 4.25" x 11" tall & narrow timetable half-sheets.
+  - **Dispatcher's Train Sheet (SP Form 2611)**: Prototypical landscape master dispatching ledger for recording locomotive power, crew roster, initial terminal departure, caboose, tonnage, and station-by-station arrival/departure OS (Order of Station) logs.
+  - **Blank Form 19 Train Order Pads**: Prototypical 5.5" x 8.5" operator pads (2 per Letter page) with authentic telegraph shorthand headers, blank fill lines, and ruled longhand body for operators copying train orders in real time. Includes toggle for pre-colored yellow/onion-skin paper.
+  - **Blank Clearance Card (Form A)**: Prototypical 4.25" x 5.5" operator clearance slips (4 per Letter page) authorizing trains to depart train-order stations.
 - **Interchanges & Off-Layout Staging**:
   - Dedicated support for `interchange` and `staging` gateway tracks (see [STAGING_GUIDE.md](STAGING_GUIDE.md)), plus specialized marine `car_float` barges (see [CAR_FLOATS.md](CAR_FLOATS.md)).
   - Automatic gateway routing via `connecting_railroads` and `junction_name` on train switch lists.
@@ -146,6 +151,50 @@ ops staging
 
 For full details on prototypical staging design, why waybills never reference staging yards, and traditional multi-track vs. active staging, see [STAGING_GUIDE.md](STAGING_GUIDE.md). Also see [CAR_FLOATS.md](CAR_FLOATS.md) for marine barge transfer paperwork.
 
+### Prototypical Dispatching & Timetable Paperwork (TT&TO)
+
+#### 1. Employee Timetable (ETT No. 154)
+Generate standard Westward/Eastward schedule matrix with station mileposts, siding capacities, facilities, and special rules:
+```bash
+# Standard Letter full-sheet
+ops timetable --output output/employee_timetable.html
+
+# Tall & narrow half-sheet (4.25" x 11", 2 side-by-side per page to slip into timetable binders)
+ops timetable --half-sheet --output output/employee_timetable_half.html
+
+# Short alias: ops ett
+ops ett
+```
+
+#### 2. Dispatcher's Train Sheet (SP Form 2611)
+Master landscape dispatcher ledger for logging train crews, power, caboose, tonnage, and station-by-station arrival/departure OS records:
+```bash
+ops train-sheet --output output/dispatcher_train_sheet.html
+
+# Short alias: ops dispatcher
+ops dispatcher
+```
+
+#### 3. Blank Form 19 Train Order Pads
+Prototypical 5.5" x 8.5" blank pads (2 per Letter page) with telegraph shorthand headers and ruled lines for operators to copy train orders dictated by the dispatcher:
+```bash
+# Generate 2 sheets (4 pads)
+ops train-orders --sheets 2 --output output/train_orders_form19.html
+
+# Short alias: ops form19
+ops form19
+```
+
+#### 4. Blank Clearance Cards (Form A)
+Prototypical blank clearance slips (4 per Letter page) authorizing trains to depart train-order stations:
+```bash
+# Generate 1 sheet (4 cards)
+ops clearance --sheets 1 --output output/clearance_form_a.html
+
+# Short alias: ops form-a
+ops form-a
+```
+
 ### CSV / Spreadsheet Import
 Import rolling stock rosters or waybills from Excel, Apple Numbers, Google Sheets, or JMRI `.csv` files (or pass `.csv` files directly to `--roster` / `--traffic`):
 ```bash
@@ -205,6 +254,10 @@ Then open in your browser:
 | **Prototype Waybills** | 20–24 lb bond paper or 65 lb cardstock | 8.5" x 11" (9 bills per sheet, 3 x 3) | Slipped into the top of the sleeve in decks of 3–5 varied prototype shipments per car; bottom clear area leaves car marks visible. |
 | **Empty Car Bills** | Canary / Yellow 20–24 lb paper or cardstock | 8.5" x 11" (SP Form 151) | Slipped into the sleeve when car moves empty under car service rules. |
 | **Bad Order Slips** | Coral / Pink / Salmon paper or cardstock | 8.5" x 11" (SP Form 156) | Slipped into the sleeve when a car needs mechanical repairs. |
+| **Employee Timetable** | 20–24 lb bond or cardstock | 8.5" x 11" (Full or 4.25" x 11" half-sheet) | Carried by train crews and operators for schedule authority and siding lengths. |
+| **Dispatcher's Train Sheet** | 24–28 lb ledger or standard Letter (Landscape) | 8.5" x 11" (SP Form 2611) | Kept on the dispatcher desk to log station OS times, locomotive power, and crew rosters. |
+| **Form 19 Train Orders** | Canary / Yellow lightweight onion-skin or 20 lb paper | 5.5" x 8.5" (2 per 8.5" x 11" sheet) | Blank pads for station operators to copy train orders dictated by dispatcher. |
+| **Clearance Card Form A** | Buff / Manila or white 20–24 lb paper or cardstock | 4.25" x 5.5" (4 per 8.5" x 11" sheet) | Delivered with train orders to authorize departure from train-order stations. |
 
 ---
 
@@ -231,8 +284,7 @@ Then open in your browser:
 ## Roadmap & Next Steps
 
 See [**`TODO.md`**](TODO.md) for planned future capabilities, including:
-- **Operating Session Turnover (`ops session`)**: Advancing active waybills in varied decks, persistent car location tracking, and bad-order hold management.
-- **Prototypical Dispatching Paperwork**: Dispatcher's Train Sheet (Form 2611), Employee Timetable (ETT) schedule matrices, and Form 19 Train Orders / Clearance Card Form A (TT&TO).
+- **Operating Session Turnover & State Tracking (`ops session`)**: Advancing active waybills in varied decks, persistent car location tracking, layout inventory audits, and bad-order hold management.
 - **Digital Integrations**: Micro-QR codes on Avery sleeve labels for instant phone scanning at the layout, direct headless PDF generation (`--pdf`), and two-way JMRI OperationsPro sync.
 
 ---

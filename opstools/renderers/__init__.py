@@ -12,6 +12,12 @@ from .switch_list_renderer import (
     render_car_float_manifest,
     render_mole_staging_sheet,
 )
+from .dispatch_renderer import (
+    render_employee_timetable,
+    render_dispatcher_train_sheet,
+    render_train_orders_form19,
+    render_clearance_form_a,
+)
 
 __all__ = [
     "render_sleeve_backers",
@@ -24,4 +30,8 @@ __all__ = [
     "render_yard_list",
     "render_car_float_manifest",
     "render_mole_staging_sheet",
+    "render_employee_timetable",
+    "render_dispatcher_train_sheet",
+    "render_train_orders_form19",
+    "render_clearance_form_a",
 ]

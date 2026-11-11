@@ -21,7 +21,14 @@ from opstools.renderers.switch_list_renderer import (
     render_car_float_manifest,
     render_mole_staging_sheet,
 )
+from opstools.renderers.dispatch_renderer import (
+    render_employee_timetable,
+    render_dispatcher_train_sheet,
+    render_train_orders_form19,
+    render_clearance_form_a,
+)
 from opstools.engine.ops_engine import OpsEngine
+from opstools.engine.timetable_engine import TimetableEngine
 from opstools.importers.opsig import (
     OPSIG_URLS,
     DEFAULT_CACHE_DIR,
@@ -323,6 +330,65 @@ def cmd_mole_sheet(args):
     print(f"Successfully generated Active Staging Sheet ({len(sheet.tracks)} staging tracks) to: {out}")
 
 
+def cmd_timetable(args):
+    layout_path = Path(args.layout) if args.layout else DATA_DIR / "sample_layout.yaml"
+    layout = Layout(**load_yaml(layout_path))
+    engine = TimetableEngine(layout)
+    tt = engine.generate_employee_timetable(
+        timetable_number=getattr(args, "number", "154"),
+        effective_date=getattr(args, "effective", None),
+    )
+    half = getattr(args, "half_sheet", False)
+    html = render_employee_timetable(tt, half_sheet=half)
+    out = Path(args.output)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(html, encoding="utf-8")
+    fmt = "Half-Sheet (4.25x11)" if half else "Full-Sheet"
+    print(f"Successfully generated Employee Timetable No. {tt.timetable_number} ({fmt}) to: {out}")
+
+
+def cmd_train_sheet(args):
+    layout_path = Path(args.layout) if args.layout else DATA_DIR / "sample_layout.yaml"
+    layout = Layout(**load_yaml(layout_path))
+    engine = TimetableEngine(layout)
+    date_str = getattr(args, "date", "OCTOBER 15, 1953")
+    dispatcher = getattr(args, "dispatcher", "J. B. Barnes, Train Dispatcher")
+    sheet = engine.generate_dispatcher_train_sheet(date_str=date_str, dispatcher=dispatcher)
+    html = render_dispatcher_train_sheet(sheet)
+    out = Path(args.output)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(html, encoding="utf-8")
+    print(f"Successfully generated Dispatcher's Train Sheet (Form 2611) to: {out}")
+
+
+def cmd_train_orders(args):
+    layout_path = Path(args.layout) if args.layout else DATA_DIR / "sample_layout.yaml"
+    layout = Layout(**load_yaml(layout_path))
+    engine = TimetableEngine(layout)
+    date_str = getattr(args, "date", "OCTOBER 15, 1953")
+    sheets = getattr(args, "sheets", 2)
+    order_sheet = engine.generate_form19_order_sheet(date_str=date_str, count_orders=sheets * 2)
+    html = render_train_orders_form19(order_sheet)
+    out = Path(args.output)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(html, encoding="utf-8")
+    print(f"Successfully generated {len(order_sheet.orders)} blank Form 19 Train Order slips ({sheets} sheets) to: {out}")
+
+
+def cmd_clearance(args):
+    layout_path = Path(args.layout) if args.layout else DATA_DIR / "sample_layout.yaml"
+    layout = Layout(**load_yaml(layout_path))
+    engine = TimetableEngine(layout)
+    date_str = getattr(args, "date", "OCTOBER 15, 1953")
+    sheets = getattr(args, "sheets", 1)
+    clearance_sheet = engine.generate_clearance_card_sheet(date_str=date_str, count_cards=sheets * 4)
+    html = render_clearance_form_a(clearance_sheet)
+    out = Path(args.output)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(html, encoding="utf-8")
+    print(f"Successfully generated {len(clearance_sheet.cards)} blank Clearance Cards Form A ({sheets} sheets) to: {out}")
+
+
 def cmd_opsig_fetch(args):
     regions = list(OPSIG_URLS.keys()) if args.region == "all" else [args.region.lower()]
     cache_dir = Path(args.cache_dir)
@@ -545,6 +611,55 @@ def build_parser():
     p_staging.add_argument("--date", default="OCTOBER 15, 1953", help="Operating session date")
     p_staging.add_argument("--output", "-o", default="output/active_staging_sheet.html", help="Output HTML path")
     p_staging.set_defaults(func=cmd_mole_sheet)
+
+    # timetable / ett
+    p_tt = subparsers.add_parser(
+        "timetable",
+        aliases=["ett"],
+        help="Generate prototypical Employee Timetable (ETT No. 154) schedule matrix",
+    )
+    p_tt.add_argument("--layout", "-l", help="Path to layout YAML")
+    p_tt.add_argument("--number", default="154", help="Timetable number (default: 154)")
+    p_tt.add_argument("--effective", help="Effective date string")
+    p_tt.add_argument("--half-sheet", action="store_true", help="Format as 4.25x11 timetable narrow half-sheet (2 per page)")
+    p_tt.add_argument("--output", "-o", default="output/employee_timetable.html", help="Output HTML path")
+    p_tt.set_defaults(func=cmd_timetable)
+
+    # train-sheet / dispatcher
+    p_ts = subparsers.add_parser(
+        "train-sheet",
+        aliases=["dispatcher"],
+        help="Generate prototypical Dispatcher's Train Sheet (SP Form 2611 ledger)",
+    )
+    p_ts.add_argument("--layout", "-l", help="Path to layout YAML")
+    p_ts.add_argument("--date", default="OCTOBER 15, 1953", help="Operating session date")
+    p_ts.add_argument("--dispatcher", default="J. B. Barnes, Train Dispatcher", help="Dispatcher name on duty")
+    p_ts.add_argument("--output", "-o", default="output/dispatcher_train_sheet.html", help="Output HTML path")
+    p_ts.set_defaults(func=cmd_train_sheet)
+
+    # train-orders / form19
+    p_to = subparsers.add_parser(
+        "train-orders",
+        aliases=["form19"],
+        help="Generate blank Form 19 Train Order operator pads (2 per sheet)",
+    )
+    p_to.add_argument("--layout", "-l", help="Path to layout YAML")
+    p_to.add_argument("--date", default="OCTOBER 15, 1953", help="Date string on forms")
+    p_to.add_argument("--sheets", type=int, default=2, help="Number of 2-order sheets to generate (default: 2)")
+    p_to.add_argument("--output", "-o", default="output/train_orders_form19.html", help="Output HTML path")
+    p_to.set_defaults(func=cmd_train_orders)
+
+    # clearance / form-a
+    p_cl = subparsers.add_parser(
+        "clearance",
+        aliases=["form-a"],
+        help="Generate blank Clearance Card (Form A) operator slips (4 per sheet)",
+    )
+    p_cl.add_argument("--layout", "-l", help="Path to layout YAML")
+    p_cl.add_argument("--date", default="OCTOBER 15, 1953", help="Date string on cards")
+    p_cl.add_argument("--sheets", type=int, default=1, help="Number of 4-card sheets to generate (default: 1)")
+    p_cl.add_argument("--output", "-o", default="output/clearance_form_a.html", help="Output HTML path")
+    p_cl.set_defaults(func=cmd_clearance)
 
     # opsig
     p_opsig = subparsers.add_parser("opsig", help="Import, search, and generate waybills from the OpSIG Industry Database")

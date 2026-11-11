@@ -44,11 +44,19 @@ class Station(BaseModel):
     name: str = Field(..., description="Station or Town name, e.g. Santa Barbara, Guadalupe")
     code: Optional[str] = Field(None, description="Telegraph or station code, e.g. SBA, GPE")
     order: int = Field(0, description="Sequential milepost order along the line")
+    milepost: Optional[float] = Field(None, description="Station milepost from division origin")
+    facilities: List[str] = Field(
+        default_factory=list,
+        description="Station facilities, e.g. ['W', 'F', 'T', 'P', 'TO', 'R', 'B'] (Water, Fuel, Turntable, Phone, Train Order, Register, Bulletin)",
+    )
+    train_order_office: bool = Field(True, description="Whether station has an open train order office")
     tracks: List[Track] = Field(default_factory=list)
 
 
 class Train(BaseModel):
     name: str = Field(..., description="Train identification / symbol, e.g. 'SP Local 501 (Santa Maria Turn)'")
+    train_number: Optional[str] = Field(None, description="Timetable train schedule number, e.g. '501', '502'")
+    class_type: str = Field("4th Class (Local Freight)", description="Timetable class: '1st Class', '2nd Class', '4th Class', or 'Extra'")
     description: Optional[str] = Field(None, description="Operational purpose of the train")
     engine: str = Field("SP 2788", description="Locomotive assignment, e.g. 'SP 2788 (Consolidation 2-8-0)'")
     caboose: Optional[str] = Field(None, description="Caboose / Waycar, e.g. 'SP 1024'")

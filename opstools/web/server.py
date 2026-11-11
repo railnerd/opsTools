@@ -22,7 +22,14 @@ from opstools.renderers.switch_list_renderer import (
     render_car_float_manifest,
     render_mole_staging_sheet,
 )
+from opstools.renderers.dispatch_renderer import (
+    render_employee_timetable,
+    render_dispatcher_train_sheet,
+    render_train_orders_form19,
+    render_clearance_form_a,
+)
 from opstools.engine.ops_engine import OpsEngine
+from opstools.engine.timetable_engine import TimetableEngine
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 DATA_DIR = BASE_DIR / "data"
@@ -53,9 +60,11 @@ def load_app_data():
     all_sheets = engine.generate_all_switch_lists()
     primary_sheet = all_sheets[0] if all_sheets else engine.generate_switch_list()
     yard_sheet = engine.generate_yard_list()
+    timetable_engine = TimetableEngine(layout)
 
     return {
         "engine": engine,
+        "timetable_engine": timetable_engine,
         "cars": cars,
         "layout": layout,
         "trains": layout.trains,
@@ -159,6 +168,23 @@ class OpsHttpHandler(http.server.BaseHTTPRequestHandler):
                 stn_name = query.get("station", [None])[0]
                 mole_sheet = data["engine"].generate_mole_staging_sheet(staging_station=stn_name)
                 html = render_mole_staging_sheet(mole_sheet)
+                self._send_html(html)
+            elif path in ("/print/timetable", "/timetable", "/print/ett", "/ett"):
+                is_half = query.get("half", ["false"])[0].lower() in ("true", "1")
+                tt = data["timetable_engine"].generate_employee_timetable()
+                html = render_employee_timetable(tt, half_sheet=is_half)
+                self._send_html(html)
+            elif path in ("/print/train-sheet", "/train-sheet", "/print/dispatcher", "/dispatcher"):
+                sheet = data["timetable_engine"].generate_dispatcher_train_sheet()
+                html = render_dispatcher_train_sheet(sheet)
+                self._send_html(html)
+            elif path in ("/print/train-orders", "/train-orders", "/print/form19", "/form19"):
+                sheet = data["timetable_engine"].generate_form19_order_sheet()
+                html = render_train_orders_form19(sheet)
+                self._send_html(html)
+            elif path in ("/print/clearance", "/clearance", "/print/form-a", "/form-a"):
+                sheet = data["timetable_engine"].generate_clearance_card_sheet()
+                html = render_clearance_form_a(sheet)
                 self._send_html(html)
             else:
                 self.send_error(404, f"Path not found: {self.path}")

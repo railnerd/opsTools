@@ -22,20 +22,19 @@ Tracking upcoming enhancements, prototypical paperwork forms, operational mechan
 
 ## 2. Prototypical Dispatching & Timetable Paperwork
 
-- [ ] **Dispatcher's Train Sheet (SP Form 2611 / Prototype Ledger)**:
-  - [ ] Prototypical wide dispatcher ledger for tracking scheduled and extra trains across the operating session.
-  - [ ] Tabular columns for Engine number, Engineer, Conductor, caboose, car counts (loads/empties), gross tonnage, and station-by-station OS (Order of Station) arrival, departure, and train order meet times.
-  - [ ] Printable on Tabloid (11" x 17") or landscape Letter paper.
-- [ ] **Employee Timetable (ETT) Schedule Generator**:
-  - [ ] Prototypical 2-column or multi-column Timetable schedule matrices:
-    - [ ] First-class passenger schedules, second-class through freights, fourth-class locals, and extra trains.
-    - [ ] Station mileposts, passing siding capacities, water/fuel/phone facilities, and timetable authority.
-  - [ ] Formatted to fold into classic 4.25" x 11" narrow timetable format to slip into conductor coat pockets.
-- [ ] **Form 19 Train Orders & Clearance Card Form A (TT&TO)**:
-  - [ ] Authentic Timetable & Train Order paperwork for 1950s branch line and main line dispatching:
-    - [ ] SP Form 19 Train Order slips (printed 2 per half-sheet on yellow / onion-skin paper styling).
-    - [ ] Clearance Card Form A authorizing trains to depart train-order stations with listed order numbers.
-    - [ ] Automated meet-order generation based on scheduled train meets and extra trains.
+- [x] **Dispatcher's Train Sheet (SP Form 2611 / Prototype Ledger)**:
+  - [x] Prototypical wide dispatcher ledger for tracking scheduled and extra trains across the operating session.
+  - [x] Tabular columns for Engine number, Engineer, Conductor, caboose, car counts (loads/empties), gross tonnage, and station-by-station OS (Order of Station) arrival, departure, and train order meet times.
+  - [x] Printable on landscape Letter paper with high-density grid.
+- [x] **Employee Timetable (ETT No. 154) Schedule Generator**:
+  - [x] Prototypical 2-column or multi-column Timetable schedule matrices:
+    - [x] First-class passenger schedules, second-class through freights, fourth-class locals, and extra trains.
+    - [x] Station mileposts, passing siding capacities, water/fuel/phone facilities, and timetable authority.
+  - [x] Formatted for full Letter sheets and classic 4.25" x 11" narrow timetable half-sheets (2 side-by-side) to slip into conductor coat pockets.
+- [x] **Form 19 Train Orders & Clearance Card Form A (TT&TO)**:
+  - [x] Authentic Timetable & Train Order blank paperwork for 1950s branch line and main line dispatching:
+    - [x] SP Form 19 Train Order blank slips (printed 2 per Letter sheet on 5.5" x 8.5" pads with telegraph shorthand and faint ruled copying lines, with pre-colored canary/onion-skin paper toggle).
+    - [x] Clearance Card Form A blank slips authorizing trains to depart train-order stations with listed order numbers (printed 4 per Letter sheet with pre-colored paper toggle).
 
 ---
 
