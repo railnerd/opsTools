@@ -1,6 +1,5 @@
 import argparse
 import sys
-import os
 import shutil
 from pathlib import Path
 import yaml
@@ -36,7 +35,6 @@ from opstools.importers.opsig import (
     fetch_opsig_region,
     load_opsig_file,
     search_opsig,
-    generate_waybills_from_opsig,
     generate_traffic_from_opsig,
 )
 from opstools.importers.csv_importer import (

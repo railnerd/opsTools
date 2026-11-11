@@ -1,7 +1,7 @@
 import csv
 import re
 from pathlib import Path
-from typing import List, Dict, Any, Optional
+from typing import List, Dict, Optional
 
 from opstools.models.roster import Car
 from opstools.models.waybill import WaybillRecord

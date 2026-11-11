@@ -1,6 +1,5 @@
 import subprocess
 import sys
-from pathlib import Path
 
 from opstools.importers.csv_importer import import_roster_csv, import_waybills_csv
 

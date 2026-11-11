@@ -1,5 +1,4 @@
-import pytest
-from opstools.models.roster import Car, AAR_DESIGNATIONS
+from opstools.models.roster import Car
 from opstools.models.layout import Layout, Station, Track, TrackType
 from opstools.models.waybill import WaybillRecord, EmptyCarRecord, BadOrderRecord
 from opstools.models.switchlist import SwitchListSheet, SwitchMove, MoveAction

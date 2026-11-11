@@ -25,9 +25,9 @@
 - **Prototypical Dispatching & Timetable Paperwork (TT&TO / TWC)**:
   - **Employee Timetable (ETT No. 154)**: Standard schedule matrix (Westward / Eastward columns, station mileposts, siding capacities in 40ft cars, station telegraph & facility codes, special operating rules), available in Letter full-sheet and 4.25" x 11" tall & narrow timetable half-sheets.
   - **Dispatcher's Train Sheet (SP Form 2611)**: Prototypical landscape master dispatching ledger for recording locomotive power, crew roster, initial terminal departure, caboose, tonnage, and station-by-station arrival/departure OS (Order of Station) logs.
-  - **Blank Form 19 Train Order Pads**: Prototypical 5.5" x 8.5" operator pads (2 per Letter page) with authentic telegraph shorthand headers, blank fill lines, and ruled longhand body for operators copying train orders in real time. Includes toggle for pre-colored yellow/onion-skin paper.
+  - **Blank Form 19 Train Order Pads**: Prototypical 8.5" x 5.5" operator pads (2 per Letter page, one center cut) with authentic telegraph shorthand headers, blank fill lines, and ruled longhand body for operators copying train orders in real time. Includes toggle for pre-colored yellow/onion-skin paper.
   - **Blank Clearance Card (Form A)**: Prototypical 4.25" x 5.5" operator clearance slips (4 per Letter page) authorizing trains to depart train-order stations.
-  - **Track Warrant Control Form (GCOR Rule 14 / Form 1714)**: Prototypical modern and transition dispatching forms with 17 standard operating checkboxes (proceed, work between, hold main track, clear main track, restricted speed, switch positions, and clear reports). Formatted as 8.5" x 5.5" half-sheet pads (2 per Letter page) or full-sheet forms with pre-colored yellow paper toggle.
+  - **Track Warrant Control Form (GCOR Rule 14)**: Modern-era (post-1980s) radio dispatching form — *not* period-correct for the sample 1953 layout; use it for modern or DTC/TWC-era layouts with 17 standard operating checkboxes (proceed, work between, hold main track, clear main track, restricted speed, switch positions, and clear reports). Formatted as 8.5" x 5.5" half-sheet pads (2 per Letter page) or full-sheet forms with pre-colored yellow paper toggle.
 - **Interchanges & Off-Layout Staging**:
   - Dedicated support for `interchange` and `staging` gateway tracks (see [STAGING_GUIDE.md](STAGING_GUIDE.md)), plus specialized marine `car_float` barges (see [CAR_FLOATS.md](CAR_FLOATS.md)).
   - Automatic gateway routing via `connecting_railroads` and `junction_name` on train switch lists.
@@ -177,7 +177,7 @@ ops dispatcher
 ```
 
 #### 3. Blank Form 19 Train Order Pads
-Prototypical 5.5" x 8.5" blank pads (2 per Letter page) with telegraph shorthand headers and ruled lines for operators to copy train orders dictated by the dispatcher:
+Prototypical 8.5" x 5.5" blank pads (2 per Letter page, one center cut) with telegraph shorthand headers and ruled lines for operators to copy train orders dictated by the dispatcher:
 ```bash
 # Generate 2 sheets (4 pads)
 ops train-orders --sheets 2 --output output/train_orders_form19.html
@@ -196,8 +196,8 @@ ops clearance --sheets 1 --output output/clearance_form_a.html
 ops form-a
 ```
 
-#### 5. Track Warrant Forms (GCOR Rule 14 / Form 1714)
-Prototypical Track Warrant Control (TWC) forms featuring 17 standard operating checkboxes, clear limits, and dispatcher authorization fields:
+#### 5. Track Warrant Forms (GCOR Rule 14, modern era)
+Track Warrant Control (TWC) forms for modern-era layouts (the sample layout is 1953 TT&TO, where Form 19 / Form A apply instead) featuring 17 standard operating checkboxes, clear limits, and dispatcher authorization fields:
 ```bash
 # Half-sheet pads (2 per Letter page, 8.5" x 5.5", standard for conductor clipboards)
 ops track-warrant --sheets 2 --output output/track_warrants.html
@@ -273,7 +273,7 @@ Then open in your browser:
 | **Bad Order Slips** | Coral / Pink / Salmon paper or cardstock | 8.5" x 11" (SP Form 156) | Slipped into the sleeve when a car needs mechanical repairs. |
 | **Employee Timetable** | 20–24 lb bond or cardstock | 8.5" x 11" (Full or 4.25" x 11" half-sheet) | Carried by train crews and operators for schedule authority and siding lengths. |
 | **Dispatcher's Train Sheet** | 24–28 lb ledger or standard Letter (Landscape) | 8.5" x 11" (SP Form 2611) | Kept on the dispatcher desk to log station OS times, locomotive power, and crew rosters. |
-| **Form 19 Train Orders** | Canary / Yellow lightweight onion-skin or 20 lb paper | 5.5" x 8.5" (2 per 8.5" x 11" sheet) | Blank pads for station operators to copy train orders dictated by dispatcher. |
+| **Form 19 Train Orders** | Canary / Yellow lightweight onion-skin or 20 lb paper | 8.5" x 5.5" (2 per 8.5" x 11" sheet) | Blank pads for station operators to copy train orders dictated by dispatcher. |
 | **Clearance Card Form A** | Buff / Manila or white 20–24 lb paper or cardstock | 4.25" x 5.5" (4 per 8.5" x 11" sheet) | Delivered with train orders to authorize departure from train-order stations. |
 | **Track Warrant Pads** | Canary / Yellow 20–24 lb paper or cardstock | 8.5" x 5.5" (2 per 8.5" x 11" sheet) or Full 8.5" x 11" | GCOR Rule 14 Track Warrant Control (TWC) forms for radio dispatching. |
 
@@ -295,7 +295,8 @@ Then open in your browser:
    - When feeding physical canary yellow paper (for empty bills), coral/salmon paper (for bad orders), or pink paper (for perishable waybills) into your printer:
    - Check the **"Pre-colored Paper (Plain Background)"** box in the top toolbar. This suppresses HTML background color fills so your printer only prints crisp black typewriter typography and lines without wasting color ink or toner.
    - On waybills, use the top toolbar filter buttons (`All`, `White Paper`, `Pink Paper`) or `--separate-perishable` to route standard vs perishable loads to separate paper trays.
-6. Cut along the dashed hairline borders for backers, waybills, and slips. Cards slip directly into standard 2.5" x 3.5" baseball card collector sleeves!
+6. **Borderless dispatching forms** (Form 19, Form A, Track Warrant, timetable and switch-list half-sheets) print edge-to-edge with `@page` margin 0, so only the center dashed line(s) need cutting (1 cut for 2-up sheets, 2 for Form A). Choose a "no margins" / borderless paper size in your print dialog if your printer supports it; otherwise text may clip within the printer's unprintable edge (~0.25").
+7. Cut along the dashed hairline borders for backers, waybills, and slips. Cards slip directly into standard 2.5" x 3.5" baseball card collector sleeves!
 
 ---
 

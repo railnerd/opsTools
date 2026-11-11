@@ -903,14 +903,14 @@ ops dispatcher
 In real operations, train orders were not pre-printed—operators copied them down by hand in telegraphic pencil or typewriter as the dispatcher dictated them simultaneously across the circuit:
 
 ```bash
-# Generate 2 Letter pages (4 blank 5.5" x 8.5" operator half-sheets)
+# Generate 2 Letter pages (4 blank 8.5" x 5.5" operator half-sheets, 1 center cut per page)
 ops train-orders --sheets 2 --output output/train_orders_form19.html
 
 # Short alias
 ops form19
 ```
 
-- **Authentic Form 19 Headers**: Formatted with telegraph call codes, shorthand check boxes (`X`, `Opr.`, `Time`, `M.`), addressee lines (`19 To:`, `At:`), and dispatcher initials (`Made`, `Time`, `M.`, `Opr.`).
+- **Authentic Form 19 Headers**: Formatted with telegraph call codes, shorthand check boxes (`X`, `Opr.`, `Time`, `M.`), an addressee line (`To C. & E. ___ at ___`), and operator/`Made` blocks (`Made ___ at ___ M.`, `Opr.`). The date is deliberately omitted — operators write it in the body when copying the order.
 - **Faint Ruled Writing Lines**: Faint blue ruled lines provide neat spacing for operators copying meet orders (e.g., `No 501 Eng 2814 meet Extra 2742 East at Santa Maria`).
 - **Pre-colored Paper (Canary / Yellow Onion-skin)**: Click the **"Pre-colored Paper (Plain Background)"** checkbox in the top toolbar when feeding physical canary yellow paper or onion-skin stock to suppress CSS background fills and print crisp black borders and text.
 
@@ -936,7 +936,9 @@ ops form-a
 
 ### Step F: Track Warrant Control Forms (`ops track-warrant` / `ops twc`)
 
-On modern and transition-era railroads operating under the **General Code of Operating Rules (GCOR)**, **Track Warrant Control (TWC)** replaced train order telegraphy with direct radio transmission between train dispatchers and train crews or maintenance forces.
+> **Era note:** Track Warrant Control is a modern practice (it largely replaced TT&TO from the 1980s onward). It is *not* period-correct for the sample 1953 Southern Pacific layout — use Form 19 / Form A above for that. The layout of this form follows the common GCOR condition list and has not been checked against a specific railroad's official form.
+
+On modern railroads operating under the **General Code of Operating Rules (GCOR)**, **Track Warrant Control (TWC)** replaced train order telegraphy with direct radio transmission between train dispatchers and train crews or maintenance forces.
 
 Under GCOR Rule 14, the dispatcher verbally transmits instructions using standard numbered condition check-boxes ("X-boxes"), which the conductor or engineer copies down onto a standardized Track Warrant form and repeats back before the dispatcher issues the authorizing "OK" timestamp.
 

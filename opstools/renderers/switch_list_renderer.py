@@ -1,5 +1,5 @@
 from pathlib import Path
-from typing import List, Optional, Union
+from typing import List, Union
 from jinja2 import Environment, FileSystemLoader
 
 from opstools.models.switchlist import (

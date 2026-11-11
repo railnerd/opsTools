@@ -1,7 +1,6 @@
 import http.server
 import socketserver
 from pathlib import Path
-from typing import Optional
 from urllib.parse import urlparse, parse_qs
 import yaml
 from jinja2 import Environment, FileSystemLoader
@@ -216,15 +215,17 @@ def run_server(host: str = "0.0.0.0", port: int = 8000):
     socketserver.TCPServer.allow_reuse_address = True
     with socketserver.TCPServer(server_address, OpsHttpHandler) as httpd:
         display_host = "localhost" if host == "0.0.0.0" else host
-        print(f"\n=======================================================")
-        print(f"🚂 opsTools Server Running!")
+        print("\n=======================================================")
+        print("🚂 opsTools Server Running!")
         print(f"👉 Web Dashboard:    http://{display_host}:{port}/")
         print(f"📱 Mobile Conductor: http://{display_host}:{port}/conductor")
         print(f"🖨️  Print Backers:    http://{display_host}:{port}/print/backers")
         print(f"🖨️  Print Waybills:   http://{display_host}:{port}/print/waybills")
         print(f"🖨️  Print Switchlist: http://{display_host}:{port}/print/switchlist")
         print(f"🖨️  Print Yardmaster: http://{display_host}:{port}/print/yardlist")
-        print(f"=======================================================\n")
+        print(f"🖨️  Dispatching:      http://{display_host}:{port}/print/timetable  /print/train-sheet")
+        print("                     /print/train-orders  /print/clearance  /print/track-warrant")
+        print("=======================================================\n")
         try:
             httpd.serve_forever()
         except KeyboardInterrupt:
