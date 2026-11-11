@@ -29,7 +29,7 @@
   - **Blank Clearance Card (Form A)**: Prototypical 4.25" x 5.5" operator clearance slips (4 per Letter page) authorizing trains to depart train-order stations.
   - **Track Warrant Control Form (GCOR Rule 14)**: Modern-era (post-1980s) radio dispatching form — *not* period-correct for the sample 1953 layout; use it for modern or DTC/TWC-era layouts with 17 standard operating checkboxes (proceed, work between, hold main track, clear main track, restricted speed, switch positions, and clear reports). Formatted as 8.5" x 5.5" half-sheet pads (2 per Letter page) or full-sheet forms with pre-colored yellow paper toggle.
 - **Interchanges & Off-Layout Staging**:
-  - Dedicated support for `interchange` and `staging` gateway tracks (see [STAGING_GUIDE.md](STAGING_GUIDE.md)), plus specialized marine `car_float` barges (see [CAR_FLOATS.md](CAR_FLOATS.md)).
+  - Dedicated support for `interchange` and `staging` gateway tracks (see [STAGING_GUIDE.md](docs/STAGING_GUIDE.md)), plus specialized marine `car_float` barges (see [CAR_FLOATS.md](docs/CAR_FLOATS.md)).
   - Automatic gateway routing via `connecting_railroads` and `junction_name` on train switch lists.
 - **OpSIG Industry Database Integration**:
   - Built-in downloader, search tool, and automatic waybill generator for the 40,000+ industry [OpSIG Industry Database](https://www.opsig.org/resources/industryDB).
@@ -68,7 +68,7 @@ This creates:
 - `sample_layout.yaml`: Stations, tracks (industry spurs, team tracks, yard tracks, interchanges, and staging), and spot capacities.
 - `sample_traffic.yaml`: Loaded shipments, empty car distributions, and bad order defects.
 
-> 📖 **See [TUTORIAL.md](TUTORIAL.md)** for a complete step-by-step guide on configuring **on-layout** and **off-layout** industries, **interchanges**, **off-layout staging**, and the **OpSIG Industry Database** (and [CAR_FLOATS.md](CAR_FLOATS.md) for marine car float operations).
+> 📖 **See [TUTORIAL.md](docs/TUTORIAL.md)** for a complete step-by-step guide on configuring **on-layout** and **off-layout** industries, **interchanges**, **off-layout staging**, and the **OpSIG Industry Database** (and [CAR_FLOATS.md](docs/CAR_FLOATS.md) for marine car float operations).
 
 
 ---
@@ -151,7 +151,7 @@ ops active-staging --output output/active_staging_sheet.html
 ops staging
 ```
 
-For full details on prototypical staging design, why waybills never reference staging yards, and traditional multi-track vs. active staging, see [STAGING_GUIDE.md](STAGING_GUIDE.md). Also see [CAR_FLOATS.md](CAR_FLOATS.md) for marine barge transfer paperwork.
+For full details on prototypical staging design, why waybills never reference staging yards, and traditional multi-track vs. active staging, see [STAGING_GUIDE.md](docs/STAGING_GUIDE.md). Also see [CAR_FLOATS.md](docs/CAR_FLOATS.md) for marine barge transfer paperwork.
 
 ### Prototypical Dispatching & Timetable Paperwork (TT&TO)
 
@@ -303,7 +303,7 @@ Then open in your browser:
 
 ## Roadmap & Next Steps
 
-See [**`TODO.md`**](TODO.md) for planned future capabilities, including:
+See [**`TODO.md`**](docs/TODO.md) for planned future capabilities, including:
 - **Operating Session Turnover & State Tracking (`ops session`)**: Advancing active waybills in varied decks, persistent car location tracking, layout inventory audits, and bad-order hold management.
 - **Digital Integrations**: Micro-QR codes on Avery sleeve labels for instant phone scanning at the layout, direct headless PDF generation (`--pdf`), and two-way JMRI OperationsPro sync.
 
