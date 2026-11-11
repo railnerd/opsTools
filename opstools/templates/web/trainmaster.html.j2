@@ -389,6 +389,7 @@
       <span class="metric-value" style="color: {% if bad_orders %}#ef4444{% else %}#22c55e{% endif %};">{{ bad_orders | length }}</span>
       <span class="metric-note">Spotted / Set Out for Rip Track</span>
     </div>
+    {% if layout.has_car_float %}
     <div class="metric-card">
       <span class="metric-label">Float Bridge Trim</span>
       {% if float_manifest %}
@@ -398,9 +399,10 @@
       <span class="metric-note">{% if float_manifest.is_balanced %}Lateral Trim: SAFE (&le;15t){% else %}CAUTION: Heavy List{% endif %}</span>
       {% else %}
       <span class="metric-value" style="color: #64748b; font-size: 1.25rem;">N/A</span>
-      <span class="metric-note">No car float track on layout</span>
+      <span class="metric-note">No active float scheduled</span>
       {% endif %}
     </div>
+    {% endif %}
   </div>
 
   <!-- Active Trains Fleet Overview -->
@@ -416,7 +418,8 @@
 
     <div class="trains-grid">
       {% for sheet in all_sheets %}
-      {% set tr_match = (trains | selectattr('name', 'equalto', sheet.train_id) | list | first) %}
+      {% set tr_matches = trains | selectattr('name', 'equalto', sheet.train_id) | list %}
+      {% set tr_match = tr_matches[0] if tr_matches else None %}
       <div class="train-card" id="card-train-{{ loop.index }}">
         <div class="train-card-top">
           <div>
@@ -479,13 +482,13 @@
     <div class="panel-box">
       <div class="section-hdr" style="margin-bottom: 0;">
         <h3 class="section-title">
-          <span>⚓ Marine &amp; Yard Terminal Status</span>
+          <span>{% if layout.has_car_float %}⚓ Marine &amp; Yard Terminal Status{% else %}🏢 Classification Yard Status{% endif %}</span>
         </h3>
         <a href="/print/yardlist" target="_blank" class="btn-hdr" style="padding: 3px 8px; font-size: 0.72rem;">Print Form 2605</a>
       </div>
 
       <!-- Marine Transfer Bar -->
-      {% if float_manifest %}
+      {% if layout.has_car_float and float_manifest %}
       <div class="marine-card">
         <div>
           <div style="font-size: 0.85rem; font-weight: 800; color: #fff;">{{ float_manifest.float_name }} &bull; {{ float_manifest.tugboat }}</div>

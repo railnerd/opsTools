@@ -524,3 +524,39 @@ def test_cli_output_dir_and_no_source_tree_pollution(tmp_path):
     assert not Path("output").exists()
 
 
+def test_cli_float_manifest_error_when_no_car_float(tmp_path):
+    p_layout = tmp_path / "inland_layout"
+    p_layout.mkdir()
+    (p_layout / "layout.yaml").write_text(
+        """
+railroad_name: "Inland Shortline"
+session_date: "MAY 10, 1956"
+stations:
+  - name: "Valley"
+    tracks:
+      - name: "Team Track"
+        track_type: "team"
+        capacity_cars: 4
+""",
+        encoding="utf-8",
+    )
+    (p_layout / "roster.yaml").write_text("cars: []\n", encoding="utf-8")
+    (p_layout / "traffic.yaml").write_text("waybills: []\n", encoding="utf-8")
+
+    res = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "opstools.cli",
+            "float-manifest",
+            "-L",
+            str(p_layout),
+        ],
+        capture_output=True,
+        text=True,
+    )
+    assert res.returncode != 0
+    assert "No car float track or marine transfer specified" in res.stderr
+
+
+

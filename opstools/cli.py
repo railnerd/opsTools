@@ -354,6 +354,10 @@ def cmd_float_manifest(args):
         bad_orders=bad_orders,
     )
 
+    if not layout.has_car_float:
+        print(f"Error: No car float track or marine transfer specified in layout '{layout.railroad_name}'.", file=sys.stderr)
+        sys.exit(1)
+
     out = _resolve_out(args, "car_float_manifest.html", layout=layout)
     out.parent.mkdir(parents=True, exist_ok=True)
 

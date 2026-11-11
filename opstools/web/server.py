@@ -89,9 +89,12 @@ def load_app_data():
     all_sheets = engine.generate_all_switch_lists()
     primary_sheet = all_sheets[0] if all_sheets else engine.generate_switch_list()
     yard_sheet = engine.generate_yard_list()
-    try:
-        float_manifest = engine.generate_car_float_manifest()
-    except Exception:
+    if layout.has_car_float:
+        try:
+            float_manifest = engine.generate_car_float_manifest()
+        except Exception:
+            float_manifest = None
+    else:
         float_manifest = None
     try:
         mole_sheet = engine.generate_mole_staging_sheet()
@@ -203,6 +206,9 @@ class OpsHttpHandler(http.server.BaseHTTPRequestHandler):
                 html = render_yard_list(yard_sheet)
                 self._send_html(html)
             elif path in ("/print/float-manifest", "/float-manifest"):
+                if not data["layout"].has_car_float:
+                    self.send_error(404, "No car float track or marine transfer specified on this layout")
+                    return
                 trk_name = query.get("track", [None])[0]
                 manifest = data["engine"].generate_car_float_manifest(track_name=trk_name)
                 html = render_car_float_manifest(manifest)

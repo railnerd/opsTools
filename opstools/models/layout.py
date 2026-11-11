@@ -101,6 +101,17 @@ class Layout(BaseModel):
     trains: List[Train] = Field(default_factory=list, description="Scheduled trains operating on the layout")
     marine_transfers: List[MarineTransfer] = Field(default_factory=list, description="Scheduled car float marine transfers")
 
+    @property
+    def has_car_float(self) -> bool:
+        """Returns True if the layout specifies any CAR_FLOAT tracks or marine transfers."""
+        if self.marine_transfers:
+            return True
+        for stn in self.stations:
+            for trk in stn.tracks:
+                if trk.track_type == TrackType.CAR_FLOAT or trk.track_type == "car_float":
+                    return True
+        return False
+
     def find_marine_transfer(self, query: str) -> Optional[MarineTransfer]:
         q = query.strip().lower()
         for t in self.marine_transfers:

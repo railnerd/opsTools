@@ -1,6 +1,7 @@
 import threading
 import socketserver
 import urllib.request
+import urllib.error
 
 import pytest
 
@@ -226,3 +227,61 @@ def test_all_print_templates_share_base_css():
         assert html.count(".controls-bar {") == 1
         assert html.count(".btn-print {") == 1
         assert "{%" not in html and "{{" not in html
+
+
+def test_no_car_float_not_served(tmp_path):
+    """Verify that when a layout has no car float, float manifests are not served and omitted from web UI."""
+    no_float_layout = tmp_path / "layout_no_float.yaml"
+    no_float_layout.write_text(
+        """
+railroad_name: "Inland Shortline"
+session_date: "MAY 10, 1956"
+stations:
+  - name: "Valley"
+    tracks:
+      - name: "Team Track"
+        track_type: "team"
+        capacity_cars: 4
+""",
+        encoding="utf-8",
+    )
+    old_paths = dict(server.CONFIGURED_PATHS)
+    try:
+        server.CONFIGURED_PATHS["layout"] = str(no_float_layout)
+        server.CONFIGURED_PATHS["roster"] = None
+        server.CONFIGURED_PATHS["traffic"] = None
+
+        data = server.load_app_data()
+        assert data["layout"].has_car_float is False
+        assert data["float_manifest"] is None
+
+        socketserver.TCPServer.allow_reuse_address = True
+        httpd = socketserver.TCPServer(("127.0.0.1", 0), server.OpsHttpHandler)
+        port = httpd.server_address[1]
+        t = threading.Thread(target=httpd.serve_forever, daemon=True)
+        t.start()
+        srv_url = f"http://127.0.0.1:{port}"
+
+        try:
+            # 1. /print/float-manifest must return 404
+            with pytest.raises(urllib.error.HTTPError) as exc_info:
+                urllib.request.urlopen(f"{srv_url}/print/float-manifest")
+            assert exc_info.value.code == 404
+
+            # 2. Index page must NOT include the Car Float Transfer Manifest card
+            with urllib.request.urlopen(f"{srv_url}/") as resp:
+                index_html = resp.read().decode("utf-8")
+                assert "Car Float Transfer Manifest" not in index_html
+                assert "/print/float-manifest" not in index_html
+
+            # 3. TrainMaster page must NOT include float bridge trim metrics or marine transfer cards
+            with urllib.request.urlopen(f"{srv_url}/trainmaster") as resp:
+                tm_html = resp.read().decode("utf-8")
+                assert "Float Bridge Trim" not in tm_html
+                assert "Marine &amp; Yard Terminal Status" not in tm_html
+                assert "Classification Yard Status" in tm_html
+        finally:
+            httpd.shutdown()
+            httpd.server_close()
+    finally:
+        server.CONFIGURED_PATHS.update(old_paths)
