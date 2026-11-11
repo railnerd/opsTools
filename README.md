@@ -303,7 +303,7 @@ Then open in your browser:
 
 ## Roadmap & Next Steps
 
-See [**`TODO.md`**](docs/TODO.md) for planned future capabilities, including:
+See [**`TODO.md`**](TODO.md) for planned future capabilities, including:
 - **Operating Session Turnover & State Tracking (`ops session`)**: Advancing active waybills in varied decks, persistent car location tracking, layout inventory audits, and bad-order hold management.
 - **Digital Integrations**: Micro-QR codes on Avery sleeve labels for instant phone scanning at the layout, direct headless PDF generation (`--pdf`), and two-way JMRI OperationsPro sync.
 
