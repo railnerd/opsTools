@@ -262,14 +262,24 @@ def generate_topology_svg(layout: Layout) -> str:
             elements.append(f'<line x1="{sw_end - 25}" y1="{siding_y}" x2="{sw_end}" y2="{main_y}" stroke="#38bdf8" stroke-width="2.5"/>')
             elements.append(f'<text x="{stn_x}" y="{siding_y - 8}" fill="#7dd3fc" font-family="sans-serif" font-size="10" font-weight="bold" text-anchor="middle">{_xml_esc(s.name)} ({s.capacity_cars} cars)</text>')
 
-        # 2. Active Staging Yards ("The Mole" - West / Left Side above Mainline)
+        # 2. Active Staging Yards ("The Mole" & Mainline Portals)
         staging_start_y = 165
         for s_idx, stg in enumerate(stagings):
             sy = staging_start_y + (s_idx * 38)
             box_w = 190
-            box_x = (stn_x - box_w - 12) if yards else (stn_x - (box_w // 2))
-            # Connecting lead line from mainline to staging portal
-            elements.append(f'<line x1="{stn_x - 20}" y1="{main_y}" x2="{box_x + box_w}" y2="{sy + 16}" stroke="#f87171" stroke-width="1.8" stroke-dasharray="4,3"/>')
+            is_east_facing = (idx == len(sorted_stns) - 1) or ("east" in stg.name.lower())
+
+            if is_east_facing:
+                # Place on East / Right side of station
+                box_x = (stn_x + 15) if (yards or sidings) else (stn_x + 15)
+                # Connecting lead line from mainline to left side of staging portal
+                elements.append(f'<line x1="{stn_x + 20}" y1="{main_y}" x2="{box_x}" y2="{sy + 16}" stroke="#f87171" stroke-width="1.8" stroke-dasharray="4,3"/>')
+            else:
+                # Place on West / Left side of station
+                box_x = (stn_x - box_w - 12) if yards else (stn_x - (box_w // 2))
+                # Connecting lead line from mainline to right side of staging portal
+                elements.append(f'<line x1="{stn_x - 20}" y1="{main_y}" x2="{box_x + box_w}" y2="{sy + 16}" stroke="#f87171" stroke-width="1.8" stroke-dasharray="4,3"/>')
+
             # Staging portal callout box
             elements.append(f'<rect x="{box_x}" y="{sy}" width="{box_w}" height="32" rx="4" fill="#450a0a" stroke="#ef4444" stroke-width="1.8"/>')
             rrs = f" [{', '.join(stg.connecting_railroads)}]" if stg.connecting_railroads else ""
