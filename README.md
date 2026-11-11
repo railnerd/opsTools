@@ -250,7 +250,11 @@ ops opsig generate-waybills --per-car 4 --max-year 1960 --yaml-out output/varied
 Launch the local web server:
 
 ```bash
+# Launch with default sample data
 ops serve --port 8000
+
+# Launch with your custom layout, roster, and traffic files:
+ops serve --layout my_layout.yaml --roster my_roster.yaml --traffic my_traffic.yaml
 ```
 
 Then open in your browser:

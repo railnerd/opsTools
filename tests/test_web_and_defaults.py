@@ -90,6 +90,54 @@ def test_explicit_date_beats_layout_default():
     assert sheet.date_str == "MAY 1, 1955"
 
 
+def test_server_custom_data_paths(tmp_path):
+    """Verify that opsTools server loads custom layout, roster, and traffic files when configured."""
+    custom_layout = tmp_path / "custom_layout.yaml"
+    custom_layout.write_text(
+        """
+railroad_name: "Great Northern Railway"
+division_name: "Cascade Division"
+chief_dispatcher: "E. J. Gardner"
+session_date: "AUGUST 12, 1956"
+stations:
+  - name: "Skykomish"
+    code: "SKY"
+    order: 1
+    tracks:
+      - name: "Passing Siding"
+        track_type: "siding"
+        capacity_cars: 25
+""",
+        encoding="utf-8",
+    )
+    custom_roster = tmp_path / "custom_roster.yaml"
+    custom_roster.write_text(
+        """
+cars:
+  - reporting_marks: "GN"
+    car_number: "11234"
+    aar_type: "XM"
+    length: 40
+""",
+        encoding="utf-8",
+    )
+
+    old_paths = dict(server.CONFIGURED_PATHS)
+    try:
+        server.CONFIGURED_PATHS["layout"] = str(custom_layout)
+        server.CONFIGURED_PATHS["roster"] = str(custom_roster)
+        server.CONFIGURED_PATHS["traffic"] = None
+
+        data = server.load_app_data()
+        assert data["layout"].railroad_name == "Great Northern Railway"
+        assert data["layout"].division_name == "Cascade Division"
+        assert len(data["cars"]) == 1
+        assert data["cars"][0].reporting_marks == "GN"
+        assert data["cars"][0].car_number == "11234"
+    finally:
+        server.CONFIGURED_PATHS.update(old_paths)
+
+
 def test_all_print_templates_share_base_css():
     """All 15 printable templates pull common CSS from templates/shared/ (no duplicates, no leaked Jinja)."""
     from opstools.models.roster import Car

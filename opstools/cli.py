@@ -546,7 +546,13 @@ def cmd_import_waybills_csv(args):
 
 def cmd_serve(args):
     from opstools.web.server import run_server
-    run_server(host=args.host, port=args.port)
+    run_server(
+        host=args.host,
+        port=args.port,
+        layout=args.layout,
+        roster=args.roster,
+        traffic=args.traffic,
+    )
 
 
 def build_parser():
@@ -755,6 +761,9 @@ def build_parser():
     p_srv = subparsers.add_parser("serve", help="Launch local web application & mobile conductor screen")
     p_srv.add_argument("--port", "-p", type=int, default=8000, help="Port to listen on (default 8000)")
     p_srv.add_argument("--host", default="0.0.0.0", help="Host binding (default 0.0.0.0)")
+    p_srv.add_argument("--layout", "-l", help="Path to layout YAML (default: packaged sample_layout.yaml)")
+    p_srv.add_argument("--roster", "-r", help="Path to roster YAML or CSV (default: packaged sample_roster.yaml)")
+    p_srv.add_argument("--traffic", "-t", help="Path to traffic YAML or CSV (default: packaged sample_traffic.yaml)")
     p_srv.set_defaults(func=cmd_serve)
 
     # import

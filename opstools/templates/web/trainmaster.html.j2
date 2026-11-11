@@ -391,10 +391,15 @@
     </div>
     <div class="metric-card">
       <span class="metric-label">Float Bridge Trim</span>
+      {% if float_manifest %}
       <span class="metric-value" style="color: {% if float_manifest.is_balanced %}#22c55e{% else %}#f59e0b{% endif %};">
         {{ float_manifest.weight_delta_tons }}t &Delta;
       </span>
       <span class="metric-note">{% if float_manifest.is_balanced %}Lateral Trim: SAFE (&le;15t){% else %}CAUTION: Heavy List{% endif %}</span>
+      {% else %}
+      <span class="metric-value" style="color: #64748b; font-size: 1.25rem;">N/A</span>
+      <span class="metric-note">No car float track on layout</span>
+      {% endif %}
     </div>
   </div>
 
@@ -480,6 +485,7 @@
       </div>
 
       <!-- Marine Transfer Bar -->
+      {% if float_manifest %}
       <div class="marine-card">
         <div>
           <div style="font-size: 0.85rem; font-weight: 800; color: #fff;">{{ float_manifest.float_name }} &bull; {{ float_manifest.tugboat }}</div>
@@ -494,6 +500,7 @@
           <div style="font-size: 0.72rem; color: #cbd5e1;">Port: {{ float_manifest.total_port_tons }}t | Stbd: {{ float_manifest.total_starboard_tons }}t</div>
         </div>
       </div>
+      {% endif %}
 
       <!-- Yard Track Occupancy Table -->
       <table class="yard-table">

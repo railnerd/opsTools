@@ -35,20 +35,45 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 DATA_DIR = BASE_DIR / "data"
 WEB_TEMPLATE_DIR = BASE_DIR / "templates" / "web"
 
+# Configured paths for the running server instance
+CONFIGURED_PATHS = {
+    "roster": None,
+    "layout": None,
+    "traffic": None,
+}
+
 
 def load_app_data():
-    with open(DATA_DIR / "sample_roster.yaml", "r", encoding="utf-8") as f:
-        r_data = yaml.safe_load(f)
-    with open(DATA_DIR / "sample_layout.yaml", "r", encoding="utf-8") as f:
-        l_data = yaml.safe_load(f)
-    with open(DATA_DIR / "sample_traffic.yaml", "r", encoding="utf-8") as f:
-        t_data = yaml.safe_load(f)
+    roster_path = Path(CONFIGURED_PATHS["roster"]) if CONFIGURED_PATHS["roster"] else DATA_DIR / "sample_roster.yaml"
+    layout_path = Path(CONFIGURED_PATHS["layout"]) if CONFIGURED_PATHS["layout"] else DATA_DIR / "sample_layout.yaml"
+    traffic_path = Path(CONFIGURED_PATHS["traffic"]) if CONFIGURED_PATHS["traffic"] else DATA_DIR / "sample_traffic.yaml"
 
-    cars = [Car(**item) for item in r_data.get("cars", [])]
+    # Support CSV or YAML for roster
+    if roster_path.suffix.lower() == ".csv":
+        from opstools.importers.csv_importer import import_roster_csv
+        cars = import_roster_csv(roster_path)
+    else:
+        with open(roster_path, "r", encoding="utf-8") as f:
+            r_data = yaml.safe_load(f) or {}
+        cars = [Car(**item) for item in r_data.get("cars", [])]
+
+    # Support layout YAML
+    with open(layout_path, "r", encoding="utf-8") as f:
+        l_data = yaml.safe_load(f) or {}
     layout = Layout(**l_data)
-    waybills = [WaybillRecord(**item) for item in t_data.get("waybills", [])]
-    empty_cars = [EmptyCarRecord(**item) for item in t_data.get("empty_cars", [])]
-    bad_orders = [BadOrderRecord(**item) for item in t_data.get("bad_orders", [])]
+
+    # Support CSV or YAML for traffic / waybills
+    if traffic_path.suffix.lower() == ".csv":
+        from opstools.importers.csv_importer import import_waybills_csv
+        waybills = import_waybills_csv(traffic_path)
+        empty_cars = []
+        bad_orders = []
+    else:
+        with open(traffic_path, "r", encoding="utf-8") as f:
+            t_data = yaml.safe_load(f) or {}
+        waybills = [WaybillRecord(**item) for item in t_data.get("waybills", [])]
+        empty_cars = [EmptyCarRecord(**item) for item in t_data.get("empty_cars", [])]
+        bad_orders = [BadOrderRecord(**item) for item in t_data.get("bad_orders", [])]
 
     engine = OpsEngine(
         layout=layout,
@@ -60,8 +85,14 @@ def load_app_data():
     all_sheets = engine.generate_all_switch_lists()
     primary_sheet = all_sheets[0] if all_sheets else engine.generate_switch_list()
     yard_sheet = engine.generate_yard_list()
-    float_manifest = engine.generate_car_float_manifest()
-    mole_sheet = engine.generate_mole_staging_sheet()
+    try:
+        float_manifest = engine.generate_car_float_manifest()
+    except Exception:
+        float_manifest = None
+    try:
+        mole_sheet = engine.generate_mole_staging_sheet()
+    except Exception:
+        mole_sheet = None
     timetable_engine = TimetableEngine(layout)
 
     return {
@@ -217,7 +248,17 @@ class OpsHttpHandler(http.server.BaseHTTPRequestHandler):
         print(f"[opsTools HTTP] {self.address_string()} - {format % args}")
 
 
-def run_server(host: str = "0.0.0.0", port: int = 8000):
+def run_server(
+    host: str = "0.0.0.0",
+    port: int = 8000,
+    layout: str = None,
+    roster: str = None,
+    traffic: str = None,
+):
+    CONFIGURED_PATHS["layout"] = layout
+    CONFIGURED_PATHS["roster"] = roster
+    CONFIGURED_PATHS["traffic"] = traffic
+
     server_address = (host, port)
     # Allow address reuse so stopping and restarting doesn't hit TIME_WAIT
     socketserver.TCPServer.allow_reuse_address = True
@@ -225,6 +266,12 @@ def run_server(host: str = "0.0.0.0", port: int = 8000):
         display_host = "localhost" if host == "0.0.0.0" else host
         print("\n=======================================================")
         print("🚂 opsTools Server Running!")
+        if layout:
+            print(f"📐 Layout File:      {layout}")
+        if roster:
+            print(f"📋 Roster File:      {roster}")
+        if traffic:
+            print(f"📦 Traffic File:     {traffic}")
         print(f"👉 Web Dashboard:    http://{display_host}:{port}/")
         print(f"🎖️  TrainMaster:      http://{display_host}:{port}/trainmaster")
         print(f"📱 Mobile Conductor: http://{display_host}:{port}/conductor")
