@@ -131,12 +131,13 @@ def test_dispatcher_train_sheet():
 def test_form19_train_orders():
     layout = _build_test_layout()
     engine = TimetableEngine(layout)
-    sheet = engine.generate_form19_order_sheet(date_str="OCTOBER 15, 1953", count_orders=4)
+    sheet = engine.generate_form19_order_sheet(count_orders=4)
 
     assert len(sheet.orders) == 4
     html = render_train_orders_form19(sheet)
     assert "FORM 19" in html
     assert "TRAIN ORDER NO." in html
+    assert "DATE:" not in html
     assert "CONDUCTOR AND ENGINEMAN MUST EACH HAVE A COPY" in html
     assert "order-slip" in html
 

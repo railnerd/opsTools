@@ -366,7 +366,7 @@ def cmd_train_orders(args):
     layout_path = Path(args.layout) if args.layout else DATA_DIR / "sample_layout.yaml"
     layout = Layout(**load_yaml(layout_path))
     engine = TimetableEngine(layout)
-    date_str = getattr(args, "date", "OCTOBER 15, 1953")
+    date_str = getattr(args, "date", "")
     sheets = getattr(args, "sheets", 2)
     order_sheet = engine.generate_form19_order_sheet(date_str=date_str, count_orders=sheets * 2)
     html = render_train_orders_form19(order_sheet)
@@ -661,7 +661,6 @@ def build_parser():
         help="Generate blank Form 19 Train Order operator pads (2 per sheet)",
     )
     p_to.add_argument("--layout", "-l", help="Path to layout YAML")
-    p_to.add_argument("--date", default="OCTOBER 15, 1953", help="Date string on forms")
     p_to.add_argument("--sheets", type=int, default=2, help="Number of 2-order sheets to generate (default: 2)")
     p_to.add_argument("--output", "-o", default="output/train_orders_form19.html", help="Output HTML path")
     p_to.set_defaults(func=cmd_train_orders)

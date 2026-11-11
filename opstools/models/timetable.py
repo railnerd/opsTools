@@ -96,7 +96,7 @@ class Form19BlankOrder(BaseModel):
     Blank Form 19 Train Order slip template.
     """
     order_number: str = ""
-    date_str: str = "OCTOBER 15, 1953"
+    date_str: str = ""
     to_train: str = ""
     at_station: str = ""
     body_text: str = ""
@@ -108,7 +108,7 @@ class Form19BlankOrder(BaseModel):
 
 class Form19OrderSheet(BaseModel):
     railroad_name: str = "SOUTHERN PACIFIC COMPANY"
-    date_str: str = "OCTOBER 15, 1953"
+    date_str: str = ""
     orders: List[Form19BlankOrder] = Field(default_factory=list)
 
 

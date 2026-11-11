@@ -121,9 +121,9 @@
 
   .meta-row {
     display: flex;
-    justify-content: space-between;
+    justify-content: center;
     margin-top: 5px;
-    font-size: 9pt;
+    font-size: 10pt;
     font-weight: bold;
     border-bottom: 1px solid #000;
     padding-bottom: 4px;
@@ -247,10 +247,7 @@
 
       <div class="meta-row">
         <div class="order-no-box">
-          TRAIN ORDER NO. <span class="underline-fill">{{ order.order_number }}</span>
-        </div>
-        <div>
-          DATE: <span class="underline-fill" style="min-width: 130px;">{{ order.date_str }}</span>
+          TRAIN ORDER NO. <span class="underline-fill" style="min-width: 140px;">{{ order.order_number }}</span>
         </div>
       </div>
 

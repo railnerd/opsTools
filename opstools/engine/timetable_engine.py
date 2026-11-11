@@ -287,7 +287,7 @@ class TimetableEngine:
 
     def generate_form19_order_sheet(
         self,
-        date_str: str = "OCTOBER 15, 1953",
+        date_str: str = "",
         count_orders: int = 4,
     ) -> Form19OrderSheet:
         """
