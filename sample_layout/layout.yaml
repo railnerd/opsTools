@@ -24,12 +24,6 @@ stations:
         industry_name: "Santa Maria Valley RR / Santa Fe Interchange"
         connecting_railroads: ["SMV", "ATSF"]
         junction_name: "Guadalupe"
-      - name: "East Staging (Mainline)"
-        track_type: "staging"
-        capacity_cars: 12
-        industry_name: "SP Coast Mainline / Overland Connections"
-        connecting_railroads: ["SP", "UP", "CNW"]
-        junction_name: "Ogden"
       - name: "West Staging Track 1 (Mole)"
         track_type: "staging"
         capacity_cars: 12
@@ -113,6 +107,12 @@ stations:
         track_type: "team"
         capacity_cars: 3
         industry_name: "Local Public Delivery"
+      - name: "East Staging (Mainline)"
+        track_type: "staging"
+        capacity_cars: 12
+        industry_name: "SP Coast Mainline / Overland Connections"
+        connecting_railroads: ["SP", "UP", "CNW"]
+        junction_name: "Ogden"
 
 # Scheduled Operating Trains
 trains:
