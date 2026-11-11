@@ -28,6 +28,7 @@ from opstools.renderers.dispatch_renderer import (
     render_clearance_form_a,
     render_track_warrant,
 )
+from opstools.renderers.topology_renderer import render_layout_topology
 from opstools.engine.ops_engine import OpsEngine
 from opstools.engine.timetable_engine import TimetableEngine
 from opstools.discovery import resolve_layout_files
@@ -240,6 +241,25 @@ class OpsHttpHandler(http.server.BaseHTTPRequestHandler):
                 sheet = data["timetable_engine"].generate_track_warrant_sheet(sheet_count=1, full_sheet=is_full)
                 html = render_track_warrant(sheet)
                 self._send_html(html)
+            elif path in ("/print/topology", "/topology", "/schematic", "/track-chart"):
+                fmt = query.get("format", ["html"])[0].lower()
+                content = render_layout_topology(data["layout"], format=fmt)
+                if fmt == "svg":
+                    encoded = content.encode("utf-8")
+                    self.send_response(200)
+                    self.send_header("Content-Type", "image/svg+xml; charset=utf-8")
+                    self.send_header("Content-Length", str(len(encoded)))
+                    self.end_headers()
+                    self.wfile.write(encoded)
+                elif fmt in ("mermaid", "mmd", "text", "txt"):
+                    encoded = content.encode("utf-8")
+                    self.send_response(200)
+                    self.send_header("Content-Type", "text/plain; charset=utf-8")
+                    self.send_header("Content-Length", str(len(encoded)))
+                    self.end_headers()
+                    self.wfile.write(encoded)
+                else:
+                    self._send_html(content)
             else:
                 self.send_error(404, f"Path not found: {self.path}")
         except Exception as e:

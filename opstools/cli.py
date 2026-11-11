@@ -28,6 +28,7 @@ from opstools.renderers.dispatch_renderer import (
     render_clearance_form_a,
     render_track_warrant,
 )
+from opstools.renderers.topology_renderer import render_layout_topology
 from opstools.engine.ops_engine import OpsEngine
 from opstools.engine.timetable_engine import TimetableEngine
 from opstools.importers.opsig import (
@@ -495,6 +496,25 @@ def cmd_track_warrant(args):
     print(f"Successfully generated {len(warrant_sheet.warrants)} blank Track Warrant forms ({mode_str}, {sheets} sheets) to: {out}")
 
 
+def cmd_topology(args):
+    layout_path, _, _ = resolve_layout_files(layout_dir=getattr(args, "layout_dir", None), layout_file=args.layout)
+    layout = Layout(**load_yaml(layout_path))
+    fmt = getattr(args, "format", "html").lower()
+    content = render_layout_topology(layout, format=fmt)
+
+    ext_map = {
+        "html": "layout_topology.html",
+        "svg": "layout_topology.svg",
+        "mermaid": "layout_topology.mmd",
+        "mmd": "layout_topology.mmd",
+    }
+    default_name = ext_map.get(fmt, "layout_topology.html")
+    out = _resolve_out(args, default_name, layout=layout)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(content, encoding="utf-8")
+    print(f"Successfully generated Layout Topology ({fmt.upper()}) to: {out}")
+
+
 
 def cmd_opsig_fetch(args):
     regions = list(OPSIG_URLS.keys()) if args.region == "all" else [args.region.lower()]
@@ -832,6 +852,16 @@ def build_parser():
     p_tw.add_argument("--output", "-o", default=None, help="Output HTML path (default: <out-dir>/track_warrants.html)")
     p_tw.set_defaults(func=cmd_track_warrant)
 
+    # topology / schematic / track-chart / map
+    p_topo = subparsers.add_parser(
+        "topology",
+        parents=[p_layout_opts],
+        aliases=["schematic", "track-chart", "map"],
+        help="Generate schematic track chart and topology diagram (HTML, SVG, or Mermaid)",
+    )
+    p_topo.add_argument("--format", "-f", choices=["html", "svg", "mermaid", "mmd"], default="html", help="Output format (default: html)")
+    p_topo.add_argument("--output", "-o", default=None, help="Output file path (default: <out-dir>/layout_topology.<ext>)")
+    p_topo.set_defaults(func=cmd_topology)
 
     # opsig
     p_opsig = subparsers.add_parser("opsig", help="Import, search, and generate waybills from the OpSIG Industry Database")

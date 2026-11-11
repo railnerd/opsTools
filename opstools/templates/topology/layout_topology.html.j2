@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{{ layout.railroad_name }} &bull; Schematic Track Chart &amp; Layout Topology</title>
+<style>
+  :root {
+    --bg: #090d16;
+    --surface: #111827;
+    --surface-card: #1f2937;
+    --surface-hover: #374151;
+    --border: #374151;
+    --text: #f9fafb;
+    --text-muted: #9ca3af;
+    --main-blue: #3b82f6;
+    --siding-cyan: #38bdf8;
+    --staging-red: #ef4444;
+    --float-teal: #14b8a6;
+    --interchange-amber: #f59e0b;
+    --industry-emerald: #10b981;
+    --yard-slate: #94a3b8;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+    padding-bottom: 3rem;
+  }
+
+  .controls-bar {
+    position: sticky;
+    top: 0;
+    z-index: 1000;
+    background: #0f172a;
+    border-bottom: 1px solid var(--border);
+    padding: 0.6rem 1.25rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.3);
+  }
+
+  .brand-group {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+  }
+  .brand-title {
+    font-size: 1rem;
+    font-weight: 800;
+    letter-spacing: 0.5px;
+    color: #fff;
+  }
+  .brand-sub {
+    font-size: 0.75rem;
+    color: var(--text-muted);
+  }
+
+  .btn-group {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+  }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    background: var(--surface-card);
+    color: #e5e7eb;
+    border: 1px solid var(--border);
+    padding: 0.4rem 0.75rem;
+    font-size: 0.8rem;
+    font-weight: 600;
+    border-radius: 6px;
+    text-decoration: none;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .btn:hover {
+    background: var(--surface-hover);
+    color: #fff;
+    border-color: #6b7280;
+  }
+  .btn-primary {
+    background: #2563eb;
+    border-color: #3b82f6;
+    color: #fff;
+  }
+  .btn-primary:hover {
+    background: #1d4ed8;
+  }
+  .btn-print {
+    background: #059669;
+    border-color: #10b981;
+    color: #fff;
+  }
+  .btn-print:hover {
+    background: #047857;
+  }
+
+  /* Main Container */
+  .container {
+    max-width: 1500px;
+    margin: 1.25rem auto;
+    padding: 0 1.25rem;
+  }
+
+  /* Statistics Strip */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 0.75rem;
+    margin-bottom: 1.25rem;
+  }
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0.85rem 1rem;
+    position: relative;
+    overflow: hidden;
+  }
+  .stat-card::before {
+    content: "";
+    position: absolute;
+    top: 0; left: 0; bottom: 0;
+    width: 4px;
+    background: var(--accent, #64748b);
+  }
+  .stat-label {
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--text-muted);
+    margin-bottom: 0.25rem;
+  }
+  .stat-value {
+    font-size: 1.4rem;
+    font-weight: 800;
+    color: #fff;
+  }
+  .stat-sub {
+    font-size: 0.75rem;
+    color: var(--text-muted);
+    margin-top: 0.15rem;
+  }
+
+  /* Callout Highlights Strip */
+  .callouts-banner {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+    margin-bottom: 1.25rem;
+  }
+  @media (max-width: 900px) {
+    .callouts-banner { grid-template-columns: 1fr; }
+  }
+
+  .callout-box {
+    border-radius: 8px;
+    padding: 1rem 1.25rem;
+    border: 1.5px solid;
+    position: relative;
+  }
+  .callout-box.staging {
+    background: rgba(69, 10, 10, 0.4);
+    border-color: #ef4444;
+  }
+  .callout-box.float {
+    background: rgba(4, 47, 46, 0.4);
+    border-color: #14b8a6;
+  }
+  .callout-title {
+    font-size: 0.95rem;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 0.4rem;
+  }
+  .callout-box.staging .callout-title { color: #fca5a5; }
+  .callout-box.float .callout-title { color: #5eead4; }
+  .callout-desc {
+    font-size: 0.82rem;
+    color: #e2e8f0;
+    line-height: 1.4;
+  }
+  .callout-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin-top: 0.5rem;
+  }
+  .pill {
+    font-size: 0.72rem;
+    font-weight: 700;
+    padding: 0.2rem 0.5rem;
+    border-radius: 4px;
+    letter-spacing: 0.3px;
+  }
+  .pill-staging { background: #991b1b; color: #fee2e2; }
+  .pill-float { background: #115e59; color: #ccfbf1; }
+  .pill-warn { background: #854d0e; color: #fef08a; }
+
+  /* Schematic SVG Wrapper */
+  .schematic-section {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    margin-bottom: 1.5rem;
+    overflow: hidden;
+  }
+  .schematic-hdr {
+    padding: 0.75rem 1rem;
+    background: #1e293b;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .schematic-title {
+    font-size: 0.9rem;
+    font-weight: 800;
+    letter-spacing: 0.5px;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: #fff;
+  }
+  .schematic-viewport {
+    overflow-x: auto;
+    padding: 1rem;
+    background: #0f172a;
+  }
+  .topology-svg {
+    min-width: 900px;
+    display: block;
+    height: auto;
+  }
+
+  /* Stations Breakdown Section */
+  .section-hdr {
+    margin: 1.5rem 0 0.85rem 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .section-title {
+    font-size: 1.1rem;
+    font-weight: 800;
+    letter-spacing: 0.5px;
+    color: #fff;
+  }
+
+  .station-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+    gap: 1rem;
+  }
+  .station-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+  .station-card-hdr {
+    background: #1e293b;
+    border-bottom: 1px solid var(--border);
+    padding: 0.75rem 1rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .stn-name {
+    font-size: 1rem;
+    font-weight: 800;
+    color: #fff;
+  }
+  .stn-mp {
+    font-size: 0.75rem;
+    font-family: monospace;
+    color: var(--siding-cyan);
+    font-weight: 700;
+  }
+  .stn-fac {
+    padding: 0.35rem 1rem;
+    font-size: 0.72rem;
+    color: var(--text-muted);
+    border-bottom: 1px solid rgba(255,255,255,0.05);
+    background: rgba(15, 23, 42, 0.4);
+    display: flex;
+    gap: 0.4rem;
+    flex-wrap: wrap;
+  }
+  .fac-badge {
+    background: #334155;
+    color: #e2e8f0;
+    padding: 1px 4px;
+    border-radius: 3px;
+    font-family: monospace;
+    font-weight: 700;
+  }
+
+  .track-list {
+    list-style: none;
+    padding: 0.5rem 0;
+    flex: 1;
+  }
+  .track-item {
+    padding: 0.45rem 1rem;
+    border-bottom: 1px solid rgba(255,255,255,0.04);
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 0.5rem;
+    font-size: 0.8rem;
+  }
+  .track-item:last-child { border-bottom: none; }
+  .track-main {
+    flex: 1;
+  }
+  .track-name {
+    font-weight: 700;
+    color: #f3f4f6;
+  }
+  .track-detail {
+    font-size: 0.72rem;
+    color: var(--text-muted);
+    margin-top: 2px;
+  }
+  .badge-type {
+    font-size: 0.65rem;
+    font-weight: 800;
+    padding: 2px 6px;
+    border-radius: 4px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    white-space: nowrap;
+  }
+  .badge-staging { background: #7f1d1d; color: #fecaca; border: 1px solid #ef4444; }
+  .badge-float { background: #134e4a; color: #99f6e4; border: 1px solid #14b8a6; }
+  .badge-interchange { background: #78350f; color: #fef3c7; border: 1px solid #f59e0b; }
+  .badge-siding { background: #0c4a6e; color: #bae6fd; }
+  .badge-yard { background: #334155; color: #e2e8f0; }
+  .badge-industry { background: #064e3b; color: #a7f3d0; }
+  .badge-team { background: #4c1d95; color: #ddd6fe; }
+
+  /* Mermaid Modal / Drawer */
+  #mermaid-view {
+    display: none;
+    margin-bottom: 1.5rem;
+    background: #0f172a;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 1rem;
+  }
+  .mermaid-code-box {
+    background: #111827;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 1rem;
+    font-family: monospace;
+    font-size: 0.8rem;
+    color: #38bdf8;
+    overflow-x: auto;
+    white-space: pre;
+    max-height: 400px;
+  }
+
+  @media print {
+    body { background: #fff; color: #000; padding: 0; }
+    .controls-bar, .btn-group, .header-actions, .nav-btn { display: none !important; }
+    .schematic-section, .stat-card, .station-card, .callout-box {
+      border: 1px solid #ccc !important;
+      background: #fff !important;
+      color: #000 !important;
+      break-inside: avoid;
+    }
+    .callout-box.staging { border-color: #b91c1c !important; }
+    .callout-box.float { border-color: #0f766e !important; }
+    .schematic-viewport { background: #fff !important; }
+    .stat-value, .brand-title, .section-title, .stn-name { color: #000 !important; }
+    .topology-svg rect[fill="#0f172a"] { fill: #f8fafc !important; }
+    .topology-svg text { fill: #0f172a !important; }
+    .topology-svg line[stroke="#1e293b"] { stroke: #cbd5e1 !important; }
+    .topology-svg rect[fill="#1e293b"] { fill: #f1f5f9 !important; stroke: #94a3b8 !important; }
+    @page { size: landscape; margin: 0.4in; }
+  }
+</style>
+</head>
+<body>
+
+<header class="controls-bar">
+  <div class="brand-group">
+    <div>
+      <div class="brand-title">🗺️ {{ layout.railroad_name }} &bull; Layout Topology Chart</div>
+      <div class="brand-sub">Division: {{ layout.division_name | default("Main Division") }} &bull; Era: {{ layout.era | default("October 1953") }}</div>
+    </div>
+  </div>
+  <div class="btn-group">
+    <button class="btn btn-print" onclick="window.print()">🖨️ Print Track Chart</button>
+    <button class="btn" id="btn-toggle-mermaid" onclick="toggleMermaid()">📊 View Mermaid Code</button>
+    <button class="btn" onclick="copyMermaid()">📋 Copy Mermaid</button>
+    <a href="/trainmaster" class="btn" style="background: #b45309; border-color: #f59e0b;">🎖️ TrainMaster</a>
+    <a href="/" class="btn">&larr; Web Dashboard</a>
+  </div>
+</header>
+
+<div class="container">
+
+  <!-- Summary Statistics Banner -->
+  <div class="stats-grid">
+    <div class="stat-card" style="--accent: #3b82f6;">
+      <div class="stat-label">Mainline Stations</div>
+      <div class="stat-value">{{ stats.station_count }}</div>
+      <div class="stat-sub">{{ stats.line_miles }} Route Miles</div>
+    </div>
+    <div class="stat-card" style="--accent: #10b981;">
+      <div class="stat-label">Total Tracks</div>
+      <div class="stat-value">{{ stats.total_tracks }}</div>
+      <div class="stat-sub">{{ stats.total_capacity_cars }} Car Spots</div>
+    </div>
+    <div class="stat-card" style="--accent: #ef4444;">
+      <div class="stat-label">Staging Mole Capacity</div>
+      <div class="stat-value">{{ stats.staging_capacity_cars }} <span style="font-size: 0.9rem; font-weight: normal;">cars</span></div>
+      <div class="stat-sub">{{ stats.staging_tracks_count }} Off-Layout Tracks</div>
+    </div>
+    {% if layout.has_car_float %}
+    <div class="stat-card" style="--accent: #14b8a6;">
+      <div class="stat-label">Marine Float Slip</div>
+      <div class="stat-value">{{ stats.float_capacity_cars }} <span style="font-size: 0.9rem; font-weight: normal;">cars</span></div>
+      <div class="stat-sub">{{ stats.float_tracks_count }} Float Slip Apron</div>
+    </div>
+    {% endif %}
+    <div class="stat-card" style="--accent: #f59e0b;">
+      <div class="stat-label">Interchanges</div>
+      <div class="stat-value">{{ stats.interchange_tracks_count }}</div>
+      <div class="stat-sub">{{ stats.foreign_railroads | join(", ") if stats.foreign_railroads else "Foreign Roads" }}</div>
+    </div>
+    <div class="stat-card" style="--accent: #8b5cf6;">
+      <div class="stat-label">Industry &amp; Team</div>
+      <div class="stat-value">{{ stats.industry_tracks_count }}</div>
+      <div class="stat-sub">Customer Freight Spurs</div>
+    </div>
+  </div>
+
+  <!-- Special Gateways & Operations Callouts -->
+  <div class="callouts-banner">
+    <!-- Staging Mole Callout -->
+    <div class="callout-box staging">
+      <div class="callout-title">
+        <span>🦔 Active Staging Mole &amp; Off-Layout Gateway Yards</span>
+      </div>
+      <p class="callout-desc">
+        Active staging allows trains to arrive from and depart to the outside world, honoring John Armstrong's classic 1978 concept of <em>"The Mole"</em>. Sleeve waybill packs are turned and staged between operating sessions.
+      </p>
+      <div class="callout-pills">
+        {% for stn, trk in stats.staging_tracks %}
+        <span class="pill pill-staging">
+          {{ stn.name }}: {{ trk.name }} ({{ trk.capacity_cars }} cars)
+          {% if trk.connecting_railroads %}&bull; RRs: {{ trk.connecting_railroads | join('/') }}{% endif %}
+        </span>
+        {% else %}
+        <span class="pill pill-staging">No staging tracks currently configured</span>
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- Marine Car Float Callout -->
+    {% if layout.has_car_float %}
+    <div class="callout-box float">
+      <div class="callout-title">
+        <span>🚢 Marine Transportation &amp; Car Float Slips</span>
+      </div>
+      <p class="callout-desc">
+        Marine transfer aprons connect the railroad to isolated island terminals or foreign railroads across deepwater harbors. Form 3201 tracks Port &amp; Starboard barge trim to prevent vessel list.
+      </p>
+      <div class="callout-pills">
+        {% for stn, trk in stats.float_tracks %}
+        <span class="pill pill-float">{{ stn.name }}: {{ trk.name }} (Cap: {{ trk.capacity_cars }} cars)</span>
+        {% if trk.idler_required %}
+        <span class="pill pill-warn">⚠️ Reach/Idler Flat Required (Engine weight restricted)</span>
+        {% endif %}
+        {% endfor %}
+        {% for m in layout.marine_transfers %}
+        <span class="pill pill-float">Barge: {{ m.float_name }} ({{ m.tugboat }}) &bull; {{ m.origin_terminal }} &rarr; {{ m.apron_track }}</span>
+        {% endfor %}
+      </div>
+    </div>
+    {% else %}
+    <div class="callout-box" style="background: rgba(30, 41, 59, 0.4); border-color: #475569;">
+      <div class="callout-title" style="color: #cbd5e1;">
+        <span>🏢 Classification &amp; Foreign Interchanges</span>
+      </div>
+      <p class="callout-desc">
+        {{ layout.railroad_name }} handles direct interchange with foreign connections: <strong>{{ stats.foreign_railroads | join(', ') if stats.foreign_railroads else 'Local Junctions' }}</strong>.
+      </p>
+      <div class="callout-pills">
+        {% for stn, trk in stats.interchange_tracks %}
+        <span class="pill" style="background: #451a03; color: #fef3c7; border: 1px solid #f59e0b;">
+          {{ stn.name }}: {{ trk.name }} ({{ trk.connecting_railroads | join(', ') }})
+        </span>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- Mermaid Code Drawer (Hidden by default) -->
+  <div id="mermaid-view">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
+      <span style="font-weight: 800; font-size: 0.85rem; color: #fff;">📊 Mermaid Flowchart Diagram Syntax (graph LR)</span>
+      <button class="btn" style="padding: 2px 8px; font-size: 0.72rem;" onclick="copyMermaid()">Copy to Clipboard</button>
+    </div>
+    <div class="mermaid-code-box" id="mermaid-text">{{ mermaid_code }}</div>
+  </div>
+
+  <!-- Interactive SVG Track Chart Section -->
+  <div class="schematic-section">
+    <div class="schematic-hdr">
+      <div class="schematic-title">
+        <span>🛤️ Condensed Schematic Profile &amp; Track Chart</span>
+      </div>
+      <div style="font-size: 0.75rem; color: var(--text-muted);">
+        Scale: West-to-East Sequential Order &bull; Scroll horizontally to inspect full route
+      </div>
+    </div>
+    <div class="schematic-viewport">
+      {{ svg_chart | safe }}
+    </div>
+  </div>
+
+  <!-- Station By Station Breakdown -->
+  <div class="section-hdr">
+    <h2 class="section-title">🏢 Station Track Roll Call &amp; Industry Capacities</h2>
+    <span style="font-size: 0.8rem; color: var(--text-muted);">
+      {{ layout.stations | length }} Stations along the line
+    </span>
+  </div>
+
+  <div class="station-grid">
+    {% for stn in stations %}
+    <div class="station-card">
+      <div class="station-card-hdr">
+        <div>
+          <div class="stn-name">{{ stn.name }} {% if stn.code %}<span style="color: var(--text-muted); font-size: 0.85rem;">[{{ stn.code }}]</span>{% endif %}</div>
+        </div>
+        <div style="text-align: right;">
+          <div class="stn-mp">{% if stn.milepost is not none %}MP {{ "%.1f"|format(stn.milepost) }}{% else %}#{{ stn.order }}{% endif %}</div>
+          {% if stn.train_order_office %}
+          <div style="font-size: 0.68rem; color: #f87171; font-weight: 700;">🚩 Open TO</div>
+          {% endif %}
+        </div>
+      </div>
+
+      {% if stn.facilities %}
+      <div class="stn-fac">
+        <span style="font-weight: 700;">Facilities:</span>
+        {% for f in stn.facilities %}
+        <span class="fac-badge" title="{{ f }}">{{ f }}</span>
+        {% endfor %}
+      </div>
+      {% endif %}
+
+      <ul class="track-list">
+        {% for trk in stn.tracks %}
+        {% set t_type = trk.track_type.value if trk.track_type.value is defined else trk.track_type|string %}
+        <li class="track-item">
+          <div class="track-main">
+            <div class="track-name">{{ trk.name }}</div>
+            {% if trk.industry_name %}
+            <div class="track-detail" style="color: #cbd5e1;">🏭 {{ trk.industry_name }}</div>
+            {% endif %}
+            {% if trk.connecting_railroads %}
+            <div class="track-detail" style="color: #fef08a;">🔄 Connecting RRs: {{ trk.connecting_railroads | join(', ') }}</div>
+            {% endif %}
+            {% if trk.idler_required %}
+            <div class="track-detail" style="color: #fca5a5; font-weight: 700;">⚠️ Idler Flatcar Reach Required</div>
+            {% endif %}
+            {% if trk.commodities_received or trk.commodities_shipped %}
+            <div class="track-detail">
+              {% if trk.commodities_received %}Recv: {{ trk.commodities_received | join(', ') }}{% endif %}
+              {% if trk.commodities_shipped %}&bull; Ship: {{ trk.commodities_shipped | join(', ') }}{% endif %}
+            </div>
+            {% endif %}
+          </div>
+          <div style="text-align: right;">
+            {% if t_type == "staging" %}
+            <span class="badge-type badge-staging">🦔 Staging ({{ trk.capacity_cars }}c)</span>
+            {% elif t_type == "car_float" %}
+            <span class="badge-type badge-float">🚢 Float ({{ trk.capacity_cars }}c)</span>
+            {% elif t_type == "interchange" %}
+            <span class="badge-type badge-interchange">🔄 Interch ({{ trk.capacity_cars }}c)</span>
+            {% elif t_type == "siding" %}
+            <span class="badge-type badge-siding">⏸️ Siding ({{ trk.capacity_cars }}c)</span>
+            {% elif t_type == "yard" %}
+            <span class="badge-type badge-yard">🏢 Yard ({{ trk.capacity_cars }}c)</span>
+            {% elif t_type == "team" %}
+            <span class="badge-type badge-team">📦 Team ({{ trk.capacity_cars }}c)</span>
+            {% else %}
+            <span class="badge-type badge-industry">🏭 Spur ({{ trk.capacity_cars }}c)</span>
+            {% endif %}
+          </div>
+        </li>
+        {% else %}
+        <li class="track-item" style="color: var(--text-muted); font-style: italic;">No tracks registered for this station</li>
+        {% endfor %}
+      </ul>
+    </div>
+    {% endfor %}
+  </div>
+
+</div>
+
+<script>
+  function toggleMermaid() {
+    const el = document.getElementById('mermaid-view');
+    const btn = document.getElementById('btn-toggle-mermaid');
+    if (el.style.display === 'none' || el.style.display === '') {
+      el.style.display = 'block';
+      btn.innerText = '✕ Hide Mermaid';
+    } else {
+      el.style.display = 'none';
+      btn.innerText = '📊 View Mermaid Code';
+    }
+  }
+
+  function copyMermaid() {
+    const text = document.getElementById('mermaid-text').innerText;
+    navigator.clipboard.writeText(text).then(() => {
+      alert('Mermaid diagram code copied to clipboard!');
+    }).catch(err => {
+      console.error('Failed to copy', err);
+    });
+  }
+</script>
+</body>
+</html>

@@ -1,0 +1,369 @@
+"""
+Layout Topology and Schematic Track Chart Renderer for opsTools.
+Produces prototypical railroad schematic track charts (SVG), interactive HTML dashboards,
+and standard Mermaid graph diagrams calling out Staging Yards ('The Mole') and Marine Car Floats.
+"""
+
+from typing import List, Dict, Any
+from jinja2 import Environment, FileSystemLoader
+from pathlib import Path
+
+from opstools.models.layout import Layout, TrackType
+
+TEMPLATES_ROOT = Path(__file__).resolve().parent.parent / "templates"
+TEMPLATE_DIR = TEMPLATES_ROOT / "topology"
+
+
+def get_topology_env() -> Environment:
+    return Environment(
+        loader=FileSystemLoader([str(TEMPLATES_ROOT), str(TEMPLATE_DIR)]),
+        autoescape=True,
+        trim_blocks=True,
+        lstrip_blocks=True,
+    )
+
+
+def compute_topology_stats(layout: Layout) -> Dict[str, Any]:
+    """Computes operational and physical statistics for the layout topology."""
+    total_tracks = 0
+    total_capacity = 0
+    staging_tracks = []
+    staging_capacity = 0
+    float_tracks = []
+    float_capacity = 0
+    interchange_tracks = []
+    yard_tracks = []
+    industry_tracks = []
+    siding_tracks = []
+
+    foreign_railroads = set()
+    commodities_received = set()
+    commodities_shipped = set()
+
+    for stn in layout.stations:
+        for trk in stn.tracks:
+            total_tracks += 1
+            cap = trk.capacity_cars or 0
+            total_capacity += cap
+            t_type = trk.track_type.value if hasattr(trk.track_type, "value") else str(trk.track_type)
+
+            for rr in trk.connecting_railroads:
+                foreign_railroads.add(rr)
+            for cr in trk.commodities_received:
+                commodities_received.add(cr)
+            for cs in trk.commodities_shipped:
+                commodities_shipped.add(cs)
+
+            if t_type == "staging":
+                staging_tracks.append((stn, trk))
+                staging_capacity += cap
+            elif t_type == "car_float":
+                float_tracks.append((stn, trk))
+                float_capacity += cap
+            elif t_type == "interchange":
+                interchange_tracks.append((stn, trk))
+            elif t_type == "yard":
+                yard_tracks.append((stn, trk))
+            elif t_type == "siding":
+                siding_tracks.append((stn, trk))
+            else:
+                industry_tracks.append((stn, trk))
+
+    mps = [s.milepost for s in layout.stations if s.milepost is not None]
+    line_miles = (max(mps) - min(mps)) if len(mps) >= 2 else 0.0
+
+    return {
+        "station_count": len(layout.stations),
+        "total_tracks": total_tracks,
+        "total_capacity_cars": total_capacity,
+        "total_capacity": total_capacity,
+        "staging_tracks_count": len(staging_tracks),
+        "staging_capacity_cars": staging_capacity,
+        "staging_capacity": staging_capacity,
+        "staging_tracks": staging_tracks,
+        "float_tracks_count": len(float_tracks),
+        "float_capacity_cars": float_capacity,
+        "float_capacity": float_capacity,
+        "float_tracks": float_tracks,
+        "interchange_tracks_count": len(interchange_tracks),
+        "interchange_tracks": interchange_tracks,
+        "yard_tracks_count": len(yard_tracks),
+        "industry_tracks_count": len(industry_tracks),
+        "siding_tracks_count": len(siding_tracks),
+        "foreign_railroads": sorted(list(foreign_railroads)),
+        "commodities_received": sorted(list(commodities_received)),
+        "commodities_shipped": sorted(list(commodities_shipped)),
+        "line_miles": round(line_miles, 1),
+        "route_miles": round(line_miles, 1),
+        "marine_transfers_count": len(layout.marine_transfers),
+    }
+
+
+def generate_topology_mermaid(layout: Layout) -> str:
+    """
+    Generates standard Mermaid flowchart syntax (graph LR) representing
+    the layout's mainline topology, passing sidings, industry spurs,
+    with prominent callouts for Active Staging Yards and Marine Car Floats.
+    """
+    lines = [
+        "graph LR",
+        "  %% opsTools Layout Topology Diagram",
+        f"  %% Railroad: {layout.railroad_name}",
+        "  classDef mainTrack fill:#1e3a8a,stroke:#60a5fa,stroke-width:3px,color:#fff,font-weight:bold;",
+        "  classDef sidingTrack fill:#0f172a,stroke:#38bdf8,stroke-width:2px,color:#e2e8f0;",
+        "  classDef stagingTrack fill:#450a0a,stroke:#f87171,stroke-width:2px,color:#fee2e2,font-weight:bold;",
+        "  classDef floatTrack fill:#042f2e,stroke:#2dd4bf,stroke-width:2px,color:#ccfbf1,font-weight:bold;",
+        "  classDef yardTrack fill:#334155,stroke:#94a3b8,stroke-width:1px,color:#f8fafc;",
+        "  classDef interchangeTrack fill:#451a03,stroke:#fbbf24,stroke-width:2px,color:#fef3c7,font-weight:bold;",
+        "  classDef industryTrack fill:#064e3b,stroke:#34d399,stroke-width:1px,color:#ecfdf5;",
+    ]
+
+    stn_nodes = []
+    sorted_stns = sorted(layout.stations, key=lambda s: (s.order, s.milepost or 0.0))
+
+    for idx, stn in enumerate(sorted_stns):
+        stn_id = f"STN_{idx}"
+        code_str = f" [{stn.code}]" if stn.code else ""
+        mp_str = f" - MP {stn.milepost:.1f}" if stn.milepost is not None else ""
+        lines.append(f'  subgraph {stn_id} ["{stn.name}{code_str}{mp_str}"]')
+        lines.append("    direction TB")
+
+        main_id = f"{stn_id}_MAIN"
+        to_flag = " 🚩TO" if stn.train_order_office else ""
+        fac_str = f" ({''.join(stn.facilities)})" if stn.facilities else ""
+        lines.append(f'    {main_id}["══ Mainline{to_flag}{fac_str} ══"]:::mainTrack')
+        stn_nodes.append(main_id)
+
+        for t_idx, trk in enumerate(stn.tracks):
+            t_id = f"{stn_id}_T{t_idx}"
+            cap_str = f" ({trk.capacity_cars} cars)"
+            t_type = trk.track_type.value if hasattr(trk.track_type, "value") else str(trk.track_type)
+
+            if t_type == "staging":
+                rrs = f" [{', '.join(trk.connecting_railroads)}]" if trk.connecting_railroads else ""
+                lines.append(f'    {t_id}[/"🦔 STAGING: {trk.name}{rrs}{cap_str}"/]:::stagingTrack')
+                lines.append(f"    {main_id} -.-> {t_id}")
+            elif t_type == "car_float":
+                rrs = f" [{', '.join(trk.connecting_railroads)}]" if trk.connecting_railroads else ""
+                idler = " ⚠️Idler" if trk.idler_required else ""
+                lines.append(f'    {t_id}[["🚢 CAR FLOAT: {trk.name}{rrs}{idler}{cap_str}"]]:::floatTrack')
+                lines.append(f"    {main_id} === {t_id}")
+            elif t_type == "interchange":
+                rrs = f" [{', '.join(trk.connecting_railroads)}]" if trk.connecting_railroads else ""
+                lines.append(f'    {t_id}(["🔄 INTERCHANGE: {trk.name}{rrs}{cap_str}"]):::interchangeTrack')
+                lines.append(f"    {main_id} --- {t_id}")
+            elif t_type == "siding":
+                lines.append(f'    {t_id}["⏸️ Siding: {trk.name}{cap_str}"]:::sidingTrack')
+                lines.append(f"    {main_id} === {t_id}")
+            elif t_type == "yard":
+                lines.append(f'    {t_id}["🏢 Yard: {trk.name}{cap_str}"]:::yardTrack')
+                lines.append(f"    {main_id} --- {t_id}")
+            else:
+                ind_label = f" ({trk.industry_name})" if trk.industry_name else ""
+                icon = "📦" if t_type == "team" else "🏭"
+                lines.append(f'    {t_id}["{icon} {trk.name}{ind_label}{cap_str}"]:::industryTrack')
+                lines.append(f"    {main_id} --- {t_id}")
+
+        lines.append("  end")
+
+    # Connect mainlines along the route
+    for i in range(len(stn_nodes) - 1):
+        lines.append(f"  {stn_nodes[i]} ===== {stn_nodes[i+1]}")
+
+    return "\n".join(lines)
+
+
+def generate_topology_svg(layout: Layout) -> str:
+    """
+    Generates a crisp, responsive SVG schematic track chart of the layout,
+    complete with station mileposts, turnouts, passing sidings, industry spurs,
+    and distinct highlighted callouts for Staging Yards and Marine Car Floats.
+    """
+    sorted_stns = sorted(layout.stations, key=lambda s: (s.order, s.milepost or 0.0))
+    stn_count = max(len(sorted_stns), 1)
+
+    stn_width = 340
+    margin_left = 90
+    margin_right = 90
+    svg_width = margin_left + (stn_count * stn_width) + margin_right
+    svg_height = 700
+
+    main_y = 350
+    siding_y = 270
+
+    elements: List[str] = []
+
+    # Background canvas
+    elements.append(f'<rect width="{svg_width}" height="{svg_height}" fill="#0f172a" rx="12"/>')
+    # Grid lines / milepost backdrop
+    elements.append(f'<line x1="{margin_left}" y1="80" x2="{svg_width - margin_right}" y2="80" stroke="#334155" stroke-dasharray="4,4" stroke-width="1"/>')
+    elements.append(f'<text x="{margin_left}" y="65" fill="#94a3b8" font-family="monospace" font-size="11" font-weight="bold">CONDENSED PROFILE &amp; SCHEMATIC TRACK CHART &bull; {layout.railroad_name.upper()}</text>')
+
+    # Main track continuous line
+    main_start_x = margin_left - 30
+    main_end_x = margin_left + (stn_count * stn_width) + 30
+    elements.append(f'<line x1="{main_start_x}" y1="{main_y}" x2="{main_end_x}" y2="{main_y}" stroke="#60a5fa" stroke-width="5" stroke-linecap="round"/>')
+    elements.append(f'<text x="{main_start_x - 10}" y="{main_y + 4}" fill="#60a5fa" font-family="sans-serif" font-size="11" font-weight="bold" text-anchor="end">WEST</text>')
+    elements.append(f'<text x="{main_end_x + 10}" y="{main_y + 4}" fill="#60a5fa" font-family="sans-serif" font-size="11" font-weight="bold" text-anchor="start">EAST</text>')
+
+    for idx, stn in enumerate(sorted_stns):
+        stn_x = margin_left + (idx * stn_width) + (stn_width // 2)
+
+        # Station centerline
+        elements.append(f'<line x1="{stn_x}" y1="90" x2="{stn_x}" y2="620" stroke="#1e293b" stroke-width="1.5" stroke-dasharray="2,3"/>')
+
+        # Station Header Box
+        elements.append(f'<rect x="{stn_x - 110}" y="95" width="220" height="65" rx="6" fill="#1e293b" stroke="#3b82f6" stroke-width="1.5"/>')
+        code_badge = f"[{stn.code}]" if stn.code else ""
+        elements.append(f'<text x="{stn_x}" y="118" fill="#ffffff" font-family="sans-serif" font-size="14" font-weight="bold" text-anchor="middle">{stn.name} {code_badge}</text>')
+
+        mp_text = f"MP {stn.milepost:.1f}" if stn.milepost is not None else f"Station #{stn.order}"
+        to_text = " &bull; 🚩 Open TO Office" if stn.train_order_office else ""
+        elements.append(f'<text x="{stn_x}" y="136" fill="#94a3b8" font-family="sans-serif" font-size="10" text-anchor="middle">{mp_text}{to_text}</text>')
+
+        if stn.facilities:
+            fac_str = " ".join(stn.facilities)
+            elements.append(f'<text x="{stn_x}" y="152" fill="#38bdf8" font-family="monospace" font-size="10" font-weight="bold" text-anchor="middle">FACILITIES: {fac_str}</text>')
+
+        # Mainline station post marker
+        elements.append(f'<circle cx="{stn_x}" cy="{main_y}" r="6" fill="#1e3a8a" stroke="#ffffff" stroke-width="2"/>')
+
+        # Categorize station tracks
+        sidings = [t for t in stn.tracks if t.track_type == TrackType.SIDING]
+        stagings = [t for t in stn.tracks if t.track_type == TrackType.STAGING]
+        floats = [t for t in stn.tracks if t.track_type == TrackType.CAR_FLOAT]
+        interchanges = [t for t in stn.tracks if t.track_type == TrackType.INTERCHANGE]
+        yards = [t for t in stn.tracks if t.track_type == TrackType.YARD]
+        industries = [t for t in stn.tracks if t.track_type in (TrackType.INDUSTRY, TrackType.TEAM)]
+
+        # 1. Passing Siding
+        if sidings:
+            s = sidings[0]
+            sw_start = stn_x - 130
+            sw_end = stn_x + 130
+            # Siding track line
+            elements.append(f'<line x1="{sw_start + 25}" y1="{siding_y}" x2="{sw_end - 25}" y2="{siding_y}" stroke="#38bdf8" stroke-width="3"/>')
+            # Turnout diagonal leads
+            elements.append(f'<line x1="{sw_start}" y1="{main_y}" x2="{sw_start + 25}" y2="{siding_y}" stroke="#38bdf8" stroke-width="2.5"/>')
+            elements.append(f'<line x1="{sw_end - 25}" y1="{siding_y}" x2="{sw_end}" y2="{main_y}" stroke="#38bdf8" stroke-width="2.5"/>')
+            elements.append(f'<text x="{stn_x}" y="{siding_y - 8}" fill="#7dd3fc" font-family="sans-serif" font-size="10" font-weight="bold" text-anchor="middle">{s.name} ({s.capacity_cars} cars)</text>')
+
+        # 2. Staging Yards ("The Mole" & Mainline Portals) - CALLOUT BOX
+        staging_start_y = 175
+        for s_idx, stg in enumerate(stagings):
+            sy = staging_start_y + (s_idx * 38)
+            box_w = 200
+            box_x = stn_x - (box_w // 2)
+            # Connecting lead line
+            elements.append(f'<line x1="{stn_x - 70}" y1="{main_y}" x2="{box_x + 30}" y2="{sy + 15}" stroke="#f87171" stroke-width="2" stroke-dasharray="4,3"/>')
+            # Staging portal callout box
+            elements.append(f'<rect x="{box_x}" y="{sy}" width="{box_w}" height="32" rx="4" fill="#450a0a" stroke="#ef4444" stroke-width="1.8"/>')
+            rrs = f" [{', '.join(stg.connecting_railroads)}]" if stg.connecting_railroads else ""
+            elements.append(f'<text x="{box_x + 8}" y="{sy + 15}" fill="#fca5a5" font-family="sans-serif" font-size="10" font-weight="bold">🦔 STAGING: {stg.name[:18]}</text>')
+            elements.append(f'<text x="{box_x + 8}" y="{sy + 26}" fill="#fecaca" font-family="sans-serif" font-size="8.5">Cap: {stg.capacity_cars} cars{rrs}</text>')
+
+        # 3. Marine Car Floats - CALLOUT BOX
+        float_start_y = 480
+        for f_idx, flt in enumerate(floats):
+            fy = float_start_y + (f_idx * 65)
+            box_w = 220
+            box_x = stn_x - (box_w // 2)
+            # Apron lead line
+            elements.append(f'<line x1="{stn_x - 50}" y1="{main_y}" x2="{stn_x - 30}" y2="{fy}" stroke="#2dd4bf" stroke-width="2.5"/>')
+            # Marine terminal slip box
+            elements.append(f'<rect x="{box_x}" y="{fy}" width="{box_w}" height="55" rx="5" fill="#042f2e" stroke="#14b8a6" stroke-width="2"/>')
+            # Waves accent
+            elements.append(f'<path d="M {box_x + 8} {fy + 48} Q {box_x + 15} {fy + 44} {box_x + 22} {fy + 48} T {box_x + 36} {fy + 48} T {box_x + 50} {fy + 48}" stroke="#0d9488" fill="none" stroke-width="1.5"/>')
+            elements.append(f'<text x="{box_x + 10}" y="{fy + 16}" fill="#2dd4bf" font-family="sans-serif" font-size="11" font-weight="bold">🚢 CAR FLOAT: {flt.name[:18]}</text>')
+            rrs = f"RRs: {', '.join(flt.connecting_railroads)}" if flt.connecting_railroads else "Foreign Barge Connection"
+            elements.append(f'<text x="{box_x + 10}" y="{fy + 30}" fill="#99f6e4" font-family="sans-serif" font-size="9.5">Cap: {flt.capacity_cars} cars &bull; {rrs}</text>')
+            idler_str = "⚠️ Idler flatcar reach required" if flt.idler_required else "Direct float bridge apron"
+            elements.append(f'<text x="{box_x + 10}" y="{fy + 43}" fill="#fef08a" font-family="sans-serif" font-size="8.5">{idler_str}</text>')
+
+        # 4. Interchanges
+        ic_start_y = 410
+        for i_idx, ic in enumerate(interchanges):
+            iy = ic_start_y + (i_idx * 34)
+            elements.append(f'<line x1="{stn_x - 30}" y1="{main_y}" x2="{stn_x + 10}" y2="{iy + 10}" stroke="#f59e0b" stroke-width="2"/>')
+            rrs = f" ({', '.join(ic.connecting_railroads)})" if ic.connecting_railroads else ""
+            elements.append(f'<rect x="{stn_x + 10}" y="{iy}" width="140" height="24" rx="3" fill="#451a03" stroke="#d97706" stroke-width="1.2"/>')
+            elements.append(f'<text x="{stn_x + 16}" y="{iy + 16}" fill="#fef3c7" font-family="sans-serif" font-size="9" font-weight="bold">🔄 {ic.name[:13]}{rrs} [{ic.capacity_cars}c]</text>')
+
+        # 5. Yards & Industries (Lower / Upper Branches)
+        ind_start_y = 410 + (len(interchanges) * 34)
+        for ind_idx, ind in enumerate(industries[:4]):  # Show up to 4 key industries on schematic
+            iy = ind_start_y + (ind_idx * 24)
+            if iy > 630:
+                break
+            elements.append(f'<line x1="{stn_x + 20}" y1="{main_y}" x2="{stn_x + 40}" y2="{iy + 8}" stroke="#10b981" stroke-width="1.5"/>')
+            # Bumper stop
+            elements.append(f'<line x1="{stn_x + 155}" y1="{iy + 2}" x2="{stn_x + 155}" y2="{iy + 14}" stroke="#ef4444" stroke-width="2"/>')
+            elements.append(f'<text x="{stn_x + 45}" y="{iy + 11}" fill="#a7f3d0" font-family="sans-serif" font-size="8.5">🏭 {ind.name[:18]} ({ind.capacity_cars}c)</text>')
+
+        # Classification Yard Tracks
+        if yards:
+            yard_y = 200 if not sidings else 225
+            y_cap = sum(y.capacity_cars for y in yards)
+            elements.append(f'<rect x="{stn_x - 90}" y="{yard_y - 18}" width="180" height="22" rx="3" fill="#1e293b" stroke="#64748b" stroke-width="1"/>')
+            elements.append(f'<text x="{stn_x}" y="{yard_y - 4}" fill="#cbd5e1" font-family="sans-serif" font-size="9" font-weight="bold" text-anchor="middle">🏢 {len(yards)} Class Tracks ({y_cap} cars)</text>')
+
+    # Legend at bottom right
+    leg_x = svg_width - 340
+    leg_y = svg_height - 70
+    elements.append(f'<rect x="{leg_x}" y="{leg_y}" width="310" height="55" rx="5" fill="#1e293b" stroke="#475569" stroke-width="1"/>')
+    elements.append(f'<line x1="{leg_x + 10}" y1="{leg_y + 16}" x2="{leg_x + 35}" y2="{leg_y + 16}" stroke="#60a5fa" stroke-width="4"/>')
+    elements.append(f'<text x="{leg_x + 42}" y="{leg_y + 19}" fill="#e2e8f0" font-family="sans-serif" font-size="9.5">Main Track</text>')
+    elements.append(f'<line x1="{leg_x + 10}" y1="{leg_y + 38}" x2="{leg_x + 35}" y2="{leg_y + 38}" stroke="#38bdf8" stroke-width="3"/>')
+    elements.append(f'<text x="{leg_x + 42}" y="{leg_y + 41}" fill="#e2e8f0" font-family="sans-serif" font-size="9.5">Passing Siding</text>')
+
+    elements.append(f'<rect x="{leg_x + 120}" y="{leg_y + 10}" width="12" height="12" fill="#ef4444" rx="2"/>')
+    elements.append(f'<text x="{leg_x + 138}" y="{leg_y + 19}" fill="#fca5a5" font-family="sans-serif" font-size="9.5" font-weight="bold">🦔 Staging Mole</text>')
+
+    elements.append(f'<rect x="{leg_x + 120}" y="{leg_y + 32}" width="12" height="12" fill="#14b8a6" rx="2"/>')
+    elements.append(f'<text x="{leg_x + 138}" y="{leg_y + 41}" fill="#2dd4bf" font-family="sans-serif" font-size="9.5" font-weight="bold">🚢 Car Float</text>')
+
+    elements.append(f'<rect x="{leg_x + 225}" y="{leg_y + 10}" width="12" height="12" fill="#f59e0b" rx="2"/>')
+    elements.append(f'<text x="{leg_x + 242}" y="{leg_y + 19}" fill="#fef3c7" font-family="sans-serif" font-size="9.5">🔄 Interchange</text>')
+    elements.append(f'<rect x="{leg_x + 225}" y="{leg_y + 32}" width="12" height="12" fill="#10b981" rx="2"/>')
+    elements.append(f'<text x="{leg_x + 242}" y="{leg_y + 41}" fill="#a7f3d0" font-family="sans-serif" font-size="9.5">🏭 Industry</text>')
+
+    body = "\n  ".join(elements)
+    return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {svg_width} {svg_height}" width="100%" height="auto" class="topology-svg">\n  {body}\n</svg>'
+
+
+def render_layout_topology_html(layout: Layout) -> str:
+    """
+    Renders a standalone interactive HTML page containing the layout topology,
+    condensed profile schematic track chart (SVG), Mermaid graph export,
+    and comprehensive track roll call cards.
+    """
+    env = get_topology_env()
+    stats = compute_topology_stats(layout)
+    svg_chart = generate_topology_svg(layout)
+    mermaid_code = generate_topology_mermaid(layout)
+    sorted_stns = sorted(layout.stations, key=lambda s: (s.order, s.milepost or 0.0))
+
+    template = env.get_template("layout_topology.html.j2")
+    return template.render(
+        layout=layout,
+        stats=stats,
+        svg_chart=svg_chart,
+        mermaid_code=mermaid_code,
+        stations=sorted_stns,
+    )
+
+
+def render_layout_topology(layout: Layout, format: str = "html") -> str:
+    """
+    Primary entry point to render the layout topology in requested format.
+    - 'html': Full responsive HTML dashboard with SVG schematic, statistics, and station breakdown.
+    - 'svg': Standalone vector SVG schematic track chart.
+    - 'mermaid' / 'mmd': Raw Mermaid graph code.
+    """
+    fmt = format.lower()
+    if fmt in ("mermaid", "mmd"):
+        return generate_topology_mermaid(layout)
+    elif fmt == "svg":
+        return generate_topology_svg(layout)
+    else:
+        return render_layout_topology_html(layout)
