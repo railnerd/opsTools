@@ -91,10 +91,15 @@
   .section-title {
     font-size: 1.25rem;
     font-weight: 700;
-    margin-bottom: 1rem;
+    margin-bottom: 0.35rem;
     display: flex;
     align-items: center;
     gap: 0.5rem;
+  }
+  .section-subtitle {
+    font-size: 0.9rem;
+    color: #64748b;
+    margin-bottom: 1.25rem;
   }
 
   .action-grid {
@@ -321,9 +326,12 @@
     </div>
   </div>
 
-  <!-- Print Actions -->
+  <!-- 1. Car Cards, Sleeves & Waybills -->
   <div class="section-title">
-    <span>🖨️ Printable Operations Paperwork</span>
+    <span>⚾ Car Cards, Sleeve Inserts &amp; Waybills</span>
+  </div>
+  <div class="section-subtitle">
+    Physical rolling stock cards following Tony Thompson's operational system (Ultra-PRO 2.5" x 3.5" baseball card sleeves).
   </div>
 
   <div class="action-grid">
@@ -395,7 +403,17 @@
       </div>
       <a href="/print/badorders" target="_blank" class="btn-action btn-sp" style="background: #b91c1c;">Print Bad Orders (Coral Stock)</a>
     </div>
+  </div>
 
+  <!-- 2. Scheduled Operations & Train Crew Documents -->
+  <div class="section-title">
+    <span>📝 Scheduled Operations &amp; Train Crew Documents</span>
+  </div>
+  <div class="section-subtitle">
+    Live operating paperwork generated dynamically from scheduled trains, classification tracks, and layout timetables.
+  </div>
+
+  <div class="action-grid">
     <div class="action-card">
       <div>
         <div class="action-header">
@@ -417,7 +435,7 @@
     <div class="action-card">
       <div>
         <div class="action-header">
-          <span class="action-icon">📋</span>
+          <span class="action-icon">🏢</span>
           <h3>Yardmaster's Classification Sheet</h3>
         </div>
         <p class="action-desc">
@@ -426,6 +444,21 @@
       </div>
       <a href="/print/yardlist" target="_blank" class="btn-action" style="background: #34495e;">Print Yardmaster Sheet (Form 2605)</a>
     </div>
+
+    {% if layout.has_staging %}
+    <div class="action-card">
+      <div>
+        <div class="action-header">
+          <span class="action-icon">🦔</span>
+          <h3>Active Staging Yardmaster Sheet</h3>
+        </div>
+        <p class="action-desc">
+          Form 2610 showing track-by-track train lineups, car blocks from head-end to caboose, and between-session sleeve turnover checklist. Named in honor of John Armstrong's classic concept of <em>"The Mole"</em>.
+        </p>
+      </div>
+      <a href="/print/active-staging" target="_blank" class="btn-action" style="background: #78350f;">Print Active Staging Sheet (Form 2610)</a>
+    </div>
+    {% endif %}
 
     {% if layout.has_car_float %}
     <div class="action-card">
@@ -439,21 +472,6 @@
         </p>
       </div>
       <a href="/print/float-manifest" target="_blank" class="btn-action" style="background: #0f766e;">Print Float Manifest (Form 3201)</a>
-    </div>
-    {% endif %}
-
-    {% if layout.has_staging %}
-    <div class="action-card">
-      <div>
-        <div class="action-header">
-          <span class="action-icon">🦔</span>
-          <h3>Active Staging Yardmaster Sheet</h3>
-        </div>
-        <p class="action-desc">
-          Form 2610 showing track-by-track train lineups, car blocks from head-end to caboose, and the between-session sleeve turnover checklist. Named in honor of John Armstrong's classic 1978 concept of <em>"The Mole"</em> managing active staging.
-        </p>
-      </div>
-      <a href="/print/active-staging" target="_blank" class="btn-action" style="background: #78350f;">Print Active Staging Sheet (Form 2610)</a>
     </div>
     {% endif %}
 
@@ -489,11 +507,38 @@
     <div class="action-card">
       <div>
         <div class="action-header">
-          <span class="action-icon">📋</span>
+          <span class="action-icon">🗺️</span>
+          <h3>Layout Topology &amp; Track Schematic</h3>
+        </div>
+        <p class="action-desc">
+          Interactive schematic track chart (condensed profile SVG), route statistics, Mermaid graph syntax export, and highlighted callouts for Active Staging Moles and Car Float Slips.
+        </p>
+      </div>
+      <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+        <a href="/topology" class="btn-action" style="flex: 1 1 100%; background: #0f766e;">View Layout Topology</a>
+        <a href="/topology?format=svg" target="_blank" class="btn-action btn-alt" style="flex: 1; font-size: 0.8rem; background: #0e7490;">Vector SVG</a>
+        <a href="/topology?format=mermaid" target="_blank" class="btn-action btn-alt" style="flex: 1; font-size: 0.8rem; background: #334155;">Mermaid Code</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. Blank Dispatching & Operator Forms (Pad Slips) -->
+  <div class="section-title">
+    <span>📋 Blank Dispatching &amp; Operator Forms (Pad Slips)</span>
+  </div>
+  <div class="section-subtitle">
+    Prototypical blank pad slips printed in advance for station operators and train order dispatchers to handwrite on during operating sessions.
+  </div>
+
+  <div class="action-grid">
+    <div class="action-card">
+      <div>
+        <div class="action-header">
+          <span class="action-icon">📝</span>
           <h3>Form 19 Train Order Blank Pads</h3>
         </div>
         <p class="action-desc">
-          Authentic Southern Pacific Form 19 train order slips (5.5" x 8.5", 2 per sheet) with faint ruled handwriting lines for operators to copy orders during sessions.
+          Authentic Southern Pacific Form 19 train order slips (5.5" x 8.5", 2 per sheet) with faint ruled handwriting lines for operators to copy orders during sessions. Recommended on yellow paper.
         </p>
       </div>
       <a href="/print/train-orders" target="_blank" class="btn-action" style="background: #a16207;">Print Form 19 Pads (Yellow Stock)</a>
@@ -525,23 +570,6 @@
       <div style="display: flex; gap: 0.5rem;">
         <a href="/print/track-warrant" target="_blank" class="btn-action" style="flex: 1; background: #b45309;">Half-Sheet (2-up)</a>
         <a href="/print/track-warrant?full=1" target="_blank" class="btn-action btn-alt" style="flex: 1; background: #92400e;">Full-Sheet</a>
-      </div>
-    </div>
-
-    <div class="action-card">
-      <div>
-        <div class="action-header">
-          <span class="action-icon">🗺️</span>
-          <h3>Layout Topology & Track Schematic</h3>
-        </div>
-        <p class="action-desc">
-          Interactive layout schematic track chart (condensed profile SVG), route statistics, Mermaid graph syntax export, and highlighted callouts for Active Staging Moles and Car Float Slips.
-        </p>
-      </div>
-      <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
-        <a href="/topology" class="btn-action" style="flex: 1 1 100%; background: #0f766e;">View Layout Topology</a>
-        <a href="/topology?format=svg" target="_blank" class="btn-action btn-alt" style="flex: 1; font-size: 0.8rem; background: #0e7490;">Vector SVG</a>
-        <a href="/topology?format=mermaid" target="_blank" class="btn-action btn-alt" style="flex: 1; font-size: 0.8rem; background: #334155;">Mermaid Code</a>
       </div>
     </div>
   </div>
