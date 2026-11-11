@@ -30,6 +30,9 @@ def base_url():
     "path, marker",
     [
         ("/", "opsTools"),
+        ("/trainmaster", "TrainMaster"),
+        ("/tm", "Master Operating Control"),
+        ("/conductor", "Mobile Conductor"),
         ("/print/timetable", "TIMETABLE No. 154"),
         ("/print/timetable?half=1", "TIMETABLE No. 154"),
         ("/print/train-sheet", "FORM 2611"),

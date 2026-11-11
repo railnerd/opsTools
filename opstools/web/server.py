@@ -60,6 +60,8 @@ def load_app_data():
     all_sheets = engine.generate_all_switch_lists()
     primary_sheet = all_sheets[0] if all_sheets else engine.generate_switch_list()
     yard_sheet = engine.generate_yard_list()
+    float_manifest = engine.generate_car_float_manifest()
+    mole_sheet = engine.generate_mole_staging_sheet()
     timetable_engine = TimetableEngine(layout)
 
     return {
@@ -74,6 +76,8 @@ def load_app_data():
         "sheet": primary_sheet,
         "all_sheets": all_sheets,
         "yard_sheet": yard_sheet,
+        "float_manifest": float_manifest,
+        "mole_sheet": mole_sheet,
     }
 
 
@@ -96,6 +100,10 @@ class OpsHttpHandler(http.server.BaseHTTPRequestHandler):
         try:
             if path == "/":
                 template = env.get_template("index.html.j2")
+                html = template.render(**data)
+                self._send_html(html)
+            elif path in ("/trainmaster", "/tm"):
+                template = env.get_template("trainmaster.html.j2")
                 html = template.render(**data)
                 self._send_html(html)
             elif path == "/conductor":
@@ -218,6 +226,7 @@ def run_server(host: str = "0.0.0.0", port: int = 8000):
         print("\n=======================================================")
         print("🚂 opsTools Server Running!")
         print(f"👉 Web Dashboard:    http://{display_host}:{port}/")
+        print(f"🎖️  TrainMaster:      http://{display_host}:{port}/trainmaster")
         print(f"📱 Mobile Conductor: http://{display_host}:{port}/conductor")
         print(f"🖨️  Print Backers:    http://{display_host}:{port}/print/backers")
         print(f"🖨️  Print Waybills:   http://{display_host}:{port}/print/waybills")
