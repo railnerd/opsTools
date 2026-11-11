@@ -87,22 +87,89 @@ def test_explicit_date_beats_layout_default():
     assert sheet.date_str == "MAY 1, 1955"
 
 
-def test_dispatch_templates_share_base_css():
-    """Dispatch forms pull common CSS from templates/shared/base_print.css.j2 (no duplicates, no leaked Jinja)."""
+def test_all_print_templates_share_base_css():
+    """All 15 printable templates pull common CSS from templates/shared/ (no duplicates, no leaked Jinja)."""
+    from opstools.models.roster import Car
+    from opstools.models.switchlist import (
+        CarFloatCut,
+        CarFloatManifest,
+        MoleStagingSheet,
+        SwitchListSheet,
+        YardListSheet,
+    )
+    from opstools.models.waybill import BadOrderRecord, EmptyCarRecord, WaybillRecord
+    from opstools.renderers.card_renderer import (
+        render_bad_orders,
+        render_empty_car_bills,
+        render_prototype_waybills,
+        render_sleeve_backers,
+        render_sleeve_labels,
+    )
     from opstools.renderers.dispatch_renderer import (
-        render_employee_timetable,
         render_dispatcher_train_sheet,
-        render_train_orders_form19,
+        render_employee_timetable,
         render_track_warrant,
+        render_train_orders_form19,
+    )
+    from opstools.renderers.switch_list_renderer import (
+        render_car_float_manifest,
+        render_mole_staging_sheet,
+        render_switch_list,
+        render_yard_list,
     )
 
-    engine = TimetableEngine(_layout())
+    cars = [Car(reporting_marks="SP", car_number="94821", aar_type="XM", length=40)]
+    wb = [
+        WaybillRecord(
+            origin_station="Santa Maria, CA",
+            shipper="Shipper",
+            destination_station="Chicago, IL",
+            consignee="Consignee",
+            route="SP-UP",
+            commodity="Celery",
+            car_aar_type="RS",
+        )
+    ]
+    empty = [
+        EmptyCarRecord(
+            reporting_marks="PFE",
+            car_number="66120",
+            aar_type="RS",
+            home_road="PFE",
+            home_junction="Roseville",
+            destination_station="Santa Maria",
+            billing_station="Guadalupe",
+        )
+    ]
+    bo = [BadOrderRecord(reporting_marks="SP", car_number="53180", defect="Hot journal", station_set_out="Guadalupe")]
+    sw_sheet = SwitchListSheet(train_id="Local 502", engine="SP 2788", conductor="J. Thompson", station="Guadalupe")
+    yard_sheet = YardListSheet(yard_name="GUADALUPE YARD", yardmaster="F. K. Harmon")
+    float_manifest = CarFloatManifest(
+        float_name="SP Float No. 18",
+        tugboat="Sea Wolf",
+        apron_track="Slip 2",
+        port_cut=CarFloatCut(track_name="Port"),
+        starboard_cut=CarFloatCut(track_name="Starboard"),
+    )
+    mole_sheet = MoleStagingSheet(staging_terminal="Guadalupe Mole", mole_operator="Yardmaster")
+
+    tt_engine = TimetableEngine(_layout())
     pages = [
-        render_employee_timetable(engine.generate_employee_timetable()),
-        render_dispatcher_train_sheet(engine.generate_dispatcher_train_sheet()),
-        render_train_orders_form19(engine.generate_form19_order_sheet()),
-        render_clearance_form_a(engine.generate_clearance_card_sheet()),
-        render_track_warrant(engine.generate_track_warrant_sheet()),
+        render_sleeve_backers(cars),
+        render_sleeve_labels(cars),
+        render_prototype_waybills(wb),
+        render_empty_car_bills(empty),
+        render_bad_orders(bo),
+        render_switch_list(sw_sheet, half_sheet=False),
+        render_switch_list(sw_sheet, half_sheet=True),
+        render_yard_list(yard_sheet),
+        render_car_float_manifest(float_manifest),
+        render_mole_staging_sheet(mole_sheet),
+        render_employee_timetable(tt_engine.generate_employee_timetable()),
+        render_dispatcher_train_sheet(tt_engine.generate_dispatcher_train_sheet()),
+        render_train_orders_form19(tt_engine.generate_form19_order_sheet()),
+        render_clearance_form_a(tt_engine.generate_clearance_card_sheet()),
+        render_track_warrant(tt_engine.generate_track_warrant_sheet()),
     ]
     for html in pages:
         assert html.count(".controls-bar {") == 1

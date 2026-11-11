@@ -5,12 +5,13 @@ from jinja2 import Environment, FileSystemLoader
 from opstools.models.roster import Car
 from opstools.models.waybill import WaybillRecord, EmptyCarRecord, BadOrderRecord
 
-TEMPLATE_DIR = Path(__file__).resolve().parent.parent / "templates" / "cards"
+TEMPLATES_ROOT = Path(__file__).resolve().parent.parent / "templates"
+TEMPLATE_DIR = TEMPLATES_ROOT / "cards"
 
 
 def get_jinja_env() -> Environment:
     return Environment(
-        loader=FileSystemLoader(str(TEMPLATE_DIR)),
+        loader=FileSystemLoader([str(TEMPLATE_DIR), str(TEMPLATES_ROOT)]),
         autoescape=True,
         trim_blocks=True,
         lstrip_blocks=True,

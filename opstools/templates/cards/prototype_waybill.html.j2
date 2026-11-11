@@ -7,51 +7,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Special+Elite&display=swap" rel="stylesheet">
 <style>
-  @page {
-    size: letter portrait;
-    margin: 0.25in 0.5in 0.25in 0.5in;
-  }
-  * {
-    box-sizing: border-box;
-    -webkit-print-color-adjust: exact;
-    print-color-adjust: exact;
-  }
-  body {
-    font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
-    margin: 0;
-    padding: 0;
-    background: #f0f0f0;
-  }
-  .print-page {
-    width: 7.5in;
-    min-height: 10.5in;
-    margin: 0 auto 20px auto;
-    background: white;
-    display: grid;
-    grid-template-columns: repeat(3, 2.5in);
-    grid-template-rows: repeat(3, 3.5in);
-    page-break-after: always;
-    box-shadow: 0 0 10px rgba(0,0,0,0.1);
-  }
-  @media print {
-    body { background: transparent; }
-    .print-page {
-      margin: 0;
-      box-shadow: none;
-      page-break-after: always;
-    }
-    .no-print { display: none !important; }
-  }
-
-  .waybill-cell {
-    width: 2.5in;
-    height: 3.5in;
-    position: relative;
-    border: 1px dashed #aaa;
-    padding: 0;
-    background: transparent;
-    overflow: hidden;
-  }
+{% set body_font = '"Helvetica Neue", Helvetica, Arial, sans-serif' %}
+{% include "shared/card_grid_3x3.css.j2" %}
 
   /* Open-sided AAR / Tony Thompson Waybill Form */
   .waybill-card {
@@ -229,14 +186,6 @@
     margin-bottom: 2px;
   }
 
-  /* Typewriter Text (Special Elite) */
-  .typewriter {
-    font-family: "Special Elite", "American Typewriter", "Courier New", Courier, monospace;
-    font-weight: normal;
-    color: #000;
-    letter-spacing: -0.2px;
-  }
-
   .val-station {
     font-size: 9.5pt;
     line-height: 1.02;
@@ -273,39 +222,8 @@
   /* Bottom clearance zone left unprinted behind the sleeve label */
   .wb-sleeve-clearance {
     height: 0.55in;
-    flex-shrink: 0;
-    border-top: 1px dashed rgba(0, 0, 0, 0.2);
-  }
-  @media print {
-    .wb-sleeve-clearance {
-      border-top: none !important;
-    }
   }
 
-  .controls-bar {
-    max-width: 7.5in;
-    margin: 15px auto;
-    padding: 10px 15px;
-    background: #2c3e50;
-    color: white;
-    border-radius: 6px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 10px;
-    flex-wrap: wrap;
-  }
-  .btn-print {
-    background: #27ae60;
-    color: white;
-    border: none;
-    padding: 8px 16px;
-    font-size: 14px;
-    font-weight: bold;
-    border-radius: 4px;
-    cursor: pointer;
-  }
-  .btn-print:hover { background: #219653; }
   /* Pre-colored paper support: remove pink/tinted backgrounds so physical paper color shows through */
   body.plain-paper .waybill-card {
     background: transparent !important;
@@ -328,15 +246,6 @@
     display: flex;
     gap: 6px;
     align-items: center;
-  }
-  .paper-toggle {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    font-size: 12px;
-    color: #e2e8f0;
-    cursor: pointer;
-    user-select: none;
   }
 </style>
 </head>

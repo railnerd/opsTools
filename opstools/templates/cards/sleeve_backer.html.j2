@@ -7,52 +7,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Special+Elite&display=swap" rel="stylesheet">
 <style>
-  @page {
-    size: letter portrait;
-    margin: 0.25in 0.5in 0.25in 0.5in;
-  }
-  * {
-    box-sizing: border-box;
-    -webkit-print-color-adjust: exact;
-    print-color-adjust: exact;
-  }
-  body {
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
-    margin: 0;
-    padding: 0;
-    background: #f0f0f0;
-  }
-  .print-page {
-    width: 7.5in;
-    min-height: 10.5in;
-    margin: 0 auto 20px auto;
-    background: white;
-    display: grid;
-    grid-template-columns: repeat(3, 2.5in);
-    grid-template-rows: repeat(3, 3.5in);
-    page-break-after: always;
-    box-shadow: 0 0 10px rgba(0,0,0,0.1);
-  }
-  @media print {
-    body { background: transparent; }
-    .print-page {
-      margin: 0;
-      box-shadow: none;
-      page-break-after: always;
-    }
-    .no-print { display: none !important; }
-  }
-
-  /* Card styling - exact 2.5" x 3.5" */
-  .card-cell {
-    width: 2.5in;
-    height: 3.5in;
-    position: relative;
-    border: 1px dashed #bbb; /* Hairline cut guides */
-    padding: 0;
-    background: transparent;
-    overflow: hidden;
-  }
+{% set body_font = '-apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif' %}
+{% include "shared/card_grid_3x3.css.j2" %}
 
   .card-inner {
     border: none;
@@ -134,37 +90,7 @@
   /* Bottom Clearance Zone: left unprinted behind the sleeve sticker */
   .card-sleeve-clearance {
     height: 0.45in;
-    flex-shrink: 0;
-    border-top: 1px dashed rgba(0, 0, 0, 0.2);
   }
-  @media print {
-    .card-sleeve-clearance {
-      border-top: none !important;
-    }
-  }
-
-  .controls-bar {
-    max-width: 7.5in;
-    margin: 15px auto;
-    padding: 10px 15px;
-    background: #2c3e50;
-    color: white;
-    border-radius: 6px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-  }
-  .btn-print {
-    background: #27ae60;
-    color: white;
-    border: none;
-    padding: 8px 16px;
-    font-size: 14px;
-    font-weight: bold;
-    border-radius: 4px;
-    cursor: pointer;
-  }
-  .btn-print:hover { background: #219653; }
 </style>
 </head>
 <body>

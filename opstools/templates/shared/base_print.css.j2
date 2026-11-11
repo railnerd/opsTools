@@ -1,5 +1,6 @@
-{#- Shared CSS for printable dispatching forms.
+{#- Shared CSS for all printable forms, cards, and switch lists.
     Optional variables set by the including template before {% include %}:
+      body_font           (default 'Georgia, "Times New Roman", Times, serif')
       controls_max_width  (default "800px")
       controls_bg         (default "#1e293b")
 -#}
@@ -9,7 +10,7 @@
     print-color-adjust: exact;
   }
   body {
-    font-family: Georgia, "Times New Roman", Times, serif;
+    font-family: {{ body_font | default('Georgia, "Times New Roman", Times, serif') }};
     margin: 0;
     padding: 0;
     background: #f0f0f0;
@@ -27,6 +28,8 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
   }
   .btn-print {
@@ -50,6 +53,19 @@
     cursor: pointer;
     user-select: none;
   }
+
+  .typewriter, .typewriter strong, strong.typewriter {
+    font-family: "Special Elite", "American Typewriter", "Courier New", Courier, monospace;
+    font-weight: normal;
+    color: #000;
+    letter-spacing: -0.2px;
+  }
+
+  .act-SETOUT { background: #e74c3c; color: #fff; }
+  .act-PICKUP { background: #27ae60; color: #fff; }
+  .act-HOLD { background: #f39c12; color: #fff; }
+  .act-OFFSPOT { background: #8e44ad; color: #fff; }
+  .act-MOVE { background: #2980b9; color: #fff; }
 
   @media print {
     body { background: transparent; }
