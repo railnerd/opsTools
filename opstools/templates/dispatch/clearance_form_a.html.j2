@@ -9,7 +9,7 @@
 <style>
   @page {
     size: letter portrait;
-    margin: 0.25in 0.35in 0.25in 0.35in;
+    margin: 0;
   }
   * {
     box-sizing: border-box;
@@ -67,35 +67,50 @@
     body { background: transparent; }
     .no-print { display: none !important; }
     .print-page {
+      width: 8.5in !important;
+      height: 11.0in !important;
+      min-height: 11.0in !important;
       margin: 0 !important;
+      padding: 0 !important;
       box-shadow: none !important;
       page-break-after: always;
     }
   }
 
-  /* Letter Page containing four 3.75" x 5.0" Clearance Cards (2x2 Grid) */
+  /* Letter Page containing four 4.25" x 5.5" Clearance Cards (2x2 Grid, Zero Outer Margins) */
   .print-page {
-    width: 7.8in;
-    min-height: 10.5in;
+    width: 8.5in;
+    height: 11.0in;
+    min-height: 11.0in;
     margin: 0 auto 20px auto;
     background: white;
-    padding: 0.15in;
+    padding: 0;
     display: grid;
-    grid-template-columns: repeat(2, 3.7in);
-    grid-template-rows: repeat(2, 5.0in);
-    gap: 0.2in 0.15in;
+    grid-template-columns: 4.25in 4.25in;
+    grid-template-rows: 5.5in 5.5in;
+    gap: 0;
     box-shadow: 0 0 10px rgba(0,0,0,0.1);
   }
 
   .clearance-card {
-    border: 1px dashed #777;
+    width: 4.25in;
+    height: 5.5in;
     background: #fff;
-    padding: 10px 12px;
+    padding: 0.25in 0.35in;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
     font-size: 7.5pt;
     line-height: 1.25;
+    border: none;
+  }
+  /* Center cut guidelines only (2 cuts: 1 vertical at 4.25", 1 horizontal at 5.5") */
+  .clearance-card:nth-child(odd) {
+    border-right: 1px dashed #777;
+  }
+  .clearance-card:nth-child(1),
+  .clearance-card:nth-child(2) {
+    border-bottom: 1px dashed #777;
   }
 
   /* Header */

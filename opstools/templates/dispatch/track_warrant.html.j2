@@ -9,7 +9,7 @@
 <style>
   @page {
     size: letter portrait;
-    margin: 0.25in 0.35in 0.25in 0.35in;
+    margin: 0;
   }
   * {
     box-sizing: border-box;
@@ -67,31 +67,35 @@
     body { background: transparent; }
     .no-print { display: none !important; }
     .print-page {
+      width: 8.5in !important;
+      height: 11.0in !important;
+      min-height: 11.0in !important;
       margin: 0 !important;
+      padding: 0 !important;
       box-shadow: none !important;
       page-break-after: always;
     }
   }
 
-  /* Letter Page */
+  /* Letter Page (Zero outer margins) */
   .print-page {
-    width: 7.8in;
-    min-height: 10.5in;
+    width: 8.5in;
+    height: 11.0in;
+    min-height: 11.0in;
     margin: 0 auto 20px auto;
     background: white;
-    padding: 0.12in;
+    padding: 0;
     display: flex;
     flex-direction: column;
-    justify-content: space-between;
     box-shadow: 0 0 10px rgba(0,0,0,0.1);
   }
 
-  /* Full-Sheet Warrant Slip: 1 per Letter page */
+  /* Full-Sheet Warrant Slip: 1 per Letter page (8.5" x 11", Zero Cuts) */
   .warrant-slip.full-page {
-    height: 10.2in;
-    border: 2px solid #222;
+    width: 8.5in;
+    height: 11.0in;
     background: #fef9c3; /* Authentic canary yellow */
-    padding: 16px 20px;
+    padding: 0.35in 0.45in;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
@@ -99,17 +103,20 @@
     line-height: 1.35;
   }
 
-  /* Half-Sheet Warrant Slip: 2 per Letter page (8.5" x 5.5" pads) */
+  /* Half-Sheet Warrant Slip: 2 per Letter page (8.5" x 5.5" pads, Only 1 Center Cut) */
   .warrant-slip.half-page {
-    height: 5.05in;
-    border: 1px dashed #777;
+    width: 8.5in;
+    height: 5.5in;
     background: #fef9c3; /* Authentic canary yellow */
-    padding: 6px 12px 6px 12px;
+    padding: 0.25in 0.45in;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    font-size: 7.0pt;
-    line-height: 1.18;
+    font-size: 7.2pt;
+    line-height: 1.22;
+  }
+  .warrant-slip.half-page:first-child {
+    border-bottom: 1px dashed #777; /* Single center cut guideline across sheet */
   }
 
   /* Header */

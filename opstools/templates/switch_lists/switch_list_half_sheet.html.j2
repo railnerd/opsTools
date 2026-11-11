@@ -9,7 +9,7 @@
 <style>
   @page {
     size: letter portrait;
-    margin: 0.25in;
+    margin: 0;
   }
   * {
     box-sizing: border-box;
@@ -23,30 +23,38 @@
     background: #f0f0f0;
   }
   .page-container {
-    width: 8.0in;
-    min-height: 10.5in;
+    width: 8.5in;
+    height: 11.0in;
+    min-height: 11.0in;
     margin: 0 auto 20px auto;
     background: #fff;
     display: grid;
-    grid-template-columns: 1fr auto 1fr;
+    grid-template-columns: 4.17in 0.16in 4.17in;
     box-shadow: 0 0 10px rgba(0,0,0,0.1);
     page-break-after: always;
   }
   @media print {
     body { background: transparent; }
-    .page-container { margin: 0; box-shadow: none; width: 100%; min-height: 10.4in; }
+    .page-container {
+      width: 8.5in !important;
+      height: 11.0in !important;
+      min-height: 11.0in !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      box-shadow: none !important;
+    }
     .no-print { display: none !important; }
   }
 
-  /* Tall & narrow timetable half-sheet (4.25" x 11" split vertically) */
+  /* Tall & narrow timetable half-sheet (4.25" x 11" split vertically, single center cut) */
   .half-sheet {
-    width: 3.92in;
-    min-height: 10.4in;
-    padding: 0.18in 0.16in;
+    width: 4.17in;
+    height: 11.0in;
+    padding: 0.25in 0.3in;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    border: 1.5px solid #111;
+    border: none;
     background: #fffdf9;
   }
 

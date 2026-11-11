@@ -9,7 +9,7 @@
 <style>
   @page {
     size: letter landscape;
-    margin: 0.25in 0.3in 0.25in 0.3in;
+    margin: 0;
   }
   * {
     box-sizing: border-box;
@@ -52,19 +52,25 @@
     body { background: transparent; }
     .no-print { display: none !important; }
     .print-page {
+      width: 11.0in !important;
+      height: 8.5in !important;
+      min-height: 8.5in !important;
       margin: 0 !important;
+      padding: 0.3in 0.35in !important;
       box-shadow: none !important;
       page-break-after: always;
     }
   }
 
+  /* Full-Sheet Landscape Train Sheet (11.0" x 8.5", Zero Cuts) */
   .print-page {
-    width: 10.4in;
-    min-height: 7.9in;
+    width: 11.0in;
+    height: 8.5in;
+    min-height: 8.5in;
     margin: 0 auto 20px auto;
     background: white;
-    padding: 0.2in 0.25in;
-    border: 2px solid #000;
+    padding: 0.3in 0.35in;
+    border: none;
     box-shadow: 0 0 10px rgba(0,0,0,0.1);
     display: flex;
     flex-direction: column;
