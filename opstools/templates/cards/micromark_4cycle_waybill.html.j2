@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Micro-Mark 4-Cycle Waybills (2" x 3" Foldover)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Special+Elite&display=swap" rel="stylesheet">
+<style>
+{% set body_font = '"Helvetica Neue", Helvetica, Arial, sans-serif' %}
+{% set controls_max_width = "8.0in" %}
+{% set controls_bg = "#2c3e50" %}
+{% include "shared/base_print.css.j2" %}
+  @page {
+    size: letter portrait;
+    margin: 0.5in 0.25in 0.5in 0.25in;
+  }
+  .print-page {
+    width: 8.0in;
+    min-height: 9.0in;
+    margin: 0 auto 20px auto;
+    background: white;
+    display: grid;
+    grid-template-columns: repeat(2, 4.0in);
+    grid-template-rows: repeat(3, 3.0in);
+    page-break-after: always;
+    box-shadow: 0 0 10px rgba(0,0,0,0.1);
+  }
+  .waybill-foldover-cell {
+    width: 4.0in;
+    height: 3.0in;
+    display: grid;
+    grid-template-columns: 2.0in 2.0in;
+    border: 1px dashed #888;
+    position: relative;
+    overflow: hidden;
+  }
+  .waybill-face {
+    width: 2.0in;
+    height: 3.0in;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  /* Center vertical fold line (2.0" wide each side when folded) */
+  .waybill-face.face-front {
+    border-right: 1px dashed #555;
+  }
+  .cycle-quadrant {
+    width: 2.0in;
+    height: 1.5in;
+    padding: 2px 3.5px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    overflow: hidden;
+    color: #000;
+    font-size: 5.8pt;
+    line-height: 1.05;
+  }
+  .cycle-quadrant.quad-top {
+    border-bottom: 1.5px solid #000;
+  }
+  .cycle-quadrant.quad-bottom {
+    transform: rotate(180deg);
+  }
+  .cycle-quadrant.cycle-empty {
+    background: rgba(247, 236, 120, 0.28);
+  }
+
+  /* Quadrant Header Strip */
+  .quad-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 3px;
+    border-bottom: 1px solid #000;
+    padding-bottom: 1.5px;
+    margin-bottom: 1.5px;
+    flex-shrink: 0;
+  }
+  .cycle-badge {
+    font-size: 5.5pt;
+    font-weight: 900;
+    background: #111;
+    color: #fff;
+    padding: 1px 3.5px;
+    border-radius: 2px;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .cycle-badge.cycle-2,
+  .cycle-badge.cycle-4 {
+    background: #92400e;
+  }
+  .quad-carrier-meta {
+    flex: 1;
+    min-width: 0;
+    text-align: center;
+    line-height: 1;
+  }
+  .quad-carrier-name {
+    font-size: 4.5pt;
+    font-weight: 900;
+    text-transform: uppercase;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .quad-wb-num {
+    font-size: 4.2pt;
+    font-weight: 700;
+    color: #222;
+    font-family: "Courier New", Courier, monospace;
+  }
+  .quad-aar-pill {
+    font-size: 5.8pt;
+    font-weight: 900;
+    border: 1px solid #000;
+    padding: 0.5px 3px;
+    white-space: nowrap;
+    font-family: "Special Elite", "Courier New", monospace;
+  }
+
+  /* Quadrant Movement Rows */
+  .quad-body {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    min-height: 0;
+  }
+  .quad-field {
+    border-bottom: 1px solid #888;
+    padding: 0.5px 0 1px 0;
+    overflow: hidden;
+  }
+  .quad-field:last-child {
+    border-bottom: none;
+  }
+  .quad-label {
+    font-size: 4pt;
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: 0.2px;
+    color: #333;
+    margin-right: 3px;
+  }
+  .quad-val-dest {
+    font-size: 7.2pt;
+    line-height: 1.05;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .quad-val-line {
+    font-size: 6.2pt;
+    line-height: 1.06;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .quad-val-commodity {
+    font-size: 6.4pt;
+    line-height: 1.06;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .quad-two-col {
+    display: flex;
+    gap: 4px;
+    border-bottom: 1px solid #888;
+    padding: 0.5px 0 1px 0;
+  }
+  .quad-two-col > div {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+  }
+
+  /* Fold Hint Footer inside Quadrant */
+  .quad-footer {
+    border-top: 1px dotted #444;
+    padding-top: 1px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 4pt;
+    color: #333;
+    flex-shrink: 0;
+  }
+  .quad-instr {
+    flex: 1;
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    margin-right: 4px;
+  }
+
+  /* Pre-colored paper support: remove background tint when printing on pre-colored stock */
+  body.plain-paper .waybill-foldover-cell,
+  body.plain-paper .cycle-quadrant {
+    background: transparent !important;
+  }
+
+  .btn-filter {
+    background: #475569;
+    color: white;
+    border: none;
+    padding: 6px 12px;
+    font-size: 12px;
+    border-radius: 4px;
+    cursor: pointer;
+  }
+  .btn-filter:hover { background: #334155; }
+  .btn-filter.active {
+    background: #2563eb;
+    font-weight: bold;
+  }
+  .filter-group {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+  }
+
+  @media print {
+    .print-page {
+      margin: 0;
+      box-shadow: none;
+      page-break-after: always;
+    }
+  }
+</style>
+</head>
+<body>
+
+{% macro render_quadrant(wb, style, cycle, position_cls) %}
+<div class="cycle-quadrant {{ position_cls }}{% if cycle.is_empty %} cycle-empty{% endif %}">
+  <div class="quad-header">
+    <span class="cycle-badge cycle-{{ cycle.cycle_number }}">Cycle {{ cycle.cycle_number }}</span>
+    <div class="quad-carrier-meta">
+      <div class="quad-carrier-name">
+        {% if cycle.is_empty %}EMPTY CAR MOVE{% else %}{{ style.full_name }}{% endif %}
+      </div>
+      <div class="quad-wb-num">WB {{ wb.waybill_number or "A-74821" }}</div>
+    </div>
+    <span class="quad-aar-pill">{{ wb.car_aar_type }}</span>
+  </div>
+
+  <div class="quad-body">
+    <div class="quad-field">
+      <span class="quad-label">TO / DEST:</span>
+      <span class="typewriter quad-val-dest">{{ cycle.destination_station }}</span>
+    </div>
+    <div class="quad-field">
+      <span class="quad-label">CONSIGNEE:</span>
+      <span class="typewriter quad-val-line">{{ cycle.consignee }}</span>
+    </div>
+    <div class="quad-field">
+      <span class="quad-label">SPOT / TRACK:</span>
+      <span class="typewriter quad-val-line">{{ cycle.destination_track or "Team / Industry Track" }}</span>
+    </div>
+    <div class="quad-field">
+      <span class="quad-label">LADING:</span>
+      <span class="typewriter quad-val-commodity">{{ cycle.commodity }}</span>
+    </div>
+    <div class="quad-two-col">
+      <div>
+        <span class="quad-label">FROM:</span>
+        <span class="typewriter quad-val-line">{{ cycle.origin_station }} ({{ cycle.shipper }})</span>
+      </div>
+      <div>
+        <span class="quad-label">VIA:</span>
+        <span class="typewriter quad-val-line">{{ cycle.route }}</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="quad-footer">
+    <span class="quad-instr">{{ cycle.special_instructions or ("Return empty when released." if cycle.is_empty else "Standard AAR movement.") }}</span>
+    <span>{{ "EMPTY" if cycle.is_empty else "LOADED" }} &bull; #{{ cycle.cycle_number }}/4</span>
+  </div>
+</div>
+{% endmacro %}
+
+<div class="controls-bar no-print">
+  <div>
+    <strong>Micro-Mark 4-Cycle Waybills (2" x 3" Foldover)</strong> &mdash;
+    <span id="wb-count-display">{{ four_cycle_items|length }} Waybills</span>
+    <span style="font-size: 11px; color: #cbd5e1; display: block;">Fold vertically on center dashed line (6 foldovers/sheet &bull; Moves 1/3 upright, Moves 2/4 inverted in pocket)</span>
+  </div>
+  <div style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap;">
+    <label class="paper-toggle" title="Disables background color tint when printing directly onto pre-colored cardstock">
+      <input type="checkbox" id="toggle-plain-paper" onchange="togglePlainPaper(this.checked)">
+      Pre-colored Paper (Plain Background)
+    </label>
+    <div class="filter-group">
+      <button class="btn-filter active" id="btn-all" onclick="filterWaybills('all')">All ({{ four_cycle_items|length }})</button>
+      <button class="btn-filter" id="btn-std" onclick="filterWaybills('std')">White Paper ({{ waybills | rejectattr('is_perishable') | list | length }})</button>
+      <button class="btn-filter" id="btn-per" onclick="filterWaybills('per')">Pink Paper ({{ waybills | selectattr('is_perishable') | list | length }})</button>
+    </div>
+    <button class="btn-print" onclick="window.print()">Print 4-Cycle Waybills (Letter — 6/Sheet)</button>
+  </div>
+</div>
+
+<div id="waybills-container">
+{% for page_items in four_cycle_items | batch(6) %}
+<div class="print-page">
+  {% for item in page_items %}
+  {% set wb = item.waybill %}
+  {% set cycles = item.cycles %}
+  {% set style = wb.road_style %}
+  <div class="waybill-foldover-cell" data-perishable="{{ 'true' if wb.is_perishable else 'false' }}" style="background: {{ style.paper_tint }};">
+    <!-- Side 1 (Left Panel, 2.0" x 3.0"): Cycle 1 top upright, Cycle 2 bottom inverted -->
+    <div class="waybill-face face-front {{ style.font_class }}">
+      {{ render_quadrant(wb, style, cycles[0], "quad-top") }}
+      {{ render_quadrant(wb, style, cycles[1], "quad-bottom") }}
+    </div>
+    <!-- Side 2 (Right Panel, 2.0" x 3.0"): Cycle 3 top upright, Cycle 4 bottom inverted -->
+    <div class="waybill-face face-back {{ style.font_class }}">
+      {{ render_quadrant(wb, style, cycles[2], "quad-top") }}
+      {{ render_quadrant(wb, style, cycles[3], "quad-bottom") }}
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% endfor %}
+</div>
+
+<script>
+let allOriginalCells = null;
+
+function initCells() {
+  if (!allOriginalCells) {
+    allOriginalCells = Array.from(document.querySelectorAll('.waybill-foldover-cell')).map(c => c.cloneNode(true));
+  }
+}
+
+function filterWaybills(mode) {
+  initCells();
+  document.querySelectorAll('.btn-filter').forEach(b => b.classList.remove('active'));
+  const activeBtn = document.getElementById('btn-' + mode);
+  if (activeBtn) activeBtn.classList.add('active');
+
+  let matching = allOriginalCells;
+  if (mode === 'std') {
+    matching = allOriginalCells.filter(c => c.getAttribute('data-perishable') === 'false');
+  } else if (mode === 'per') {
+    matching = allOriginalCells.filter(c => c.getAttribute('data-perishable') === 'true');
+  }
+
+  const container = document.getElementById('waybills-container');
+  container.innerHTML = '';
+
+  const batchSize = 6;
+  for (let i = 0; i < matching.length; i += batchSize) {
+    const pageDiv = document.createElement('div');
+    pageDiv.className = 'print-page';
+    matching.slice(i, i + batchSize).forEach(cell => pageDiv.appendChild(cell.cloneNode(true)));
+    container.appendChild(pageDiv);
+  }
+
+  document.getElementById('wb-count-display').textContent = matching.length + ' Waybills';
+}
+
+function togglePlainPaper(checked) {
+  document.body.classList.toggle('plain-paper', checked);
+}
+</script>
+
+</body>
+</html>

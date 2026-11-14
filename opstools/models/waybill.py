@@ -1,7 +1,7 @@
 from opstools.defaults import DEFAULT_WAYBILL_DATE, DEFAULT_ISSUE_DATE
 import hashlib
 import random
-from typing import Optional, Dict, Any
+from typing import Optional, Dict, Any, List
 from pydantic import BaseModel, Field, model_validator
 
 
@@ -74,6 +74,20 @@ RAILROAD_WAYBILL_STYLES: Dict[str, Dict[str, Any]] = {
 }
 
 
+class WaybillCycle(BaseModel):
+    """A single movement quadrant (Move 1..4) on a 4-cycle Micro-Mark waybill."""
+    cycle_number: int = Field(..., description="Cycle/Move number (1, 2, 3, or 4)")
+    is_empty: bool = Field(False, description="True if this cycle is an empty car movement")
+    origin_station: str = Field(..., description="From Station, State")
+    shipper: str = Field(..., description="Shipper or billing agent")
+    destination_station: str = Field(..., description="To Station, State")
+    destination_track: Optional[str] = Field(None, description="Spot / Track instructions")
+    consignee: str = Field(..., description="Consignee or receiving agent")
+    route: str = Field(..., description="Routing instructions")
+    commodity: str = Field(..., description="Lading / Commodity or EMPTY status")
+    special_instructions: Optional[str] = Field(None, description="Special handling instructions")
+
+
 class WaybillRecord(BaseModel):
     """
     Loaded freight waybill matching prototype AAR Standard Form.
@@ -94,6 +108,7 @@ class WaybillRecord(BaseModel):
     car_aar_type: str = Field("XM", description="Required AAR car type for this shipment")
     weight_lbs: Optional[int] = Field(42000, description="Gross / Net / Billed weight")
     special_instructions: Optional[str] = Field(None, description="e.g. Standard Ice at all icing stations, Do not hump")
+    cycles: Optional[List[WaybillCycle]] = Field(None, description="Optional explicit 4-cycle movements for 4-cycle waybills")
 
     @property
     def is_perishable(self) -> bool:
@@ -154,6 +169,95 @@ class WaybillRecord(BaseModel):
             style["title_override"] = "FREIGHT WAYBILL"
 
         return style
+
+
+def _reverse_route(route: str) -> str:
+    """Reverses hyphen-delimited prototype routing for empty return movements."""
+    if " - " in route:
+        parts = [p.strip() for p in route.split(" - ") if p.strip()]
+        if len(parts) >= 2:
+            return " - ".join(reversed(parts))
+    return f"{route} (Return)"
+
+
+def build_four_cycle_waybills(waybills: List[WaybillRecord]) -> List[Dict[str, Any]]:
+    """
+    Builds a 4-cycle waybill dataset (Moves 1-4) for each input WaybillRecord.
+    Moves 1 and 3 represent loaded legs; Moves 2 and 4 represent empty positioning/return legs.
+    """
+    by_aar: Dict[str, List[WaybillRecord]] = {}
+    for wb in waybills:
+        by_aar.setdefault(wb.car_aar_type, []).append(wb)
+
+    aar_offsets: Dict[str, int] = {}
+    results: List[Dict[str, Any]] = []
+
+    for wb in waybills:
+        if wb.cycles:
+            raw_cycles = list(wb.cycles)
+            padded = [
+                raw_cycles[i % len(raw_cycles)].model_copy(update={"cycle_number": i + 1})
+                for i in range(4)
+            ]
+            results.append({"waybill": wb, "cycles": padded})
+            continue
+
+        group = by_aar.get(wb.car_aar_type, [wb])
+        idx = aar_offsets.get(wb.car_aar_type, 0)
+        aar_offsets[wb.car_aar_type] = idx + 1
+        alt_wb = group[(idx + 1) % len(group)] if len(group) > 1 else wb
+
+        move1 = WaybillCycle(
+            cycle_number=1,
+            is_empty=False,
+            origin_station=wb.origin_station,
+            shipper=wb.shipper,
+            destination_station=wb.destination_station,
+            destination_track=wb.destination_track,
+            consignee=wb.consignee,
+            route=wb.route,
+            commodity=wb.commodity,
+            special_instructions=wb.special_instructions,
+        )
+        move2 = WaybillCycle(
+            cycle_number=2,
+            is_empty=True,
+            origin_station=wb.destination_station,
+            shipper=wb.consignee,
+            destination_station=alt_wb.origin_station,
+            destination_track="Loading Track",
+            consignee=alt_wb.shipper,
+            route=_reverse_route(wb.route),
+            commodity="EMPTY — FOR LOADING",
+            special_instructions="Spot empty car for outbound loading.",
+        )
+        move3 = WaybillCycle(
+            cycle_number=3,
+            is_empty=False,
+            origin_station=alt_wb.origin_station,
+            shipper=alt_wb.shipper,
+            destination_station=alt_wb.destination_station,
+            destination_track=alt_wb.destination_track,
+            consignee=alt_wb.consignee,
+            route=alt_wb.route,
+            commodity=alt_wb.commodity,
+            special_instructions=alt_wb.special_instructions,
+        )
+        move4 = WaybillCycle(
+            cycle_number=4,
+            is_empty=True,
+            origin_station=alt_wb.destination_station,
+            shipper=alt_wb.consignee,
+            destination_station=wb.origin_station,
+            destination_track="Loading / Home Route",
+            consignee=wb.shipper,
+            route=_reverse_route(alt_wb.route),
+            commodity="EMPTY — HOME ROUTE",
+            special_instructions="Return empty via reverse route under Car Service Rules.",
+        )
+        results.append({"waybill": wb, "cycles": [move1, move2, move3, move4]})
+
+    return results
 
 
 class EmptyCarRecord(BaseModel):

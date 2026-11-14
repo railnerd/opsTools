@@ -13,6 +13,7 @@ from opstools.renderers.card_renderer import (
     render_sleeve_labels,
     render_prototype_waybills,
     render_micromark_waybills,
+    render_micromark_4cycle_waybills,
     render_empty_car_bills,
     render_micromark_empty_car_bills,
     render_bad_orders,
@@ -165,7 +166,17 @@ class OpsHttpHandler(http.server.BaseHTTPRequestHandler):
             elif path == "/print/labels":
                 html = render_sleeve_labels(data["cars"])
                 self._send_html(html)
-            elif path in ("/print/waybills", "/print/waybills-micromark", "/print/micromark-waybills", "/waybills-micromark", "/micromark-waybills"):
+            elif path in (
+                "/print/waybills",
+                "/print/waybills-micromark",
+                "/print/micromark-waybills",
+                "/waybills-micromark",
+                "/micromark-waybills",
+                "/print/waybills-4cycle",
+                "/print/waybills-micromark-4cycle",
+                "/print/micromark-4cycle",
+                "/waybills-4cycle",
+            ):
                 wb_filter = query.get("filter", [None])[0]
                 if wb_filter == "standard":
                     target_wbs = [w for w in data["waybills"] if not w.is_perishable]
@@ -173,8 +184,11 @@ class OpsHttpHandler(http.server.BaseHTTPRequestHandler):
                     target_wbs = [w for w in data["waybills"] if w.is_perishable]
                 else:
                     target_wbs = data["waybills"]
+                wb_cycles = query.get("cycles", ["1"])[0]
                 wb_size = query.get("size", ["standard"])[0].lower()
-                if "micromark" in path or wb_size in ("micromark", "2x3", "mm"):
+                if "4cycle" in path or wb_cycles == "4" or wb_size in ("micromark-4cycle", "4cycle", "4-cycle", "2x3-4cycle"):
+                    html = render_micromark_4cycle_waybills(target_wbs)
+                elif "micromark" in path or wb_size in ("micromark", "2x3", "mm"):
                     html = render_micromark_waybills(target_wbs)
                 else:
                     html = render_prototype_waybills(target_wbs)
@@ -340,7 +354,7 @@ def run_server(
         print("\n⚾ CAR CARDS, SLEEVES & WAYBILLS:")
         print(f"  🏷️  Sleeve Backers:   http://{display_host}:{port}/print/backers")
         print(f"  🔖 Sleeve Labels:    http://{display_host}:{port}/print/labels")
-        print(f"  📄 Loaded Waybills:  http://{display_host}:{port}/print/waybills  (2x3 Micro-Mark: /print/waybills-micromark)")
+        print(f"  📄 Loaded Waybills:  http://{display_host}:{port}/print/waybills  (2x3: /print/waybills-micromark | 4-Cycle: /print/waybills-4cycle)")
         print(f"  📜 Empty Car Slips:  http://{display_host}:{port}/print/empty  (2x3 Micro-Mark: /print/empty-micromark)")
         print(f"  ⚠️  Bad Order Slips:  http://{display_host}:{port}/print/bad-orders")
         print("\n📝 SCHEDULED OPERATIONS & TIMETABLE:")

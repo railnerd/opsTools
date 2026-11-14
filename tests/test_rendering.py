@@ -19,6 +19,7 @@ from opstools.renderers.card_renderer import (
     render_sleeve_labels,
     render_prototype_waybills,
     render_micromark_waybills,
+    render_micromark_4cycle_waybills,
     render_empty_car_bills,
     render_empty_car_waybills,
     render_micromark_empty_car_bills,
@@ -113,6 +114,40 @@ def test_render_micromark_waybills():
     assert "const batchSize = 12;" in html
     # Size parameter delegation on render_prototype_waybills
     assert render_prototype_waybills(wbs, size="micromark") == html
+
+
+def test_render_micromark_4cycle_waybills():
+    wbs = [
+        WaybillRecord(
+            waybill_number=f"SP-4C-{i}",
+            origin_station="Santa Maria, CA" if i % 2 == 0 else "Guadalupe, CA",
+            shipper=f"Grower {i}",
+            destination_station="Chicago, IL" if i % 2 == 0 else "Los Angeles, CA",
+            destination_track=f"Track {i + 1}",
+            consignee=f"Market {i}",
+            route="SP - OGDEN - UP",
+            commodity=f"Celery Lot {i}",
+            car_aar_type="RS" if i == 0 else "XM",
+        )
+        for i in range(7)
+    ]
+    html = render_micromark_4cycle_waybills(wbs)
+    assert 'Micro-Mark 4-Cycle Waybills (2" x 3" Foldover)' in html
+    assert "repeat(2, 4.0in)" in html
+    assert "repeat(3, 3.0in)" in html
+    assert "transform: rotate(180deg);" in html
+    assert "cycle-1" in html
+    assert "cycle-2" in html
+    assert "cycle-3" in html
+    assert "cycle-4" in html
+    assert "EMPTY — FOR LOADING" in html
+    assert "EMPTY — HOME ROUTE" in html
+    # 7 waybills batched by 6 foldovers per page should produce 2 print pages
+    assert html.count('<div class="print-page">') == 2
+    assert "const batchSize = 6;" in html
+    # Helper & parameter delegation checks
+    assert render_micromark_waybills(wbs, cycles=4) == html
+    assert render_prototype_waybills(wbs, size="4cycle") == html
 
 
 def test_render_empty_car_bills():

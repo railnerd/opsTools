@@ -361,6 +361,54 @@ def test_cli_waybills_filtering_and_separation(tmp_path):
     assert "repeat(4, 2.0in)" in mm_std.read_text(encoding="utf-8")
     assert "PERISHABLE WAYBILL" in mm_per.read_text(encoding="utf-8")
 
+    # 6. Test --four-cycle
+    out_4c = tmp_path / "mm_4cycle.html"
+    res_4c = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "opstools.cli",
+            "waybills",
+            "--four-cycle",
+            "--output",
+            str(out_4c),
+        ],
+        capture_output=True,
+        text=True,
+    )
+    assert res_4c.returncode == 0
+    assert out_4c.exists()
+    fc_text = out_4c.read_text(encoding="utf-8")
+    assert 'Micro-Mark 4-Cycle Waybills (2" x 3" Foldover)' in fc_text
+    assert "repeat(2, 4.0in)" in fc_text
+    assert "cycle-1" in fc_text
+    assert "cycle-4" in fc_text
+
+    # 7. Test --cycles 4 --separate-perishable (default filename micromark_4cycle_waybills_*.html)
+    fc_sep_dir = tmp_path / "fc_sep"
+    res_fc_sep = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "opstools.cli",
+            "waybills",
+            "--cycles",
+            "4",
+            "--separate-perishable",
+            "--out-dir",
+            str(fc_sep_dir),
+        ],
+        capture_output=True,
+        text=True,
+    )
+    assert res_fc_sep.returncode == 0
+    fc_std = fc_sep_dir / "micromark_4cycle_waybills_standard.html"
+    fc_per = fc_sep_dir / "micromark_4cycle_waybills_perishable.html"
+    assert fc_std.exists()
+    assert fc_per.exists()
+    assert "repeat(2, 4.0in)" in fc_std.read_text(encoding="utf-8")
+    assert 'data-perishable="true"' in fc_per.read_text(encoding="utf-8")
+
 
 def test_cli_empty_bills_render(tmp_path):
     out_std = tmp_path / "empty_std.html"
