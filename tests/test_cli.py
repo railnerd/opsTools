@@ -362,6 +362,65 @@ def test_cli_waybills_filtering_and_separation(tmp_path):
     assert "PERISHABLE WAYBILL" in mm_per.read_text(encoding="utf-8")
 
 
+def test_cli_empty_bills_render(tmp_path):
+    out_std = tmp_path / "empty_std.html"
+    res_std = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "opstools.cli",
+            "empty-bills",
+            "--output",
+            str(out_std),
+        ],
+        capture_output=True,
+        text=True,
+    )
+    assert res_std.returncode == 0
+    assert out_std.exists()
+    assert "EMPTY CAR BILL" in out_std.read_text(encoding="utf-8")
+
+    out_mm = tmp_path / "empty_mm.html"
+    res_mm = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "opstools.cli",
+            "empty-bills",
+            "--micromark",
+            "--output",
+            str(out_mm),
+        ],
+        capture_output=True,
+        text=True,
+    )
+    assert res_mm.returncode == 0
+    assert out_mm.exists()
+    mm_text = out_mm.read_text(encoding="utf-8")
+    assert "repeat(4, 2.0in)" in mm_text
+    assert 'Micro-Mark Sized Empty Car Bills (2" x 3")' in mm_text
+
+    mm_dir = tmp_path / "empty_mm_dir"
+    res_dir = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "opstools.cli",
+            "empty-bills",
+            "--size",
+            "micromark",
+            "--out-dir",
+            str(mm_dir),
+        ],
+        capture_output=True,
+        text=True,
+    )
+    assert res_dir.returncode == 0
+    default_mm_out = mm_dir / "micromark_empty_car_bills.html"
+    assert default_mm_out.exists()
+    assert "repeat(4, 2.0in)" in default_mm_out.read_text(encoding="utf-8")
+
+
 def test_cli_timetable_render(tmp_path):
     out_file = tmp_path / "ett.html"
     res = subprocess.run(

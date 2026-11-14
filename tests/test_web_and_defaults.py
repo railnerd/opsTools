@@ -43,6 +43,8 @@ def base_url():
         ("/print/track-warrant?full=1", "full-page"),
         ("/print/waybills-micromark", 'Micro-Mark Sized Freight Waybills (2" x 3")'),
         ("/print/waybills?size=micromark", "repeat(4, 2.0in)"),
+        ("/print/empty-micromark", 'Micro-Mark Sized Empty Car Bills (2" x 3")'),
+        ("/print/empty?size=micromark", "repeat(4, 2.0in)"),
     ],
 )
 def test_web_print_routes(base_url, path, marker):
@@ -155,6 +157,7 @@ def test_all_print_templates_share_base_css():
     from opstools.renderers.card_renderer import (
         render_bad_orders,
         render_empty_car_bills,
+        render_micromark_empty_car_bills,
         render_micromark_waybills,
         render_prototype_waybills,
         render_sleeve_backers,
@@ -215,6 +218,7 @@ def test_all_print_templates_share_base_css():
         render_prototype_waybills(wb),
         render_micromark_waybills(wb),
         render_empty_car_bills(empty),
+        render_micromark_empty_car_bills(empty),
         render_bad_orders(bo),
         render_switch_list(sw_sheet, half_sheet=False),
         render_switch_list(sw_sheet, half_sheet=True),

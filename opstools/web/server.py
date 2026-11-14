@@ -14,6 +14,7 @@ from opstools.renderers.card_renderer import (
     render_prototype_waybills,
     render_micromark_waybills,
     render_empty_car_bills,
+    render_micromark_empty_car_bills,
     render_bad_orders,
 )
 from opstools.renderers.switch_list_renderer import (
@@ -178,8 +179,21 @@ class OpsHttpHandler(http.server.BaseHTTPRequestHandler):
                 else:
                     html = render_prototype_waybills(target_wbs)
                 self._send_html(html)
-            elif path in ("/print/empty", "/print/empty-bills"):
-                html = render_empty_car_bills(data["empty_cars"])
+            elif path in (
+                "/print/empty",
+                "/print/empty-bills",
+                "/print/empty-micromark",
+                "/print/empty-bills-micromark",
+                "/print/micromark-empty",
+                "/print/micromark-empty-bills",
+                "/empty-micromark",
+                "/empty-bills-micromark",
+            ):
+                eb_size = query.get("size", ["standard"])[0].lower()
+                if "micromark" in path or eb_size in ("micromark", "2x3", "mm"):
+                    html = render_micromark_empty_car_bills(data["empty_cars"])
+                else:
+                    html = render_empty_car_bills(data["empty_cars"])
                 self._send_html(html)
             elif path in ("/print/badorders", "/print/bad-orders"):
                 html = render_bad_orders(data["bad_orders"])
@@ -327,7 +341,7 @@ def run_server(
         print(f"  🏷️  Sleeve Backers:   http://{display_host}:{port}/print/backers")
         print(f"  🔖 Sleeve Labels:    http://{display_host}:{port}/print/labels")
         print(f"  📄 Loaded Waybills:  http://{display_host}:{port}/print/waybills  (2x3 Micro-Mark: /print/waybills-micromark)")
-        print(f"  📜 Empty Car Slips:  http://{display_host}:{port}/print/empty")
+        print(f"  📜 Empty Car Slips:  http://{display_host}:{port}/print/empty  (2x3 Micro-Mark: /print/empty-micromark)")
         print(f"  ⚠️  Bad Order Slips:  http://{display_host}:{port}/print/bad-orders")
         print("\n📝 SCHEDULED OPERATIONS & TIMETABLE:")
         print(f"  📋 Switch Lists:     http://{display_host}:{port}/print/switchlist  /print/switchlist-half")

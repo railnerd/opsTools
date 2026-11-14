@@ -21,6 +21,7 @@ from opstools.renderers.card_renderer import (
     render_micromark_waybills,
     render_empty_car_bills,
     render_empty_car_waybills,
+    render_micromark_empty_car_bills,
     render_bad_orders,
 )
 from opstools.renderers.switch_list_renderer import (
@@ -135,6 +136,35 @@ def test_render_empty_car_bills():
     assert "Guadalupe" in html
     # Also test backwards compatibility alias
     assert render_empty_car_waybills(empty) == html
+
+
+def test_render_micromark_empty_car_bills():
+    empty = [
+        EmptyCarRecord(
+            reporting_marks="PFE",
+            car_number=f"6612{i}",
+            aar_type="RS",
+            home_road="PFE",
+            home_junction="Roseville",
+            destination_station="Santa Maria",
+            billing_station="Guadalupe",
+        )
+        for i in range(13)
+    ]
+    html = render_micromark_empty_car_bills(empty)
+    assert 'Micro-Mark Sized Empty Car Bills (2" x 3")' in html
+    assert "repeat(4, 2.0in)" in html
+    assert "repeat(3, 3.0in)" in html
+    assert "width: 2.0in;" in html
+    assert "height: 3.0in;" in html
+    assert "EMPTY CAR BILL" in html
+    assert "Form 151" in html
+    assert "FOR HOME" in html
+    assert "FOR LOADING" in html
+    # 13 empty car bills batched by 12 per page should produce 2 print pages
+    assert html.count('<div class="print-page">') == 2
+    # Size parameter delegation on render_empty_car_bills
+    assert render_empty_car_bills(empty, size="micromark") == html
 
 
 def test_render_bad_orders():

@@ -14,6 +14,7 @@ from opstools.renderers.card_renderer import (
     render_prototype_waybills,
     render_micromark_waybills,
     render_empty_car_bills,
+    render_micromark_empty_car_bills,
     render_bad_orders,
 )
 from opstools.renderers.switch_list_renderer import (
@@ -248,11 +249,17 @@ def cmd_empty_bills(args):
     _, _, traffic_path = resolve_layout_files(layout_dir=getattr(args, "layout_dir", None), traffic_file=args.traffic)
     data = load_yaml(traffic_path)
     empty_cars = [EmptyCarRecord(**item) for item in data.get("empty_cars", [])]
-    html = render_empty_car_bills(empty_cars)
-    out = _resolve_out(args, "empty_car_bills.html", layout=layout)
+
+    is_micromark = getattr(args, "micromark", False) or getattr(args, "size", "standard") in ("micromark", "2x3")
+    default_filename = "micromark_empty_car_bills.html" if is_micromark else "empty_car_bills.html"
+    render_fn = render_micromark_empty_car_bills if is_micromark else render_empty_car_bills
+    size_label = 'Micro-Mark (2"x3") ' if is_micromark else ""
+
+    html = render_fn(empty_cars)
+    out = _resolve_out(args, default_filename, layout=layout)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(html, encoding="utf-8")
-    print(f"Successfully rendered {len(empty_cars)} empty car bills to: {out}")
+    print(f"Successfully rendered {len(empty_cars)} {size_label}empty car bills to: {out}")
 
 
 def cmd_bad_orders(args):
@@ -767,7 +774,9 @@ def build_parser():
 
     # empty-bills
     p_mt = subparsers.add_parser("empty-bills", parents=[p_layout_opts], help="Render empty car / home route bills")
-    p_mt.add_argument("--output", "-o", default=None, help="Output HTML path (default: <out-dir>/empty_car_bills.html)")
+    p_mt.add_argument("--size", choices=["standard", "2.5x3.5", "micromark", "2x3"], default="standard", help="Empty car bill size: 'standard' (2.5x3.5 sleeve, 9/sheet) or 'micromark' (2x3 Micro-Mark pocket, 12/sheet)")
+    p_mt.add_argument("--micromark", "-m", action="store_true", help="Render 2x3 inch Micro-Mark sized empty car bills (12 per sheet)")
+    p_mt.add_argument("--output", "-o", default=None, help="Output HTML path (default: <out-dir>/empty_car_bills.html or micromark_empty_car_bills.html)")
     p_mt.set_defaults(func=cmd_empty_bills)
 
     # bad-orders

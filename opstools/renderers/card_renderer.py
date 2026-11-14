@@ -60,12 +60,26 @@ def render_micromark_waybills(waybills: List[WaybillRecord]) -> str:
     return template.render(waybills=waybills)
 
 
-def render_empty_car_bills(empty_cars: List[EmptyCarRecord]) -> str:
+def render_empty_car_bills(empty_cars: List[EmptyCarRecord], size: str = "standard") -> str:
     """
     Renders empty car / home route bills on yellow/manila stock.
+    By default sized for 2.5" x 3.5" baseball card sleeves (3x3 grid, 9 per sheet).
+    If size is 'micromark' / '2x3' / 'mm', renders 2" x 3" Micro-Mark sized bills (4x3 grid, 12 per sheet).
     """
+    if size and size.lower() in ("micromark", "2x3", "mm"):
+        return render_micromark_empty_car_bills(empty_cars)
     env = get_jinja_env()
     template = env.get_template("empty_car_bill.html.j2")
+    return template.render(empty_cars=empty_cars)
+
+
+def render_micromark_empty_car_bills(empty_cars: List[EmptyCarRecord]) -> str:
+    """
+    Renders Micro-Mark sized SP Form 151 empty car bills (2.0" wide x 3.0" tall).
+    Prints 12 cards per 8.5" x 11" page (4x3 grid) with cut guidelines.
+    """
+    env = get_jinja_env()
+    template = env.get_template("micromark_empty_car_bill.html.j2")
     return template.render(empty_cars=empty_cars)
 
 

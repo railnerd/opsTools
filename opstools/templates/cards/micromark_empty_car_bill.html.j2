@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Micro-Mark Sized Empty Car Bills (2" x 3") - Form 151</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Special+Elite&display=swap" rel="stylesheet">
+<style>
+{% include "shared/card_grid_4x3.css.j2" %}
+
+  /* Authentic SP Form 151 Canary Yellow Stock scaled for 2.0" x 3.0" Micro-Mark pockets */
+  .bill-card {
+    height: 100%;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    background: #f7ec78;
+    padding: 3px 4px 0 4px;
+    color: #111;
+    font-size: 6.5pt;
+    line-height: 1.1;
+  }
+
+  .form-meta-top {
+    display: flex;
+    justify-content: space-between;
+    font-family: "Courier New", Courier, serif;
+    font-size: 5pt;
+    font-weight: bold;
+    letter-spacing: 0.3px;
+    margin-bottom: 1px;
+  }
+
+  .company-header {
+    text-align: center;
+    font-family: "Helvetica Neue", Arial, sans-serif;
+    font-size: 6.8pt;
+    font-weight: 900;
+    letter-spacing: 0.2px;
+    text-transform: uppercase;
+    padding-bottom: 1.5px;
+    border-bottom: 1.5px double #111;
+  }
+
+  .main-bill-title {
+    text-align: center;
+    font-family: "Arial Narrow", "Trebuchet MS", Impact, sans-serif;
+    font-size: 10.5pt;
+    font-weight: 900;
+    letter-spacing: 1.2px;
+    text-transform: uppercase;
+    padding: 1.5px 0 1px 0;
+    border-bottom: 1.5px double #111;
+    line-height: 1;
+  }
+
+  .class-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    padding: 1px 2px;
+    border-bottom: 1.5px double #111;
+  }
+  .class-labels {
+    font-size: 5pt;
+    font-weight: bold;
+    line-height: 1.05;
+  }
+  .class-val {
+    font-size: 9pt;
+    padding-right: 12px;
+    line-height: 1;
+  }
+
+  .section-heading {
+    text-align: center;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 6.8pt;
+    font-weight: 900;
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+    padding: 0.5px 0;
+    margin-top: 0.5px;
+  }
+
+  .fill-line {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    border-bottom: 1px solid #111;
+    min-height: 0.14in;
+    padding: 0.5px 1.5px;
+  }
+  .fill-line-double {
+    border-bottom: 1.5px double #111;
+  }
+  .line-label {
+    font-size: 5pt;
+    font-weight: bold;
+    white-space: nowrap;
+    margin-right: 3px;
+  }
+  .line-value {
+    flex: 1;
+    font-size: 7.2pt;
+    text-transform: uppercase;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .agent-instructions-block {
+    margin: 2.5px 0 2px 0;
+    border: 1px solid #111;
+    background: rgba(0, 0, 0, 0.04);
+    padding: 2.5px 4px;
+    border-radius: 2px;
+    flex: 1;
+    min-height: 0.34in;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .agent-instr-header {
+    font-size: 4.5pt;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+    color: #222;
+    border-bottom: 1px dotted #444;
+    padding-bottom: 1px;
+    margin-bottom: 2px;
+  }
+  .agent-spot-text {
+    font-size: 6.8pt;
+    line-height: 1.15;
+    color: #000;
+    flex: 1;
+  }
+
+  .bill-bottom-group {
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+  }
+  .instructions-para {
+    padding: 1.5px 1px 2px 1px;
+    font-size: 4.2pt;
+    font-weight: bold;
+    line-height: 1.05;
+    text-align: justify;
+    text-indent: 6px;
+    color: #444;
+  }
+
+  /* Bottom 0.42" left unprinted behind the pocket front / car label window */
+  .bill-sleeve-clearance {
+    height: 0.42in;
+  }
+
+  /* Pre-colored paper support: remove canary yellow background so physical yellow paper shows through */
+  body.plain-paper .bill-card {
+    background: transparent !important;
+  }
+</style>
+</head>
+<body>
+
+<div class="controls-bar no-print">
+  <div>
+    <strong>Micro-Mark Sized Empty Car Bills (2" x 3")</strong> &mdash; 
+    <span>SP Form 151 Canary Stock ({{ empty_cars|length }} Bills)</span>
+  </div>
+  <div style="display: flex; gap: 12px; align-items: center;">
+    <label class="paper-toggle" title="Disables yellow background color tint when printing directly onto physical canary paper stock">
+      <input type="checkbox" id="toggle-plain-paper" onchange="document.body.classList.toggle('plain-paper', this.checked)">
+      Pre-colored Canary Paper (Plain Background)
+    </label>
+    <button class="btn-print" onclick="window.print()">Print Empty Bills (Letter 4x3 — 2" x 3")</button>
+  </div>
+</div>
+
+{% for page_bills in empty_cars | batch(12) %}
+<div class="print-page">
+  {% for bill in page_bills %}
+  <div class="bill-cell">
+    <div class="bill-card">
+      <div class="bill-card-top">
+        <div class="form-meta-top">
+          <span>J-600M</span>
+          <span>Form 151</span>
+        </div>
+
+        <div class="company-header">SOUTHERN PACIFIC COMPANY</div>
+
+        <div class="main-bill-title">EMPTY CAR BILL</div>
+
+        <div class="class-row">
+          <div class="class-labels">
+            <div>Classification</div>
+            <div>Kind &nbsp;&nbsp;&nbsp;&nbsp; AAR Class</div>
+          </div>
+          <div class="typewriter class-val">{{ bill.aar_type }}</div>
+        </div>
+
+        <!-- FOR HOME section -->
+        <div class="section-heading">FOR HOME</div>
+        <div class="fill-line">
+          <span class="line-label">Billed from</span>
+          <span class="typewriter line-value">{% if not bill.is_for_loading %}{{ bill.billing_station }}{% endif %}</span>
+        </div>
+        <div class="fill-line fill-line-double">
+          <span class="line-label">To or Via</span>
+          <span class="typewriter line-value">{% if not bill.is_for_loading %}{{ bill.destination_station }} ({{ bill.home_road }}){% endif %}</span>
+          <span class="line-label" style="margin-right: 0; margin-left: 3px;">R. R.</span>
+        </div>
+
+        <!-- FOR LOADING section -->
+        <div class="section-heading">FOR LOADING</div>
+        <div class="fill-line">
+          <span class="line-label">Billed from</span>
+          <span class="typewriter line-value">{% if bill.is_for_loading %}{{ bill.billing_station }}{% endif %}</span>
+        </div>
+        <div class="fill-line fill-line-double">
+          <span class="line-label">To</span>
+          <span class="typewriter line-value">{% if bill.is_for_loading %}AGENT {{ bill.destination_station }}{% endif %}</span>
+        </div>
+      </div>
+
+      <!-- Agent's Spotting & Disposition Instructions (Expanded Box) -->
+      <div class="agent-instructions-block">
+        <div class="agent-instr-header">AGENT'S SPOTTING &amp; DISPOSITION ORDER</div>
+        <div class="typewriter agent-spot-text">
+          {% if bill.is_for_loading %}
+            {% if bill.destination_track and bill.instructions %}
+              <strong>SPOT:</strong> {{ bill.destination_track }} &mdash; {{ bill.instructions }}
+            {% elif bill.destination_track %}
+              <strong>SPOT:</strong> {{ bill.destination_track }}
+            {% else %}
+              {{ bill.instructions }}
+            {% endif %}
+          {% else %}
+            {{ bill.instructions }}
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- Bottom Group: Instructions aligned just above the pocket keepout area -->
+      <div class="bill-bottom-group">
+        <div class="instructions-para">
+          INSTRUCTIONS&mdash;This form must accompany all empty foreign cars and must be used in billing private line cars under General Order Ten.
+        </div>
+        <div class="bill-sleeve-clearance"></div>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% endfor %}
+
+</body>
+</html>
