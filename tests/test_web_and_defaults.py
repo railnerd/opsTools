@@ -31,6 +31,8 @@ def base_url():
     "path, marker",
     [
         ("/", "opsTools"),
+        ("/", "Micro-Mark 4-Cycle Waybills — Foldover"),
+        ("/", "Micro-Mark 4-Cycle Waybills — Double-Sided Duplex"),
         ("/trainmaster", "TrainMaster"),
         ("/tm", "Master Operating Control"),
         ("/conductor", "Mobile Conductor"),
@@ -46,6 +48,7 @@ def base_url():
         ("/print/waybills-4cycle", 'Micro-Mark 4-Cycle Waybills (2" x 3" Foldover)'),
         ("/print/waybills-micromark?cycles=4", "repeat(2, 4.0in)"),
         ("/print/waybills-4cycle-duplex", 'Micro-Mark 4-Cycle Waybills (2" x 3" Double-Sided Duplex)'),
+        ("/print/waybills-4cycle-duplex?filter=standard", "duplex-back-page"),
         ("/print/waybills-4cycle?duplex=1", "duplex-back-page"),
         ("/print/empty-micromark", 'Micro-Mark Sized Empty Car Bills (2" x 3")'),
         ("/print/empty?size=micromark", "repeat(4, 2.0in)"),
