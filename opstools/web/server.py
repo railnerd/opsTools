@@ -176,6 +176,9 @@ class OpsHttpHandler(http.server.BaseHTTPRequestHandler):
                 "/print/waybills-micromark-4cycle",
                 "/print/micromark-4cycle",
                 "/waybills-4cycle",
+                "/print/waybills-4cycle-duplex",
+                "/print/waybills-duplex",
+                "/waybills-4cycle-duplex",
             ):
                 wb_filter = query.get("filter", [None])[0]
                 if wb_filter == "standard":
@@ -186,7 +189,15 @@ class OpsHttpHandler(http.server.BaseHTTPRequestHandler):
                     target_wbs = data["waybills"]
                 wb_cycles = query.get("cycles", ["1"])[0]
                 wb_size = query.get("size", ["standard"])[0].lower()
-                if "4cycle" in path or wb_cycles == "4" or wb_size in ("micromark-4cycle", "4cycle", "4-cycle", "2x3-4cycle"):
+                is_duplex = (
+                    "duplex" in path
+                    or query.get("duplex", ["0"])[0].lower() in ("1", "true", "yes")
+                    or query.get("double_sided", ["0"])[0].lower() in ("1", "true", "yes")
+                    or wb_size in ("micromark-4cycle-duplex", "4cycle-duplex", "4-cycle-duplex", "duplex-4cycle")
+                )
+                if is_duplex:
+                    html = render_micromark_4cycle_waybills(target_wbs, double_sided=True)
+                elif "4cycle" in path or wb_cycles == "4" or wb_size in ("micromark-4cycle", "4cycle", "4-cycle", "2x3-4cycle"):
                     html = render_micromark_4cycle_waybills(target_wbs)
                 elif "micromark" in path or wb_size in ("micromark", "2x3", "mm"):
                     html = render_micromark_waybills(target_wbs)
@@ -354,7 +365,7 @@ def run_server(
         print("\n⚾ CAR CARDS, SLEEVES & WAYBILLS:")
         print(f"  🏷️  Sleeve Backers:   http://{display_host}:{port}/print/backers")
         print(f"  🔖 Sleeve Labels:    http://{display_host}:{port}/print/labels")
-        print(f"  📄 Loaded Waybills:  http://{display_host}:{port}/print/waybills  (2x3: /print/waybills-micromark | 4-Cycle: /print/waybills-4cycle)")
+        print(f"  📄 Loaded Waybills:  http://{display_host}:{port}/print/waybills  (2x3: /print/waybills-micromark | 4-Cycle: /print/waybills-4cycle | Duplex: /print/waybills-4cycle-duplex)")
         print(f"  📜 Empty Car Slips:  http://{display_host}:{port}/print/empty  (2x3 Micro-Mark: /print/empty-micromark)")
         print(f"  ⚠️  Bad Order Slips:  http://{display_host}:{port}/print/bad-orders")
         print("\n📝 SCHEDULED OPERATIONS & TIMETABLE:")

@@ -202,13 +202,22 @@ def cmd_waybills(args):
     layout = Layout(**load_yaml(layout_path)) if layout_path.exists() else None
     waybills = load_waybills_file(traffic_path)
 
+    is_double_sided = (
+        getattr(args, "double_sided", False)
+        or getattr(args, "size", "standard") in ("micromark-4cycle-duplex", "4cycle-duplex")
+    )
     is_four_cycle = (
-        getattr(args, "four_cycle", False)
+        is_double_sided
+        or getattr(args, "four_cycle", False)
         or getattr(args, "cycles", 1) == 4
         or getattr(args, "size", "standard") in ("micromark-4cycle", "4cycle")
     )
     is_micromark = getattr(args, "micromark", False) or getattr(args, "size", "standard") in ("micromark", "2x3")
-    if is_four_cycle:
+    if is_double_sided:
+        default_filename = "micromark_4cycle_duplex_waybills.html"
+        render_fn = lambda wbs: render_micromark_4cycle_waybills(wbs, double_sided=True)
+        size_label = 'Micro-Mark 4-cycle double-sided (2"x3") '
+    elif is_four_cycle:
         default_filename = "micromark_4cycle_waybills.html"
         render_fn = render_micromark_4cycle_waybills
         size_label = 'Micro-Mark 4-cycle (2"x3") '
@@ -779,14 +788,15 @@ def build_parser():
 
     # waybills
     p_wb = subparsers.add_parser("waybills", parents=[p_layout_opts], help="Render prototype freight waybills")
-    p_wb.add_argument("--size", choices=["standard", "2.5x3.5", "micromark", "2x3", "micromark-4cycle", "4cycle"], default="standard", help="Waybill card size: 'standard' (2.5x3.5 sleeve, 9/sheet), 'micromark' (2x3 Micro-Mark pocket, 12/sheet), or 'micromark-4cycle' / '4cycle' (2x3 foldover, 6/sheet)")
+    p_wb.add_argument("--size", choices=["standard", "2.5x3.5", "micromark", "2x3", "micromark-4cycle", "4cycle", "micromark-4cycle-duplex", "4cycle-duplex"], default="standard", help="Waybill card size: 'standard' (2.5x3.5 sleeve, 9/sheet), 'micromark' (2x3 Micro-Mark pocket, 12/sheet), 'micromark-4cycle' / '4cycle' (2x3 foldover, 6/sheet), or '4cycle-duplex' (2x3 duplex, 12/sheet)")
     p_wb.add_argument("--micromark", "-m", action="store_true", help="Render 2x3 inch Micro-Mark sized waybills (12 per sheet)")
     p_wb.add_argument("--cycles", type=int, choices=[1, 4], default=1, help="Number of waybill cycles per card: 1 (single-move) or 4 (4-cycle foldover Micro-Mark waybill)")
     p_wb.add_argument("--four-cycle", "--4cycle", "-4", dest="four_cycle", action="store_true", help="Render 4-cycle foldover Micro-Mark waybills (4.0x3.0 unfolded -> 2.0x3.0 folded, 6 per sheet)")
+    p_wb.add_argument("--double-sided", "--duplex", "-d", dest="double_sided", action="store_true", help="Format 4-cycle Micro-Mark waybills for double-sided (duplex, flip on long edge) printing (12 cards per sheet, front & mirrored back pages)")
     p_wb.add_argument("--filter", choices=["all", "standard", "perishable"], default="all", help="Filter waybills by paper type: standard (white paper) or perishable (pink paper)")
     p_wb.add_argument("--separate-perishable", action="store_true", help="Separate waybills into two print files: _standard.html (white paper) and _perishable.html (pink paper)")
     p_wb.add_argument("--perishable-output", help="Optional path to save rendered perishable reefer waybills (defaults to <output_stem>_perishable.html when separating)")
-    p_wb.add_argument("--output", "-o", default=None, help="Output HTML path (default: <out-dir>/prototype_waybills.html, micromark_waybills.html, or micromark_4cycle_waybills.html)")
+    p_wb.add_argument("--output", "-o", default=None, help="Output HTML path (default: <out-dir>/prototype_waybills.html, micromark_waybills.html, micromark_4cycle_waybills.html, or micromark_4cycle_duplex_waybills.html)")
     p_wb.set_defaults(func=cmd_waybills)
 
     # empty-bills

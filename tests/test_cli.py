@@ -409,6 +409,53 @@ def test_cli_waybills_filtering_and_separation(tmp_path):
     assert "repeat(2, 4.0in)" in fc_std.read_text(encoding="utf-8")
     assert 'data-perishable="true"' in fc_per.read_text(encoding="utf-8")
 
+    # 8. Test --four-cycle --double-sided
+    out_duplex = tmp_path / "mm_4c_duplex.html"
+    res_duplex = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "opstools.cli",
+            "waybills",
+            "--four-cycle",
+            "--double-sided",
+            "--output",
+            str(out_duplex),
+        ],
+        capture_output=True,
+        text=True,
+    )
+    assert res_duplex.returncode == 0
+    assert out_duplex.exists()
+    duplex_text = out_duplex.read_text(encoding="utf-8")
+    assert 'Micro-Mark 4-Cycle Waybills (2" x 3" Double-Sided Duplex)' in duplex_text
+    assert "duplex-front-page" in duplex_text
+    assert "duplex-back-page" in duplex_text
+
+    # 9. Test --duplex --separate-perishable (default filename micromark_4cycle_duplex_waybills_*.html)
+    dup_sep_dir = tmp_path / "dup_sep"
+    res_dup_sep = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "opstools.cli",
+            "waybills",
+            "--duplex",
+            "--separate-perishable",
+            "--out-dir",
+            str(dup_sep_dir),
+        ],
+        capture_output=True,
+        text=True,
+    )
+    assert res_dup_sep.returncode == 0
+    dup_std = dup_sep_dir / "micromark_4cycle_duplex_waybills_standard.html"
+    dup_per = dup_sep_dir / "micromark_4cycle_duplex_waybills_perishable.html"
+    assert dup_std.exists()
+    assert dup_per.exists()
+    assert "duplex-back-page" in dup_std.read_text(encoding="utf-8")
+    assert 'data-perishable="true"' in dup_per.read_text(encoding="utf-8")
+
 
 def test_cli_empty_bills_render(tmp_path):
     out_std = tmp_path / "empty_std.html"

@@ -42,47 +42,61 @@ def render_sleeve_labels(cars: List[Car]) -> str:
     return template.render(cars=cars)
 
 
-def render_prototype_waybills(waybills: List[WaybillRecord], size: str = "standard", cycles: int = 1) -> str:
+def render_prototype_waybills(
+    waybills: List[WaybillRecord],
+    size: str = "standard",
+    cycles: int = 1,
+    double_sided: bool = False,
+) -> str:
     """
     Renders prototype AAR freight waybills.
     By default sized for 2.5" x 3.5" baseball card sleeves (3x3 grid, 9 per sheet).
     If size is 'micromark' / '2x3' / 'mm', renders 2" x 3" Micro-Mark sized waybills (4x3 grid, 12 per sheet).
     If size is 'micromark-4cycle' / '4cycle' / '4-cycle' / '2x3-4cycle' or cycles == 4,
-    renders 4-cycle foldover Micro-Mark waybills (6 per sheet).
+    renders 4-cycle foldover Micro-Mark waybills (6 per sheet), or 12/sheet duplex if double_sided=True.
+    If size is 'micromark-4cycle-duplex' / '4cycle-duplex' / '4-cycle-duplex' / 'duplex-4cycle',
+    renders double-sided 4-cycle duplex sheets (12 per sheet).
     """
+    if size and size.lower() in ("micromark-4cycle-duplex", "4cycle-duplex", "4-cycle-duplex", "duplex-4cycle"):
+        return render_micromark_4cycle_waybills(waybills, double_sided=True)
     if size and size.lower() in ("micromark-4cycle", "4cycle", "4-cycle", "2x3-4cycle"):
-        return render_micromark_4cycle_waybills(waybills)
+        return render_micromark_4cycle_waybills(waybills, double_sided=double_sided)
     if size and size.lower() in ("micromark", "2x3", "mm"):
-        return render_micromark_waybills(waybills, cycles=cycles)
-    if cycles == 4:
-        return render_micromark_4cycle_waybills(waybills)
+        return render_micromark_waybills(waybills, cycles=cycles, double_sided=double_sided)
+    if cycles == 4 or double_sided:
+        return render_micromark_4cycle_waybills(waybills, double_sided=double_sided)
     env = get_jinja_env()
     template = env.get_template("prototype_waybill.html.j2")
     return template.render(waybills=waybills)
 
 
-def render_micromark_waybills(waybills: List[WaybillRecord], cycles: int = 1) -> str:
+def render_micromark_waybills(
+    waybills: List[WaybillRecord],
+    cycles: int = 1,
+    double_sided: bool = False,
+) -> str:
     """
     Renders Micro-Mark sized AAR freight waybills (2.0" wide x 3.0" tall).
     Prints 12 cards per 8.5" x 11" page (4x3 grid) with cut guidelines, or
-    6 4-cycle foldover cards per page when cycles == 4.
+    6 4-cycle foldover cards per page (12/sheet duplex when double_sided=True) when cycles == 4.
     """
-    if cycles == 4:
-        return render_micromark_4cycle_waybills(waybills)
+    if cycles == 4 or double_sided:
+        return render_micromark_4cycle_waybills(waybills, double_sided=double_sided)
     env = get_jinja_env()
     template = env.get_template("micromark_waybill.html.j2")
     return template.render(waybills=waybills)
 
 
-def render_micromark_4cycle_waybills(waybills: List[WaybillRecord]) -> str:
+def render_micromark_4cycle_waybills(waybills: List[WaybillRecord], double_sided: bool = False) -> str:
     """
-    Renders Micro-Mark 4-cycle foldover freight waybills (4.0" x 3.0" unfolded -> 2.0" x 3.0" folded).
-    Prints 6 complete 4-cycle waybills per 8.5" x 11" page (2x3 grid of 4"x3" foldovers).
+    Renders Micro-Mark 4-cycle freight waybills.
+    Foldover mode (double_sided=False): 4.0" x 3.0" unfolded -> 2.0" x 3.0" folded (6 per sheet).
+    Duplex mode (double_sided=True): 2.0" x 3.0" 4x3 grid (12 per sheet, front & mirrored back pages).
     """
     env = get_jinja_env()
     template = env.get_template("micromark_4cycle_waybill.html.j2")
     items = build_four_cycle_waybills(waybills)
-    return template.render(waybills=waybills, four_cycle_items=items)
+    return template.render(waybills=waybills, four_cycle_items=items, double_sided=double_sided)
 
 
 def render_empty_car_bills(empty_cars: List[EmptyCarRecord], size: str = "standard") -> str:

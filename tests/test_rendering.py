@@ -150,6 +150,39 @@ def test_render_micromark_4cycle_waybills():
     assert render_prototype_waybills(wbs, size="4cycle") == html
 
 
+def test_render_micromark_4cycle_duplex_waybills():
+    wbs = [
+        WaybillRecord(
+            waybill_number=f"SP-4C-{i}",
+            origin_station="Santa Maria, CA" if i % 2 == 0 else "Guadalupe, CA",
+            shipper=f"Grower {i}",
+            destination_station="Chicago, IL" if i % 2 == 0 else "Los Angeles, CA",
+            destination_track=f"Track {i + 1}",
+            consignee=f"Market {i}",
+            route="SP - OGDEN - UP",
+            commodity=f"Celery Lot {i}",
+            car_aar_type="RS" if i == 0 else "XM",
+        )
+        for i in range(13)
+    ]
+    html = render_micromark_4cycle_waybills(wbs, double_sided=True)
+    assert 'Micro-Mark 4-Cycle Waybills (2" x 3" Double-Sided Duplex)' in html
+    assert "duplex-front-page" in html
+    assert "duplex-back-page" in html
+    assert html.count('<div class="print-page duplex-page duplex-front-page">') == 2
+    assert html.count('<div class="print-page duplex-page duplex-back-page">') == 2
+    # Check horizontal row mirroring on the first back page: col 3, col 2, col 1, col 0
+    first_back = html.split('<div class="print-page duplex-page duplex-back-page">')[1].split('<!-- Front Page:')[0]
+    p3 = first_back.index("WB SP-4C-3")
+    p2 = first_back.index("WB SP-4C-2")
+    p1 = first_back.index("WB SP-4C-1")
+    p0 = first_back.index("WB SP-4C-0")
+    assert p3 < p2 < p1 < p0
+    # Helper & parameter delegation checks
+    assert render_micromark_waybills(wbs, cycles=4, double_sided=True) == html
+    assert render_prototype_waybills(wbs, size="4cycle-duplex") == html
+
+
 def test_render_empty_car_bills():
     empty = [
         EmptyCarRecord(
