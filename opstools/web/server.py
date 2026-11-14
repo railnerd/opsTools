@@ -12,6 +12,7 @@ from opstools.renderers.card_renderer import (
     render_sleeve_backers,
     render_sleeve_labels,
     render_prototype_waybills,
+    render_micromark_waybills,
     render_empty_car_bills,
     render_bad_orders,
 )
@@ -163,7 +164,7 @@ class OpsHttpHandler(http.server.BaseHTTPRequestHandler):
             elif path == "/print/labels":
                 html = render_sleeve_labels(data["cars"])
                 self._send_html(html)
-            elif path == "/print/waybills":
+            elif path in ("/print/waybills", "/print/waybills-micromark", "/print/micromark-waybills", "/waybills-micromark", "/micromark-waybills"):
                 wb_filter = query.get("filter", [None])[0]
                 if wb_filter == "standard":
                     target_wbs = [w for w in data["waybills"] if not w.is_perishable]
@@ -171,7 +172,11 @@ class OpsHttpHandler(http.server.BaseHTTPRequestHandler):
                     target_wbs = [w for w in data["waybills"] if w.is_perishable]
                 else:
                     target_wbs = data["waybills"]
-                html = render_prototype_waybills(target_wbs)
+                wb_size = query.get("size", ["standard"])[0].lower()
+                if "micromark" in path or wb_size in ("micromark", "2x3", "mm"):
+                    html = render_micromark_waybills(target_wbs)
+                else:
+                    html = render_prototype_waybills(target_wbs)
                 self._send_html(html)
             elif path in ("/print/empty", "/print/empty-bills"):
                 html = render_empty_car_bills(data["empty_cars"])
@@ -321,7 +326,7 @@ def run_server(
         print("\n⚾ CAR CARDS, SLEEVES & WAYBILLS:")
         print(f"  🏷️  Sleeve Backers:   http://{display_host}:{port}/print/backers")
         print(f"  🔖 Sleeve Labels:    http://{display_host}:{port}/print/labels")
-        print(f"  📄 Loaded Waybills:  http://{display_host}:{port}/print/waybills")
+        print(f"  📄 Loaded Waybills:  http://{display_host}:{port}/print/waybills  (2x3 Micro-Mark: /print/waybills-micromark)")
         print(f"  📜 Empty Car Slips:  http://{display_host}:{port}/print/empty")
         print(f"  ⚠️  Bad Order Slips:  http://{display_host}:{port}/print/bad-orders")
         print("\n📝 SCHEDULED OPERATIONS & TIMETABLE:")

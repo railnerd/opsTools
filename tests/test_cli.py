@@ -315,6 +315,52 @@ def test_cli_waybills_filtering_and_separation(tmp_path):
     assert res_filt_per.returncode == 0
     assert out_filt_per.exists()
 
+    # 4. Test --micromark
+    out_mm = tmp_path / "mm_wbs.html"
+    res_mm = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "opstools.cli",
+            "waybills",
+            "--micromark",
+            "--output",
+            str(out_mm),
+        ],
+        capture_output=True,
+        text=True,
+    )
+    assert res_mm.returncode == 0
+    assert out_mm.exists()
+    mm_text = out_mm.read_text(encoding="utf-8")
+    assert "repeat(4, 2.0in)" in mm_text
+    assert 'Micro-Mark Sized Freight Waybills (2" x 3")' in mm_text
+
+    # 5. Test --size micromark --separate-perishable (default filename micromark_waybills_*.html)
+    mm_sep_dir = tmp_path / "mm_sep"
+    res_mm_sep = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "opstools.cli",
+            "waybills",
+            "--size",
+            "micromark",
+            "--separate-perishable",
+            "--out-dir",
+            str(mm_sep_dir),
+        ],
+        capture_output=True,
+        text=True,
+    )
+    assert res_mm_sep.returncode == 0
+    mm_std = mm_sep_dir / "micromark_waybills_standard.html"
+    mm_per = mm_sep_dir / "micromark_waybills_perishable.html"
+    assert mm_std.exists()
+    assert mm_per.exists()
+    assert "repeat(4, 2.0in)" in mm_std.read_text(encoding="utf-8")
+    assert "PERISHABLE WAYBILL" in mm_per.read_text(encoding="utf-8")
+
 
 def test_cli_timetable_render(tmp_path):
     out_file = tmp_path / "ett.html"

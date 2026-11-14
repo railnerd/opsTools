@@ -1,0 +1,53 @@
+{#- Shared 4x3 grid layout CSS for 2.0" x 3.0" Micro-Mark sized waybills
+    (4 columns x 3 rows = 12 waybills per 8.5" x 11" Letter portrait page).
+-#}
+{% set controls_max_width = controls_max_width | default("8.0in") %}
+{% set controls_bg = controls_bg | default("#2c3e50") %}
+{% include "shared/base_print.css.j2" %}
+  @page {
+    size: letter portrait;
+    margin: 0.5in 0.25in 0.5in 0.25in;
+  }
+  .print-page {
+    width: 8.0in;
+    min-height: 9.0in;
+    margin: 0 auto 20px auto;
+    background: white;
+    display: grid;
+    grid-template-columns: repeat(4, 2.0in);
+    grid-template-rows: repeat(3, 3.0in);
+    page-break-after: always;
+    box-shadow: 0 0 10px rgba(0,0,0,0.1);
+  }
+  .card-cell,
+  .waybill-cell,
+  .bill-cell,
+  .slip-cell {
+    width: 2.0in;
+    height: 3.0in;
+    position: relative;
+    border: 1px dashed #aaa;
+    padding: 0;
+    background: transparent;
+    overflow: hidden;
+  }
+  .card-sleeve-clearance,
+  .wb-sleeve-clearance,
+  .bill-sleeve-clearance,
+  .slip-sleeve-clearance {
+    flex-shrink: 0;
+    border-top: 1px dashed rgba(0, 0, 0, 0.2);
+  }
+  @media print {
+    .print-page {
+      margin: 0;
+      box-shadow: none;
+      page-break-after: always;
+    }
+    .card-sleeve-clearance,
+    .wb-sleeve-clearance,
+    .bill-sleeve-clearance,
+    .slip-sleeve-clearance {
+      border-top: none !important;
+    }
+  }

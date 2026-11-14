@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Micro-Mark Sized Freight Waybills (2" x 3")</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Special+Elite&display=swap" rel="stylesheet">
+<style>
+{% set body_font = '"Helvetica Neue", Helvetica, Arial, sans-serif' %}
+{% include "shared/card_grid_4x3.css.j2" %}
+
+  /* Micro-Mark 2" x 3" Open-sided AAR Freight Waybill Form */
+  .waybill-card {
+    height: 100%;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 2px 4px 0 4px;
+    color: #000;
+    font-size: 6.5pt;
+    line-height: 1.05;
+  }
+
+  /* Header Section */
+  .wb-header {
+    text-align: center;
+    border-bottom: 1px solid #000;
+    padding-bottom: 1.5px;
+  }
+  .wb-form-corner {
+    text-align: right;
+    font-size: 4pt;
+    font-weight: 700;
+    line-height: 1;
+    color: #222;
+  }
+  .wb-carrier-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    padding: 0 2px;
+    font-size: 6.5pt;
+    font-weight: 900;
+    letter-spacing: 0.2px;
+    text-transform: uppercase;
+  }
+  .wb-title {
+    font-family: Georgia, "Times New Roman", Times, serif;
+    font-size: 9pt;
+    font-weight: 900;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    margin: 1px 0;
+    line-height: 1.02;
+  }
+  .wb-subtitle {
+    font-family: "Arial Narrow", "Helvetica Neue", Helvetica, Arial, sans-serif;
+    font-size: 3.3pt;
+    font-weight: 800;
+    letter-spacing: -0.1px;
+    text-transform: uppercase;
+    white-space: nowrap;
+    margin-top: 0.5px;
+  }
+
+  .wb-body-top {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+  }
+
+  /* 2-Column 50/50 Grid */
+  .wb-row-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    border-bottom: 1px solid #000;
+  }
+  .wb-row-to-from {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    border-bottom: 1px solid #000;
+    height: 0.30in;
+  }
+  .wb-row-consignee {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    border-bottom: 1px solid #000;
+    height: 0.50in;
+    overflow: hidden;
+  }
+  .wb-col-left {
+    border-right: 1px solid #000;
+    padding: 1.5px 2px 1.5px 1.5px;
+  }
+  .wb-col-right {
+    padding: 1.5px 1.5px 1.5px 2px;
+  }
+
+  /* Labels */
+  .wb-label-split {
+    display: flex;
+    justify-content: space-between;
+    font-size: 4.6pt;
+    font-weight: 800;
+    text-transform: uppercase;
+    margin-bottom: 1px;
+    line-height: 1;
+  }
+  .wb-label {
+    font-size: 4.6pt;
+    font-weight: 800;
+    text-transform: uppercase;
+    display: block;
+    margin-bottom: 1.5px;
+    line-height: 1.02;
+  }
+  .wb-label-inline {
+    font-size: 4.6pt;
+    font-weight: 800;
+  }
+  .wb-label-inline small {
+    font-size: 4pt;
+    font-weight: 700;
+    text-transform: none;
+  }
+
+  /* Right-side stacked sub-boxes next to ROUTE */
+  .wb-route-right {
+    display: flex;
+    flex-direction: column;
+  }
+  .wb-subbox {
+    border-bottom: 1px solid #000;
+    padding: 1.5px 2px 1.5px 2px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .wb-subbox:last-child {
+    border-bottom: none;
+  }
+  .wb-subbox-label {
+    font-size: 3.9pt;
+    font-weight: 800;
+    text-transform: uppercase;
+    line-height: 1.02;
+  }
+
+  /* Full-width Commodity & Instructions sections */
+  .wb-pkgs-bar {
+    display: flex;
+    border-bottom: 1px solid #000;
+    padding: 1px 2px;
+    font-size: 4.6pt;
+    font-weight: 800;
+    text-transform: uppercase;
+    gap: 10px;
+    flex-shrink: 0;
+  }
+  .wb-articles-box {
+    border-bottom: 1px solid #000;
+    padding: 2px;
+    min-height: 0.24in;
+    display: flex;
+    align-items: center;
+    flex: 1;
+  }
+  .wb-bottom-group {
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+  }
+  .wb-instructions-box {
+    border-bottom: 1px solid #000;
+    padding: 2px 2px 3px 2px;
+    height: 0.44in;
+    flex-shrink: 0;
+    overflow: hidden;
+  }
+  .wb-instr-header {
+    font-size: 4.3pt;
+    font-weight: 800;
+    line-height: 1.05;
+    margin-bottom: 1px;
+  }
+
+  .val-station {
+    font-size: 8pt;
+    line-height: 1.02;
+    padding-top: 0.5pt;
+  }
+  .val-party {
+    font-size: 7pt;
+    line-height: 1.08;
+  }
+  .val-spot {
+    font-size: 6.2pt;
+    line-height: 1.05;
+    color: #222;
+  }
+  .val-route {
+    font-size: 7pt;
+    line-height: 1.08;
+    margin-top: 1px;
+  }
+  .val-subbox {
+    font-size: 7pt;
+    line-height: 1;
+    padding-right: 1px;
+  }
+  .val-commodity {
+    font-size: 7.5pt;
+    line-height: 1.08;
+  }
+  .val-instr {
+    font-size: 6.3pt;
+    line-height: 1.06;
+  }
+
+  /* Bottom clearance zone left unprinted behind the Micro-Mark pocket front */
+  .wb-sleeve-clearance {
+    height: 0.42in;
+  }
+
+  /* Pre-colored paper support: remove pink/tinted backgrounds so physical paper color shows through */
+  body.plain-paper .waybill-card {
+    background: transparent !important;
+  }
+  .btn-filter {
+    background: #475569;
+    color: white;
+    border: none;
+    padding: 6px 12px;
+    font-size: 12px;
+    border-radius: 4px;
+    cursor: pointer;
+  }
+  .btn-filter:hover { background: #334155; }
+  .btn-filter.active {
+    background: #2563eb;
+    font-weight: bold;
+  }
+  .filter-group {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+  }
+</style>
+</head>
+<body>
+
+<div class="controls-bar no-print">
+  <div>
+    <strong>Micro-Mark Sized Freight Waybills (2" x 3")</strong> &mdash; 
+    <span id="wb-count-display">{{ waybills|length }} Waybills</span>
+  </div>
+  <div style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap;">
+    <label class="paper-toggle" title="Disables background color tint when printing directly onto physical pink/colored paper stock">
+      <input type="checkbox" id="toggle-plain-paper" onchange="togglePlainPaper(this.checked)">
+      Pre-colored Paper (Plain Background)
+    </label>
+    <div class="filter-group">
+      <button class="btn-filter active" id="btn-all" onclick="filterWaybills('all')">All ({{ waybills|length }})</button>
+      <button class="btn-filter" id="btn-std" onclick="filterWaybills('std')">White Paper ({{ waybills | rejectattr('is_perishable') | list | length }})</button>
+      <button class="btn-filter" id="btn-per" onclick="filterWaybills('per')">Pink Paper ({{ waybills | selectattr('is_perishable') | list | length }})</button>
+    </div>
+    <button class="btn-print" onclick="window.print()">Print Waybills (Letter 4x3)</button>
+  </div>
+</div>
+
+<div id="waybills-container">
+{% for page_wbs in waybills | batch(12) %}
+<div class="print-page">
+  {% for wb in page_wbs %}
+  {% set style = wb.road_style %}
+  <div class="waybill-cell" data-perishable="{{ 'true' if wb.is_perishable else 'false' }}">
+    <div class="waybill-card {{ style.font_class }}" style="background: {{ style.paper_tint }};">
+      <div class="wb-body-top">
+        <!-- Header -->
+        <div class="wb-header">
+          <div class="wb-form-corner">{{ style.form_no }}</div>
+          <div class="wb-carrier-row" data-carrier="{{ style.full_name }}">
+            <span>{{ style.road_code }}</span>
+            <span>{{ style.carrier_name }}</span>
+            <span>{{ style.road_code }}</span>
+          </div>
+          <div class="wb-title">{{ style.title_override }}</div>
+          <div class="wb-subtitle">TO BE USED FOR SINGLE CONSIGNMENTS, CARLOAD AND LESS CARLOAD</div>
+        </div>
+
+        <!-- Row 1: TO STATION STATE | FROM STATION STATE -->
+        <div class="wb-row-to-from">
+          <div class="wb-col-left">
+            <div class="wb-label-split">
+              <span>TO</span><span>STATION</span><span>STATE</span>
+            </div>
+            <div class="typewriter val-station">{{ wb.destination_station }}</div>
+          </div>
+          <div class="wb-col-right">
+            <div class="wb-label-split">
+              <span>FROM</span><span>STATION</span><span>STATE</span>
+            </div>
+            <div class="typewriter val-station">{{ wb.origin_station }}</div>
+          </div>
+        </div>
+
+        <!-- Row 2: CONSIGNEE AND ADDRESS | SHIPPER (Uniform Height Across All Cards) -->
+        <div class="wb-row-consignee">
+          <div class="wb-col-left">
+            <span class="wb-label">CONSIGNEE AND ADDRESS</span>
+            <div class="typewriter val-party">{{ wb.consignee }}</div>
+            {% if wb.destination_track %}
+            <div class="typewriter val-spot">{{ wb.destination_track }}</div>
+            {% endif %}
+          </div>
+          <div class="wb-col-right">
+            <span class="wb-label">SHIPPER</span>
+            <div class="typewriter val-party">{{ wb.shipper }}</div>
+          </div>
+        </div>
+
+        <!-- Row 3: ROUTE | AAR CLASS / LENGTH-CAPY -->
+        <div class="wb-row-2">
+          <div class="wb-col-left">
+            <div class="wb-label-inline">ROUTE <small>Show in route order</small></div>
+            <div class="typewriter val-route">{{ wb.route }}</div>
+          </div>
+          <div class="wb-route-right">
+            <div class="wb-subbox">
+              <div class="wb-subbox-label">AAR CLASS OF<br>CAR ORDERED</div>
+              <div class="typewriter val-subbox">{{ wb.car_aar_type }}</div>
+            </div>
+            <div class="wb-subbox">
+              <div class="wb-subbox-label">LENGTH/CAPY OF<br>CAR ORDERED</div>
+              <div class="typewriter val-subbox">40' 50T</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Row 4: NO. PKGS. | DESCRIPTION OF ARTICLES -->
+        <div class="wb-pkgs-bar">
+          <span>NO. PKGS.</span>
+          <span>DESCRIPTION OF ARTICLES</span>
+        </div>
+        <div class="wb-articles-box">
+          <div class="typewriter val-commodity">{{ wb.commodity }}</div>
+        </div>
+      </div>
+
+      <!-- Bottom Group: Instructions justified directly against the pocket keepout area -->
+      <div class="wb-bottom-group">
+        <!-- Row 5: ON C. L. TRAFFIC - INSTRUCTIONS & EXCEPTIONS -->
+        <div class="wb-instructions-box">
+          <div class="wb-instr-header">
+            ON C. L. TRAFFIC - INSTRUCTIONS<br>
+            (Regarding Icing, Ventilation, Etc.)<br>
+            &amp; EXCEPTIONS
+          </div>
+          {% if wb.special_instructions %}
+          <div class="typewriter val-instr">{{ wb.special_instructions }}</div>
+          {% endif %}
+        </div>
+
+        <!-- Clear Bottom Zone so Pocket/Label stays clear -->
+        <div class="wb-sleeve-clearance"></div>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% endfor %}
+</div>
+
+<script>
+let allOriginalCells = null;
+
+function initCells() {
+  if (!allOriginalCells) {
+    allOriginalCells = Array.from(document.querySelectorAll('.waybill-cell')).map(c => c.cloneNode(true));
+  }
+}
+
+function filterWaybills(mode) {
+  initCells();
+  document.querySelectorAll('.btn-filter').forEach(b => b.classList.remove('active'));
+  const activeBtn = document.getElementById('btn-' + mode);
+  if (activeBtn) activeBtn.classList.add('active');
+
+  let matching = allOriginalCells;
+  if (mode === 'std') {
+    matching = allOriginalCells.filter(c => c.getAttribute('data-perishable') === 'false');
+  } else if (mode === 'per') {
+    matching = allOriginalCells.filter(c => c.getAttribute('data-perishable') === 'true');
+  }
+
+  const container = document.getElementById('waybills-container');
+  container.innerHTML = '';
+
+  const batchSize = 12;
+  for (let i = 0; i < matching.length; i += batchSize) {
+    const pageDiv = document.createElement('div');
+    pageDiv.className = 'print-page';
+    matching.slice(i, i + batchSize).forEach(cell => pageDiv.appendChild(cell.cloneNode(true)));
+    container.appendChild(pageDiv);
+  }
+
+  document.getElementById('wb-count-display').textContent = matching.length + ' Waybills';
+}
+
+function togglePlainPaper(checked) {
+  document.body.classList.toggle('plain-paper', checked);
+}
+</script>
+
+</body>
+</html>

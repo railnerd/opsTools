@@ -12,6 +12,7 @@ from opstools.renderers.card_renderer import (
     render_sleeve_backers,
     render_sleeve_labels,
     render_prototype_waybills,
+    render_micromark_waybills,
     render_empty_car_bills,
     render_bad_orders,
 )
@@ -198,7 +199,13 @@ def cmd_waybills(args):
     )
     layout = Layout(**load_yaml(layout_path)) if layout_path.exists() else None
     waybills = load_waybills_file(traffic_path)
-    out = _resolve_out(args, "prototype_waybills.html", layout=layout)
+
+    is_micromark = getattr(args, "micromark", False) or getattr(args, "size", "standard") in ("micromark", "2x3")
+    default_filename = "micromark_waybills.html" if is_micromark else "prototype_waybills.html"
+    render_fn = render_micromark_waybills if is_micromark else render_prototype_waybills
+    size_label = 'Micro-Mark (2"x3") ' if is_micromark else "prototype "
+
+    out = _resolve_out(args, default_filename, layout=layout)
 
     per_out_arg = getattr(args, "perishable_output", None)
     if getattr(args, "separate_perishable", False) or per_out_arg:
@@ -217,10 +224,10 @@ def cmd_waybills(args):
         else:
             out_std = out.with_name(f"{out.stem}_standard.html")
             out_per = out.with_name(f"{out.stem}_perishable.html")
-        out_std.write_text(render_prototype_waybills(std_wbs), encoding="utf-8")
-        out_per.write_text(render_prototype_waybills(per_wbs), encoding="utf-8")
-        print(f"Rendered {len(std_wbs)} standard freight waybills (White Paper) to: {out_std}")
-        print(f"Rendered {len(per_wbs)} perishable reefer waybills (Pink Paper) to: {out_per}")
+        out_std.write_text(render_fn(std_wbs), encoding="utf-8")
+        out_per.write_text(render_fn(per_wbs), encoding="utf-8")
+        print(f"Rendered {len(std_wbs)} standard {size_label}freight waybills (White Paper) to: {out_std}")
+        print(f"Rendered {len(per_wbs)} perishable {size_label}reefer waybills (Pink Paper) to: {out_per}")
         return
 
     wb_filter = getattr(args, "filter", "all")
@@ -229,11 +236,11 @@ def cmd_waybills(args):
     elif wb_filter == "perishable":
         waybills = [w for w in waybills if w.is_perishable]
 
-    html = render_prototype_waybills(waybills)
+    html = render_fn(waybills)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(html, encoding="utf-8")
     desc = f" ({wb_filter.upper()} only)" if wb_filter != "all" else ""
-    print(f"Successfully rendered {len(waybills)} prototype waybills{desc} to: {out}")
+    print(f"Successfully rendered {len(waybills)} {size_label}waybills{desc} to: {out}")
 
 
 def cmd_empty_bills(args):
@@ -750,10 +757,12 @@ def build_parser():
 
     # waybills
     p_wb = subparsers.add_parser("waybills", parents=[p_layout_opts], help="Render prototype freight waybills")
+    p_wb.add_argument("--size", choices=["standard", "2.5x3.5", "micromark", "2x3"], default="standard", help="Waybill card size: 'standard' (2.5x3.5 sleeve, 9/sheet) or 'micromark' (2x3 Micro-Mark pocket, 12/sheet)")
+    p_wb.add_argument("--micromark", "-m", action="store_true", help="Render 2x3 inch Micro-Mark sized waybills (12 per sheet)")
     p_wb.add_argument("--filter", choices=["all", "standard", "perishable"], default="all", help="Filter waybills by paper type: standard (white paper) or perishable (pink paper)")
     p_wb.add_argument("--separate-perishable", action="store_true", help="Separate waybills into two print files: _standard.html (white paper) and _perishable.html (pink paper)")
     p_wb.add_argument("--perishable-output", help="Optional path to save rendered perishable reefer waybills (defaults to <output_stem>_perishable.html when separating)")
-    p_wb.add_argument("--output", "-o", default=None, help="Output HTML path (default: <out-dir>/prototype_waybills.html)")
+    p_wb.add_argument("--output", "-o", default=None, help="Output HTML path (default: <out-dir>/prototype_waybills.html or micromark_waybills.html)")
     p_wb.set_defaults(func=cmd_waybills)
 
     # empty-bills

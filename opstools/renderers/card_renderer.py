@@ -37,12 +37,26 @@ def render_sleeve_labels(cars: List[Car]) -> str:
     return template.render(cars=cars)
 
 
-def render_prototype_waybills(waybills: List[WaybillRecord]) -> str:
+def render_prototype_waybills(waybills: List[WaybillRecord], size: str = "standard") -> str:
     """
-    Renders prototype AAR freight waybills sized for 2.5" x 3.5" baseball card sleeves.
+    Renders prototype AAR freight waybills.
+    By default sized for 2.5" x 3.5" baseball card sleeves (3x3 grid, 9 per sheet).
+    If size is 'micromark' / '2x3' / 'mm', renders 2" x 3" Micro-Mark sized waybills (4x3 grid, 12 per sheet).
     """
+    if size and size.lower() in ("micromark", "2x3", "mm"):
+        return render_micromark_waybills(waybills)
     env = get_jinja_env()
     template = env.get_template("prototype_waybill.html.j2")
+    return template.render(waybills=waybills)
+
+
+def render_micromark_waybills(waybills: List[WaybillRecord]) -> str:
+    """
+    Renders Micro-Mark sized AAR freight waybills (2.0" wide x 3.0" tall).
+    Prints 12 cards per 8.5" x 11" page (4x3 grid) with cut guidelines.
+    """
+    env = get_jinja_env()
+    template = env.get_template("micromark_waybill.html.j2")
     return template.render(waybills=waybills)
 
 

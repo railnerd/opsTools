@@ -18,6 +18,7 @@ from opstools.renderers.card_renderer import (
     render_sleeve_backers,
     render_sleeve_labels,
     render_prototype_waybills,
+    render_micromark_waybills,
     render_empty_car_bills,
     render_empty_car_waybills,
     render_bad_orders,
@@ -80,6 +81,37 @@ def test_render_prototype_waybills():
     assert "Form 504 Std" in html
     assert "Santa Maria, CA" in html
     assert "Celery" in html
+
+
+def test_render_micromark_waybills():
+    wbs = [
+        WaybillRecord(
+            origin_road="SOUTHERN PACIFIC",
+            origin_station="Santa Maria, CA",
+            shipper="Citrus Assn",
+            destination_station="Chicago, IL",
+            consignee="Hammond Co",
+            route="SP-UP",
+            commodity=f"Celery Lot {i}",
+            car_aar_type="RS" if i == 0 else "XM",
+        )
+        for i in range(13)
+    ]
+    html = render_micromark_waybills(wbs)
+    assert 'Micro-Mark Sized Freight Waybills (2" x 3")' in html
+    assert "repeat(4, 2.0in)" in html
+    assert "repeat(3, 3.0in)" in html
+    assert "width: 2.0in;" in html
+    assert "height: 3.0in;" in html
+    assert "721 SOUTHERN PACIFIC COMPANY 721" in html
+    assert "PERISHABLE WAYBILL" in html
+    assert "Celery Lot 0" in html
+    assert "Celery Lot 12" in html
+    # 13 waybills batched by 12 per page should produce 2 print pages
+    assert html.count('<div class="print-page">') == 2
+    assert "const batchSize = 12;" in html
+    # Size parameter delegation on render_prototype_waybills
+    assert render_prototype_waybills(wbs, size="micromark") == html
 
 
 def test_render_empty_car_bills():
