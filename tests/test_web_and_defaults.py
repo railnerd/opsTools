@@ -31,6 +31,9 @@ def base_url():
     "path, marker",
     [
         ("/", "opsTools"),
+        ("/", 'Baseball Card Sleeve System (2.5" x 3.5")'),
+        ("/", 'Micro-Mark Pocket Waybills (2" x 3" Single-Move)'),
+        ("/", 'Micro-Mark 4-Cycle Waybills (2" x 3" Pockets)'),
         ("/", "Micro-Mark 4-Cycle Waybills — Foldover"),
         ("/", "Micro-Mark 4-Cycle Waybills — Double-Sided Duplex"),
         ("/trainmaster", "TrainMaster"),
