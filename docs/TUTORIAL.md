@@ -279,13 +279,19 @@ Once you have edited your YAML files, generate your printable HTML sheets:
 # 1. Car Card Sleeve Backers (2.5" x 3.5", 9 per page)
 ops cards backer -r my_layout/sample_roster.yaml -o output/backers.html
 
-# 2. Loaded AAR Waybills
+# 2. Loaded AAR Waybills (2.5" x 3.5" sleeves, 9 per page)
 # (Print all together, or separate for white vs physical pink paper)
 ops waybills -t my_layout/sample_traffic.yaml -o output/waybills.html
 ops waybills -t my_layout/sample_traffic.yaml --separate-perishable -o output/waybills.html
 
-# 3. Empty Car Bills & Bad Order Slips
+# 2b. Micro-Mark Pocket Waybills (2" x 3" pockets)
+ops waybills -t my_layout/sample_traffic.yaml --micromark -o output/micromark_waybills.html
+ops waybills -t my_layout/sample_traffic.yaml --four-cycle -o output/micromark_4cycle.html
+ops waybills -t my_layout/sample_traffic.yaml --four-cycle --double-sided -o output/micromark_4cycle_duplex.html
+
+# 3. Empty Car Bills & Bad Order Slips (2.5" x 3.5" or 2" x 3" Micro-Mark)
 ops empty-bills -t my_layout/sample_traffic.yaml -o output/empty_bills.html
+ops empty-bills -t my_layout/sample_traffic.yaml --micromark -o output/micromark_empty_bills.html
 ops bad-orders -t my_layout/sample_traffic.yaml -o output/bad_orders.html
 
 # 4. Conductor Switch List (Full Sheet or Timetable Half-Sheet)
@@ -543,9 +549,14 @@ For most model railroad operations, assigning a **deck of 3 to 6 varied shipment
   - **Boxcar (`XM`)**: Finished lumber, farm implements, canned goods, bagged sugar, newsprint.
   - **Gondola / Flatcar (`GS` / `FM`)**: Structural steel, pipe, tractors, lumber, machinery.
 
-#### Pattern B: Closed 4-Cycle Loop (Alternative)
+#### Pattern B: Closed 4-Cycle Waybills for Micro-Mark Pockets (`2.0" x 3.0"`)
 
-If you specifically prefer a closed, deterministic round-trip sequence for specific dedicated cars (such as unit trains, captive ore hoppers, or milk cars), cars can follow a fixed 4-cycle loop:
+If you use traditional **2.0" x 3.0" Micro-Mark car card pockets** (or prefer rotating four-sided cards instead of stacked single-move inserts), `opsTools` can pair sequential shipments per car into **4-cycle waybills** supporting two print workflows:
+
+- **Foldover 4-Cycle (`ops waybills --four-cycle` / `/print/waybills-4cycle`)**: Prints 6 cards per Letter page (`4.0" x 3.0"` unfolded). Cycles 1–2 sit on the left half and inverted Cycles 3–4 on the right half; cut the outer dashed box and fold vertically along the center fold line to fit a 2.0" x 3.0" pocket.
+- **Double-Sided Duplex 4-Cycle (`ops waybills --four-cycle --double-sided` / `/print/waybills-4cycle-duplex`)**: Prints 12 cards per sheet in a 4x3 grid (Cycles 1–2 on the front page, horizontally mirrored Cycles 3–4 on the back page). Choose **"Flip on Long Edge"** in your printer's duplex dialog so front and back cycles align cleanly when cut.
+
+Single-move 2.0" x 3.0" waybills (`--micromark` / `/print/waybills-micromark`) and empty car bills (`ops empty-bills --micromark` / `/print/empty-micromark`) are also available in a 4x3 grid (12 per sheet):
 
 - **Cycle 1 (Inbound Load)**: Off-layout shipper delivers raw materials to an on-layout industry.
 - **Cycle 2 (Outbound Load)**: On-layout industry ships finished products to an off-layout consignee.
@@ -979,6 +990,29 @@ ops warrant
   - `OK: ___ M. • DISPATCHER: ___ • COPIED BY: ___ • RELAYED TO/BY: ___`
   - `LIMITS REPORTED CLEAR AT: ___ M. • BY: ___ • DISPATCHER: ___`
 - **Pre-colored Canary Paper Toggle**: Just like Form 19, check **"Pre-colored Paper (Plain Background)"** when feeding yellow paper into your printer to print crisp black typewriter borders and text.
+
+---
+
+## 13. Layout Topology & Track Schematic (`ops topology`)
+
+`opsTools` can generate an operational diagram and track schematic directly from your `sample_layout.yaml`:
+
+```bash
+# Interactive HTML schematic page (with route statistics & embedded SVG)
+ops topology --output output/layout_topology.html
+
+# Standalone vector SVG track chart
+ops topology --format svg --output output/layout_topology.svg
+
+# Mermaid flowchart source for docs / Markdown
+ops topology --format mermaid --output output/layout_topology.mmd
+
+# Short aliases
+ops schematic
+ops track-chart
+```
+
+Or view it live in the local web app at [`http://localhost:8000/topology`](http://localhost:8000/topology) (with one-click SVG and Mermaid downloads). The schematic highlights **Active Staging ("The Mole")** tracks, **Interchanges**, and **Marine Car Float slips** along your modeled corridor.
 
 
 

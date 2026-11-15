@@ -14,6 +14,11 @@
   - **Sleeve Backers**: Full 2.5" x 3.5" cardstock backer cards containing car specifications with a high-contrast car ID block in the lower band.
   - **Bottom Adhesive Labels**: 1" x 2-5/8" adhesive strips designed for direct application to sleeve exteriors, formatted to fit **Avery Presta 94200** (as well as 5160/8160) 30-label sheets with high-contrast car ID typography (e.g. single-space road initials and number `SP 94821`) and a vertically aligned boxed AAR code badge (`[XM]`).
   - **Precision 3x3 Grid (Letter Sheet)**: Formatted for 8.5" x 11" paper (9 cards per sheet) with hairline cut guidelines.
+- **Micro-Mark Car Card Pocket System (2" x 3")**:
+  - **Single-Move Waybills (12/Sheet)**: Compact 2.0" wide x 3.0" tall prototype loaded waybills formatted in a 4x3 grid (12 per Letter sheet) with white/pink paper filtering.
+  - **Empty Car Bills (12/Sheet)**: Compact 2.0" x 3.0" SP Form 151 empty car bills formatted in a 4x3 grid for canary yellow paper stock.
+  - **4-Cycle Foldover Waybills (6/Sheet)**: Single-sided 4.0" x 3.0" cards (Cycles 1–2 on left, inverted Cycles 3–4 on right) that fold vertically along a center score line to fit 2.0" x 3.0" Micro-Mark pockets.
+  - **4-Cycle Double-Sided Duplex Waybills (12/Sheet)**: True 2.0" x 3.0" double-sided 4-cycle waybills (4x3 grid) with Cycles 1–2 on the front page and horizontally mirrored Cycles 3–4 on the back page for **"Flip on Long Edge"** duplex printing.
 - **Prototypical Paperwork**:
   - **Loaded Freight Waybill**: Modeled after authentic open-sided prototype AAR / Southern Pacific Form C.S. 102 (`721 SOUTHERN PACIFIC COMPANY 721`) with multi-railroad accounting codes (`022 SANTA FE`, `802 UNION PACIFIC`, `840 WESTERN PACIFIC`, `620 PENNSYLVANIA`, `540 NEW YORK CENTRAL`, `195 BURLINGTON`, `310 GREAT NORTHERN`), 50/50 station grid, and authentic **pink paper stock** for perishable reefer (`RS`/`RP`) waybills. Leaves an unprinted clearance zone (0.42"–0.55") at the bottom so sleeve labels never obscure waybill text (with a screen-only dashed outline that disappears on print).
   - **Empty Car Waybills**: Modeled after **Southern Pacific Form 151 (EMPTY CAR BILL)** on canary yellow stock with distinct **FOR HOME** and **FOR LOADING** routing sections.
@@ -31,6 +36,8 @@
 - **Interchanges & Off-Layout Staging**:
   - Dedicated support for `interchange` and `staging` gateway tracks (see [STAGING_GUIDE.md](docs/STAGING_GUIDE.md)), plus specialized marine `car_float` barges (see [CAR_FLOATS.md](docs/CAR_FLOATS.md)).
   - Automatic gateway routing via `connecting_railroads` and `junction_name` on train switch lists.
+- **Layout Topology & Track Schematic (`ops topology` / `/topology`)**:
+  - Condensed profile SVG track chart computed from layout YAML with route statistics, Mermaid diagram export, and highlighted callouts for Active Staging Moles and Marine Car Float slips.
 - **OpSIG Industry Database Integration**:
   - Built-in downloader, search tool, and automatic waybill generator for the 40,000+ industry [OpSIG Industry Database](https://www.opsig.org/resources/industryDB).
 - **Local Web Application, TrainMaster Dashboard & Mobile Conductor**:
@@ -108,7 +115,7 @@ ops cards label --output output/sleeve_labels.html
 
 ### Generate Prototype Loaded Waybills
 ```bash
-# Print all waybills together
+# Print all 2.5" x 3.5" baseball-sleeve waybills together (9 per sheet)
 ops waybills --output output/prototype_waybills.html
 
 # Separate into distinct print files for white paper vs physical pink paper (perishables):
@@ -118,11 +125,24 @@ ops waybills --separate-perishable --output output/prototype_waybills.html
 # Or generate a specific paper stock subset directly:
 ops waybills --filter standard --output output/waybills_white.html
 ops waybills --filter perishable --output output/waybills_pink.html
+
+# Micro-Mark car card pocket size (2.0" x 3.0" single-move, 12 per sheet in 4x3 grid)
+ops waybills --micromark --output output/micromark_waybills.html
+
+# Micro-Mark 4-cycle foldover waybills (4.0" x 3.0" -> 2.0" x 3.0", 6 per sheet)
+ops waybills --four-cycle --output output/micromark_4cycle_waybills.html
+
+# Micro-Mark 4-cycle double-sided duplex waybills (2.0" x 3.0", 12 per sheet, Flip on Long Edge)
+ops waybills --four-cycle --double-sided --output output/micromark_4cycle_duplex_waybills.html
 ```
 
 ### Generate Empty Car Bills (SP Form 151 Canary Stock)
 ```bash
+# Baseball card sleeve size (2.5" x 3.5", 9 per sheet)
 ops empty-bills --output output/empty_car_bills.html
+
+# Micro-Mark car card pocket size (2.0" x 3.0", 12 per sheet)
+ops empty-bills --micromark --output output/micromark_empty_car_bills.html
 ```
 
 ### Generate Bad Order Slips (SP Form 156 Coral Stock)
@@ -173,6 +193,20 @@ ops staging
 ```
 
 For full details on prototypical staging design, why waybills never reference staging yards, and traditional multi-track vs. active staging, see [STAGING_GUIDE.md](docs/STAGING_GUIDE.md). Also see [CAR_FLOATS.md](docs/CAR_FLOATS.md) for marine barge transfer paperwork.
+
+### Generate Layout Topology & Track Schematic
+Generate a schematic track chart, route summary, or Mermaid diagram from your layout YAML:
+```bash
+# Interactive HTML schematic page
+ops topology --output output/layout_topology.html
+
+# Vector SVG or Mermaid diagram source
+ops topology --format svg --output output/layout_topology.svg
+ops topology --format mermaid --output output/layout_topology.mmd
+
+# Short aliases: ops schematic, ops track-chart, ops map
+ops schematic
+```
 
 ### Prototypical Dispatching & Timetable Paperwork (TT&TO)
 
@@ -282,9 +316,15 @@ ops serve --layout my_layout.yaml --roster my_roster.yaml --traffic my_traffic.y
 ```
 
 Then open in your browser:
-- **Web Dashboard**: [http://localhost:8000](http://localhost:8000) — Roster summary, sleeve preview, and document printing.
+- **Web Dashboard**: [http://localhost:8000](http://localhost:8000) — Roster summary, virtual sleeve preview, and print actions segregated into five workflow sections:
+  1. **Baseball Card Sleeve System (2.5" x 3.5")** — Backers, Avery 94200 bottom labels, AAR loaded waybills (white/pink), Form 151 empty bills, and Form 156 bad order slips.
+  2. **Micro-Mark Pocket Waybills (2" x 3" Single-Move)** — Single-shipment 12/sheet loaded waybills and Form 151 empty bills.
+  3. **Micro-Mark 4-Cycle Waybills (2" x 3" Pockets)** — Foldover (6/sheet) and Double-Sided Duplex (12/sheet) rotating waybills.
+  4. **Scheduled Operations & Train Crew Documents** — Switch lists, yard lists, active staging sheets, car float manifests, Employee Timetable, Dispatcher's Train Sheet, and layout topology.
+  5. **Blank Dispatching & Operator Forms (Pad Slips)** — Form 19 Train Orders, Clearance Card Form A, and Track Warrants.
 - **TrainMaster Master Dashboard**: [http://localhost:8000/trainmaster](http://localhost:8000/trainmaster) (or `/tm`) — Fleet-wide train switching completion, yard occupancy, car float trim, and bad order rip-track supervision.
 - **Mobile Conductor View**: [http://localhost:8000/conductor](http://localhost:8000/conductor) — Touch-friendly digital clipboard for train crews operating along the layout with live progress tracking and station filters!
+- **Layout Topology & Track Schematic**: [http://localhost:8000/topology](http://localhost:8000/topology) — Condensed profile SVG track chart, route statistics, and Mermaid code export (`/topology?format=svg`, `/topology?format=mermaid`).
 
 ---
 
@@ -297,7 +337,9 @@ Then open in your browser:
 | **Car Card Sleeves** | **Ultra-PRO** or **BCW** standard clear card sleeves | 2.5" x 3.5" (standard trading card size) | Soft "penny sleeves" or premium clear deck protector sleeves. |
 | **Bottom Sleeve Labels** | **Avery Presta 94200** (or **Avery 5160 / 8160**) | 1" x 2-5/8" (30 per sheet, 3 x 10) | **Glossy Clear** labels (e.g., Avery 94200 Clear / 18660) are recommended for a seamless look on clear sleeves. White matte labels also work. |
 | **Card Backers** | 65 lb to 110 lb white cardstock | 8.5" x 11" (9 cards per sheet, 3 x 3) | Slipped permanently into the sleeve behind inserted waybills. |
-| **Prototype Waybills** | 20–24 lb bond paper or 65 lb cardstock | 8.5" x 11" (9 bills per sheet, 3 x 3) | Slipped into the top of the sleeve in decks of 3–5 varied prototype shipments per car; bottom clear area leaves car marks visible. |
+| **Prototype Waybills (Sleeves)** | 20–24 lb bond paper or 65 lb cardstock | 8.5" x 11" (9 bills per sheet, 3 x 3) | Slipped into 2.5" x 3.5" sleeves in decks of 3–5 varied prototype shipments per car; bottom clear area leaves car marks visible. |
+| **Micro-Mark Pocket Waybills (2" x 3")** | 20–24 lb bond paper or 65 lb cardstock | 8.5" x 11" (12 single-move bills per sheet, 4 x 3) | Sized for standard 2" x 3" Micro-Mark car card pockets (`--micromark`); also available for Form 151 empty bills (`ops empty-bills --micromark`). |
+| **Micro-Mark 4-Cycle Waybills** | 65–80 lb cover cardstock (or 24 lb for foldover) | Foldover: 4.0" x 3.0" (6/sheet); Duplex: 2.0" x 3.0" (12/sheet) | Four-shipment rotating cards for 2" x 3" pockets: Foldover cuts & folds vertically (`--four-cycle`), or Duplex prints front & mirrored back (`--four-cycle --double-sided`). |
 | **Empty Car Bills** | Canary / Yellow 20–24 lb paper or cardstock | 8.5" x 11" (SP Form 151) | Slipped into the sleeve when car moves empty under car service rules. |
 | **Bad Order Slips** | Coral / Pink / Salmon paper or cardstock | 8.5" x 11" (SP Form 156) | Slipped into the sleeve when a car needs mechanical repairs. |
 | **Employee Timetable** | 20–24 lb bond or cardstock | 8.5" x 11" (Full or 4.25" x 11" half-sheet) | Carried by train crews and operators for schedule authority and siding lengths. |
@@ -325,7 +367,8 @@ Then open in your browser:
    - Check the **"Pre-colored Paper (Plain Background)"** box in the top toolbar. This suppresses HTML background color fills so your printer only prints crisp black typewriter typography and lines without wasting color ink or toner.
    - On waybills, use the top toolbar filter buttons (`All`, `White Paper`, `Pink Paper`) or `--separate-perishable` to route standard vs perishable loads to separate paper trays.
 6. **Borderless dispatching forms** (Form 19, Form A, Track Warrant, timetable and switch-list half-sheets) print edge-to-edge with `@page` margin 0, so only the center dashed line(s) need cutting (1 cut for 2-up sheets, 2 for Form A). Choose a "no margins" / borderless paper size in your print dialog if your printer supports it; otherwise text may clip within the printer's unprintable edge (~0.25").
-7. Cut along the dashed hairline borders for backers, waybills, and slips. Cards slip directly into standard 2.5" x 3.5" baseball card collector sleeves!
+7. **Double-Sided Micro-Mark 4-Cycle Waybills (`/print/waybills-4cycle-duplex` / `--double-sided`)**: Print two-sided with **Binding / Flip on Long Edge** (portrait) enabled and **100% / Actual Size** scaling. Cycles 1–2 print on front pages and Cycles 3–4 are pre-mirrored horizontally on back pages so each 2.0" x 3.0" card registers front-to-back when cut.
+8. Cut along the dashed hairline borders for backers, waybills, and slips. Cards slip directly into standard 2.5" x 3.5" baseball card collector sleeves or 2.0" x 3.0" Micro-Mark car card pockets!
 
 ---
 

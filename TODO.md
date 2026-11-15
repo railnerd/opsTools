@@ -1,6 +1,29 @@
 # opsTools Roadmap & TODO List 📋
 
-Tracking upcoming enhancements, prototypical paperwork forms, operational mechanics, and digital integrations for **opsTools**.
+Tracking upcoming enhancements, completed features, prototypical paperwork forms, operational mechanics, and digital integrations for **opsTools**.
+
+---
+
+## Completed Milestones
+
+### Car Card & Waybill Systems (Baseball Sleeves & Micro-Mark Pockets)
+- [x] **Tony Thompson 2.5" x 3.5" Baseball Card Sleeve System**:
+  - [x] Sleeve Backer Cards (`ops cards backer`, 9 per sheet, 3x3 grid) and Avery Presta 94200 / 5160 Bottom Labels (`ops cards label`, 30 per sheet).
+  - [x] AAR Loaded Freight Waybills with multi-railroad accounting codes and White/Pink paper separation (`ops waybills --separate-perishable`).
+  - [x] SP Form 151 Empty Car Bills on canary stock (`ops empty-bills`) and SP Form 156 Bad Order Slips on coral/salmon stock (`ops bad-orders`).
+- [x] **Micro-Mark Car Card Pocket System (2.0" x 3.0")**:
+  - [x] Single-Move 2" x 3" Loaded Waybills (`ops waybills --micromark`, 12 per sheet in 4x3 grid) and Empty Car Bills (`ops empty-bills --micromark`, 12 per sheet in 4x3 grid).
+  - [x] Micro-Mark 4-Cycle Foldover Waybills (`ops waybills --four-cycle`, 6 per sheet, 4.0" x 3.0" unfolded folding to 2.0" x 3.0").
+  - [x] Micro-Mark 4-Cycle Double-Sided Duplex Waybills (`ops waybills --four-cycle --double-sided` / `--duplex`, 12 per sheet, Cycles 1–2 on front and horizontally mirrored Cycles 3–4 on back for Flip on Long Edge printing).
+- [x] **Segregated Web Dashboard & CLI Banner Sections**:
+  - [x] Separate web dashboard grids and CLI server startup groups for Baseball Card Sleeve (2.5" x 3.5"), Micro-Mark Single-Move (2" x 3"), Micro-Mark 4-Cycle (Foldover vs. Duplex), Scheduled Operations, and Blank Dispatching Pads.
+
+### Layout Topology, Marine Car Floats & Active Staging
+- [x] **Layout Topology & Schematic Track Chart (`ops topology` / `/topology`)**:
+  - [x] Condensed profile SVG track chart, route statistics, Mermaid diagram export, and callouts for Active Staging Moles and Car Float Slips.
+- [x] **Marine Car Float & Active Staging Paperwork**:
+  - [x] Marine Car Float Transfer Manifest (Form 3201, `ops float-manifest`) with Port/Starboard tonnage balance and idler reach warnings.
+  - [x] Active Staging Yardmaster Sheet ("The Mole", Form 2610, `ops active-staging`) with blocking order and turnover checklist.
 
 ---
 
