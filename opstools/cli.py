@@ -44,13 +44,29 @@ from opstools.importers.opsig import (
 from opstools.discovery import (
     resolve_layout_files,
     resolve_output_file,
+    resolve_output_dir,
     resolve_cache_dir,
+    load_yaml_file,
+    load_layout_file,
+    load_roster_file as _shared_load_roster_file,
+    load_traffic_bundle,
     SAMPLE_LAYOUT_DIR,
 )
 from opstools.importers.csv_importer import (
     import_roster_csv,
     import_waybills_csv,
+    import_empty_cars_csv,
+    import_bad_orders_csv,
+    import_trains_csv,
+    import_layout_csv,
+    export_layout_tracks_csv,
+    export_trains_csv,
+    export_roster_csv,
+    export_waybills_csv,
+    export_empty_cars_csv,
+    export_bad_orders_csv,
 )
+from opstools.validator import validate_files
 
 INIT_TEMPLATES_DIR = Path(__file__).resolve().parent / "templates" / "init"
 DATA_DIR = SAMPLE_LAYOUT_DIR
@@ -64,7 +80,7 @@ def _get_layout(args) -> Optional[Layout]:
             layout_file=getattr(args, "layout", None),
         )
         if layout_path.exists():
-            return Layout(**load_yaml(layout_path))
+            return load_layout_file(layout_path)
     except Exception:
         pass
     return None
@@ -84,24 +100,36 @@ def _resolve_out(args, default_filename: str, layout: Optional[Layout] = None) -
 
 
 def load_yaml(path: Path):
-    if not path.exists():
-        raise FileNotFoundError(f"File not found: {path}")
-    with open(path, "r", encoding="utf-8") as f:
-        return yaml.safe_load(f)
+    return load_yaml_file(path)
 
 
 def load_roster_file(path: Path):
-    if path.suffix.lower() == ".csv":
-        return import_roster_csv(path)
-    data = load_yaml(path)
-    return [Car(**item) for item in data.get("cars", [])]
+    return _shared_load_roster_file(path)
 
 
 def load_waybills_file(path: Path):
-    if path.suffix.lower() == ".csv":
-        return import_waybills_csv(path)
-    data = load_yaml(path)
-    return [WaybillRecord(**item) for item in data.get("waybills", [])]
+    return load_traffic_bundle(path)["waybills"]
+
+
+def _load_ops_engine(args) -> tuple:
+    """Loads resolved layout, roster, and traffic models and constructs an OpsEngine."""
+    layout_path, roster_path, traffic_path = resolve_layout_files(
+        layout_dir=getattr(args, "layout_dir", None),
+        layout_file=args.layout,
+        roster_file=args.roster,
+        traffic_file=args.traffic,
+    )
+    layout = load_layout_file(layout_path)
+    cars = load_roster_file(roster_path)
+    traffic = load_traffic_bundle(traffic_path)
+    engine = OpsEngine(
+        layout=layout,
+        cars=cars,
+        waybills=traffic["waybills"],
+        empty_cars=traffic["empty_cars"],
+        bad_orders=traffic["bad_orders"],
+    )
+    return layout, engine
 
 
 def _load_opsig_records(file_arg: str = None, cache_dir: Path = None):
@@ -154,7 +182,23 @@ def cmd_init(args):
                 print(f"Skipped (already exists): {dst}")
         print(f"\nInitialized fresh layout starter templates in '{target}'.")
 
+    print(f"\nInitialized workspace in '{target}'.")
+
+    if getattr(args, "csv", False):
+        layout_path, roster_path, traffic_path = resolve_layout_files(layout_dir=str(target))
+        layout_obj = load_layout_file(layout_path)
+        cars_list = load_roster_file(roster_path)
+        traffic_bundle = load_traffic_bundle(traffic_path)
+        export_layout_tracks_csv(layout_obj, target / "layout_tracks.csv")
+        export_trains_csv(layout_obj.trains, target / "trains.csv")
+        export_roster_csv(cars_list, target / "roster.csv")
+        export_waybills_csv(traffic_bundle["waybills"], target / "waybills.csv")
+        export_empty_cars_csv(traffic_bundle["empty_cars"], target / "empty_cars.csv")
+        export_bad_orders_csv(traffic_bundle["bad_orders"], target / "bad_orders.csv")
+        print(f"Exported starter CSV spreadsheets (layout_tracks.csv, trains.csv, roster.csv, waybills.csv, empty_cars.csv, bad_orders.csv) to '{target}'.")
+
     print("\nYou can now run:")
+    print(f"  ops validate --layout-dir {target}")
     print(f"  ops switchlist --layout-dir {target} --all")
     print(f"  ops serve --layout-dir {target}")
 
@@ -199,7 +243,7 @@ def cmd_waybills(args):
         layout_file=args.layout,
         traffic_file=args.traffic,
     )
-    layout = Layout(**load_yaml(layout_path)) if layout_path.exists() else None
+    layout = load_layout_file(layout_path) if layout_path.exists() else None
     waybills = load_waybills_file(traffic_path)
 
     is_double_sided = (
@@ -271,8 +315,7 @@ def cmd_waybills(args):
 def cmd_empty_bills(args):
     layout = _get_layout(args)
     _, _, traffic_path = resolve_layout_files(layout_dir=getattr(args, "layout_dir", None), traffic_file=args.traffic)
-    data = load_yaml(traffic_path)
-    empty_cars = [EmptyCarRecord(**item) for item in data.get("empty_cars", [])]
+    empty_cars = load_traffic_bundle(traffic_path)["empty_cars"]
 
     is_micromark = getattr(args, "micromark", False) or getattr(args, "size", "standard") in ("micromark", "2x3")
     default_filename = "micromark_empty_car_bills.html" if is_micromark else "empty_car_bills.html"
@@ -289,8 +332,7 @@ def cmd_empty_bills(args):
 def cmd_bad_orders(args):
     layout = _get_layout(args)
     _, _, traffic_path = resolve_layout_files(layout_dir=getattr(args, "layout_dir", None), traffic_file=args.traffic)
-    data = load_yaml(traffic_path)
-    bad_orders = [BadOrderRecord(**item) for item in data.get("bad_orders", [])]
+    bad_orders = load_traffic_bundle(traffic_path)["bad_orders"]
     html = render_bad_orders(bad_orders)
     out = _resolve_out(args, "bad_order_slips.html", layout=layout)
     out.parent.mkdir(parents=True, exist_ok=True)
@@ -299,30 +341,7 @@ def cmd_bad_orders(args):
 
 
 def cmd_switchlist(args):
-    layout_path, roster_path, traffic_path = resolve_layout_files(
-        layout_dir=getattr(args, "layout_dir", None),
-        layout_file=args.layout,
-        roster_file=args.roster,
-        traffic_file=args.traffic,
-    )
-
-    layout_data = load_yaml(layout_path)
-    layout = Layout(**layout_data)
-
-    cars = load_roster_file(roster_path)
-
-    traffic_data = load_yaml(traffic_path)
-    waybills = [WaybillRecord(**item) for item in traffic_data.get("waybills", [])]
-    empty_cars = [EmptyCarRecord(**item) for item in traffic_data.get("empty_cars", [])]
-    bad_orders = [BadOrderRecord(**item) for item in traffic_data.get("bad_orders", [])]
-
-    engine = OpsEngine(
-        layout=layout,
-        cars=cars,
-        waybills=waybills,
-        empty_cars=empty_cars,
-        bad_orders=bad_orders,
-    )
+    layout, engine = _load_ops_engine(args)
 
     out = _resolve_out(args, "switch_list.html", layout=layout)
     out.parent.mkdir(parents=True, exist_ok=True)
@@ -345,29 +364,7 @@ def cmd_switchlist(args):
 
 
 def cmd_yardlist(args):
-    layout_path, roster_path, traffic_path = resolve_layout_files(
-        layout_dir=getattr(args, "layout_dir", None),
-        layout_file=args.layout,
-        roster_file=args.roster,
-        traffic_file=args.traffic,
-    )
-
-    layout_data = load_yaml(layout_path)
-    layout = Layout(**layout_data)
-
-    cars = load_roster_file(roster_path)
-    traffic_data = load_yaml(traffic_path)
-    waybills = [WaybillRecord(**item) for item in traffic_data.get("waybills", [])]
-    empty_cars = [EmptyCarRecord(**item) for item in traffic_data.get("empty_cars", [])]
-    bad_orders = [BadOrderRecord(**item) for item in traffic_data.get("bad_orders", [])]
-
-    engine = OpsEngine(
-        layout=layout,
-        cars=cars,
-        waybills=waybills,
-        empty_cars=empty_cars,
-        bad_orders=bad_orders,
-    )
+    layout, engine = _load_ops_engine(args)
 
     sheet = engine.generate_yard_list(
         yard_station=args.station,
@@ -383,27 +380,7 @@ def cmd_yardlist(args):
 
 
 def cmd_float_manifest(args):
-    layout_path, roster_path, traffic_path = resolve_layout_files(
-        layout_dir=getattr(args, "layout_dir", None),
-        layout_file=args.layout,
-        roster_file=args.roster,
-        traffic_file=args.traffic,
-    )
-
-    layout = Layout(**load_yaml(layout_path))
-    cars = load_roster_file(roster_path)
-    traffic_data = load_yaml(traffic_path)
-    waybills = [WaybillRecord(**item) for item in traffic_data.get("waybills", [])]
-    empty_cars = [EmptyCarRecord(**item) for item in traffic_data.get("empty_cars", [])]
-    bad_orders = [BadOrderRecord(**item) for item in traffic_data.get("bad_orders", [])]
-
-    engine = OpsEngine(
-        layout=layout,
-        cars=cars,
-        waybills=waybills,
-        empty_cars=empty_cars,
-        bad_orders=bad_orders,
-    )
+    layout, engine = _load_ops_engine(args)
 
     if not layout.has_car_float:
         print(f"Error: No car float track or marine transfer specified in layout '{layout.railroad_name}'.", file=sys.stderr)
@@ -437,27 +414,7 @@ def cmd_float_manifest(args):
 
 
 def cmd_mole_sheet(args):
-    layout_path, roster_path, traffic_path = resolve_layout_files(
-        layout_dir=getattr(args, "layout_dir", None),
-        layout_file=args.layout,
-        roster_file=args.roster,
-        traffic_file=args.traffic,
-    )
-
-    layout = Layout(**load_yaml(layout_path))
-    cars = load_roster_file(roster_path)
-    traffic_data = load_yaml(traffic_path)
-    waybills = [WaybillRecord(**item) for item in traffic_data.get("waybills", [])]
-    empty_cars = [EmptyCarRecord(**item) for item in traffic_data.get("empty_cars", [])]
-    bad_orders = [BadOrderRecord(**item) for item in traffic_data.get("bad_orders", [])]
-
-    engine = OpsEngine(
-        layout=layout,
-        cars=cars,
-        waybills=waybills,
-        empty_cars=empty_cars,
-        bad_orders=bad_orders,
-    )
+    layout, engine = _load_ops_engine(args)
 
     if not layout.has_staging:
         print(f"Error: No staging tracks specified in layout '{layout.railroad_name}'.", file=sys.stderr)
@@ -478,7 +435,7 @@ def cmd_mole_sheet(args):
 
 def cmd_timetable(args):
     layout_path, _, _ = resolve_layout_files(layout_dir=getattr(args, "layout_dir", None), layout_file=args.layout)
-    layout = Layout(**load_yaml(layout_path))
+    layout = load_layout_file(layout_path)
     engine = TimetableEngine(layout)
     tt = engine.generate_employee_timetable(
         timetable_number=getattr(args, "number", "154"),
@@ -495,7 +452,7 @@ def cmd_timetable(args):
 
 def cmd_train_sheet(args):
     layout_path, _, _ = resolve_layout_files(layout_dir=getattr(args, "layout_dir", None), layout_file=args.layout)
-    layout = Layout(**load_yaml(layout_path))
+    layout = load_layout_file(layout_path)
     engine = TimetableEngine(layout)
     date_str = getattr(args, "date", None)
     dispatcher = getattr(args, "dispatcher", None)
@@ -509,7 +466,7 @@ def cmd_train_sheet(args):
 
 def cmd_train_orders(args):
     layout_path, _, _ = resolve_layout_files(layout_dir=getattr(args, "layout_dir", None), layout_file=args.layout)
-    layout = Layout(**load_yaml(layout_path))
+    layout = load_layout_file(layout_path)
     engine = TimetableEngine(layout)
     date_str = getattr(args, "date", "")
     sheets = getattr(args, "sheets", 2)
@@ -523,7 +480,7 @@ def cmd_train_orders(args):
 
 def cmd_clearance(args):
     layout_path, _, _ = resolve_layout_files(layout_dir=getattr(args, "layout_dir", None), layout_file=args.layout)
-    layout = Layout(**load_yaml(layout_path))
+    layout = load_layout_file(layout_path)
     engine = TimetableEngine(layout)
     date_str = getattr(args, "date", None)
     sheets = getattr(args, "sheets", 1)
@@ -537,7 +494,7 @@ def cmd_clearance(args):
 
 def cmd_track_warrant(args):
     layout_path, _, _ = resolve_layout_files(layout_dir=getattr(args, "layout_dir", None), layout_file=args.layout)
-    layout = Layout(**load_yaml(layout_path))
+    layout = load_layout_file(layout_path)
     engine = TimetableEngine(layout)
     sheets = getattr(args, "sheets", 1)
     full_sheet = getattr(args, "full_sheet", False)
@@ -552,7 +509,7 @@ def cmd_track_warrant(args):
 
 def cmd_topology(args):
     layout_path, _, _ = resolve_layout_files(layout_dir=getattr(args, "layout_dir", None), layout_file=args.layout)
-    layout = Layout(**load_yaml(layout_path))
+    layout = load_layout_file(layout_path)
     fmt = getattr(args, "format", "html").lower()
     content = render_layout_topology(layout, format=fmt)
 
@@ -609,7 +566,7 @@ def cmd_opsig_generate(args):
         roster_file=args.roster,
     )
 
-    layout = Layout(**load_yaml(layout_path))
+    layout = load_layout_file(layout_path)
     cars = load_roster_file(roster_path)
 
     if getattr(args, "include_empty", None) is None:
@@ -709,14 +666,30 @@ def cmd_opsig_generate(args):
         print(f"Rendered {len(empty_cars)} SP Form 151 Empty Car Bills (Canary Stock) to HTML: {empty_out_path}")
 
 
-def cmd_import_roster_csv(args):
-    cars = import_roster_csv(Path(args.csv_file))
-    yaml_out = resolve_output_file(
-        default_filename="roster.yaml",
-        output_arg=args.yaml_out,
+def _resolve_yaml_target(args, default_filename: str, explicit_out: Optional[str]) -> Path:
+    return resolve_output_file(
+        default_filename=default_filename,
+        output_arg=explicit_out,
         out_dir_arg=getattr(args, "out_dir", None),
         layout_dir_arg=getattr(args, "layout_dir", None),
     )
+
+
+def _write_traffic_yaml_section(yaml_out: Path, key: str, items: list, merge: bool = True) -> None:
+    payload = {"waybills": [], "empty_cars": [], "bad_orders": []}
+    if merge and yaml_out.exists() and yaml_out.suffix.lower() in (".yaml", ".yml"):
+        existing = load_yaml_file(yaml_out)
+        if isinstance(existing, dict):
+            payload.update(existing)
+    payload[key] = items
+    yaml_out.parent.mkdir(parents=True, exist_ok=True)
+    with open(yaml_out, "w", encoding="utf-8") as f:
+        yaml.safe_dump(payload, f, sort_keys=False)
+
+
+def cmd_import_roster_csv(args):
+    cars = import_roster_csv(Path(args.csv_file))
+    yaml_out = _resolve_yaml_target(args, "roster.yaml", args.yaml_out)
     yaml_out.parent.mkdir(parents=True, exist_ok=True)
     payload = {"cars": [c.model_dump(exclude_none=True) for c in cars]}
     with open(yaml_out, "w", encoding="utf-8") as f:
@@ -726,17 +699,131 @@ def cmd_import_roster_csv(args):
 
 def cmd_import_waybills_csv(args):
     waybills = import_waybills_csv(Path(args.csv_file))
-    yaml_out = resolve_output_file(
-        default_filename="traffic.yaml",
-        output_arg=args.yaml_out,
-        out_dir_arg=getattr(args, "out_dir", None),
-        layout_dir_arg=getattr(args, "layout_dir", None),
+    yaml_out = _resolve_yaml_target(args, "traffic.yaml", args.yaml_out)
+    _write_traffic_yaml_section(
+        yaml_out,
+        "waybills",
+        [wb.model_dump(exclude_none=True) for wb in waybills],
+        merge=not getattr(args, "replace", False),
     )
-    yaml_out.parent.mkdir(parents=True, exist_ok=True)
-    payload = {"waybills": [wb.model_dump(exclude_none=True) for wb in waybills], "empty_cars": [], "bad_orders": []}
-    with open(yaml_out, "w", encoding="utf-8") as f:
-        yaml.safe_dump(payload, f, sort_keys=False)
     print(f"Imported {len(waybills)} waybills from CSV to YAML: {yaml_out}")
+
+
+def cmd_import_empty_csv(args):
+    empty_cars = import_empty_cars_csv(Path(args.csv_file))
+    yaml_out = _resolve_yaml_target(args, "traffic.yaml", args.yaml_out)
+    _write_traffic_yaml_section(
+        yaml_out,
+        "empty_cars",
+        [eb.model_dump(exclude_none=True) for eb in empty_cars],
+        merge=not getattr(args, "replace", False),
+    )
+    print(f"Imported {len(empty_cars)} empty car bills from CSV to YAML: {yaml_out}")
+
+
+def cmd_import_bad_orders_csv(args):
+    bad_orders = import_bad_orders_csv(Path(args.csv_file))
+    yaml_out = _resolve_yaml_target(args, "traffic.yaml", args.yaml_out)
+    _write_traffic_yaml_section(
+        yaml_out,
+        "bad_orders",
+        [bo.model_dump(exclude_none=True) for bo in bad_orders],
+        merge=not getattr(args, "replace", False),
+    )
+    print(f"Imported {len(bad_orders)} bad order slips from CSV to YAML: {yaml_out}")
+
+
+def cmd_import_layout_csv(args):
+    yaml_out = _resolve_yaml_target(args, "layout.yaml", args.yaml_out)
+    base_layout = None
+    if yaml_out.exists() and yaml_out.suffix.lower() in (".yaml", ".yml"):
+        try:
+            base_layout = Layout(**load_yaml_file(yaml_out))
+        except Exception:
+            base_layout = None
+    trains_csv = Path(args.trains_csv) if getattr(args, "trains_csv", None) else None
+    layout = import_layout_csv(Path(args.csv_file), trains_path=trains_csv, base_layout=base_layout)
+    yaml_out.parent.mkdir(parents=True, exist_ok=True)
+    with open(yaml_out, "w", encoding="utf-8") as f:
+        yaml.safe_dump(layout.model_dump(exclude_none=True, mode="json"), f, sort_keys=False)
+    print(f"Imported {len(layout.stations)} stations from CSV to YAML: {yaml_out}")
+
+
+def cmd_import_trains_csv(args):
+    trains = import_trains_csv(Path(args.csv_file))
+    yaml_out = _resolve_yaml_target(args, "layout.yaml", args.yaml_out)
+    if yaml_out.exists() and yaml_out.suffix.lower() in (".yaml", ".yml"):
+        layout = Layout(**load_yaml_file(yaml_out))
+        layout.trains = trains
+    else:
+        layout = Layout(trains=trains)
+    yaml_out.parent.mkdir(parents=True, exist_ok=True)
+    with open(yaml_out, "w", encoding="utf-8") as f:
+        yaml.safe_dump(layout.model_dump(exclude_none=True, mode="json"), f, sort_keys=False)
+    print(f"Imported {len(trains)} trains from CSV to YAML: {yaml_out}")
+
+
+def cmd_export_csv(args):
+    layout_path, roster_path, traffic_path = resolve_layout_files(
+        layout_dir=getattr(args, "layout_dir", None),
+        layout_file=args.layout,
+        roster_file=args.roster,
+        traffic_file=args.traffic,
+    )
+    layout = load_layout_file(layout_path)
+    cars = load_roster_file(roster_path)
+    traffic = load_traffic_bundle(traffic_path)
+
+    if getattr(args, "dir", None):
+        dest_dir = Path(args.dir).expanduser().resolve()
+    else:
+        dest_dir = resolve_output_dir(
+            out_dir=getattr(args, "out_dir", None),
+            layout_dir=getattr(args, "layout_dir", None),
+            layout=layout,
+        )
+    dest_dir.mkdir(parents=True, exist_ok=True)
+
+    export_layout_tracks_csv(layout, dest_dir / "layout_tracks.csv")
+    export_trains_csv(layout.trains, dest_dir / "trains.csv")
+    export_roster_csv(cars, dest_dir / "roster.csv")
+    export_waybills_csv(traffic["waybills"], dest_dir / "waybills.csv")
+    export_empty_cars_csv(traffic["empty_cars"], dest_dir / "empty_cars.csv")
+    export_bad_orders_csv(traffic["bad_orders"], dest_dir / "bad_orders.csv")
+    print(f"Exported 6 CSV spreadsheets to: {dest_dir}")
+
+
+def cmd_validate(args):
+    layout_path, roster_path, traffic_path = resolve_layout_files(
+        layout_dir=getattr(args, "layout_dir", None),
+        layout_file=args.layout,
+        roster_file=args.roster,
+        traffic_file=args.traffic,
+    )
+    report = validate_files(layout_path, roster_path, traffic_path)
+    if getattr(args, "json", False):
+        print(report.model_dump_json(indent=2))
+    else:
+        print("opsTools Configuration Check")
+        print(f"  Layout:  {layout_path}")
+        print(f"  Roster:  {roster_path}")
+        print(f"  Traffic: {traffic_path}")
+        s = report.summary
+        print(
+            f"  Summary: {s.get('stations', 0)} stations, {s.get('tracks', 0)} tracks, "
+            f"{s.get('trains', 0)} trains, {s.get('cars', 0)} cars, "
+            f"{s.get('waybills', 0)} waybills, {s.get('empty_cars', 0)} empty slips, "
+            f"{s.get('bad_orders', 0)} bad orders"
+        )
+        print(f"  Result:  {report.error_count} error(s), {report.warning_count} warning(s)")
+        for issue in report.issues:
+            tag = "ERROR" if issue.severity == "error" else "WARN"
+            print(f"\n  [{tag}] ({issue.file} @ {issue.location}) {issue.message}")
+            if issue.suggestion:
+                print(f"         Fix: {issue.suggestion}")
+
+    if not report.is_valid or (getattr(args, "strict", False) and report.warning_count > 0):
+        sys.exit(1)
 
 
 def cmd_serve(args):
@@ -770,6 +857,7 @@ def build_parser():
     p_init = subparsers.add_parser("init", help="Initialize sample config files")
     p_init.add_argument("dir", nargs="?", default=".", help="Directory to initialize (default: current directory)")
     p_init.add_argument("--sample", "-s", action="store_true", help="Initialize with rich pre-filled sample layout data instead of clean starter templates")
+    p_init.add_argument("--csv", action="store_true", help="Also generate starter CSV spreadsheet templates alongside YAML files")
     p_init.add_argument("--force", "-f", action="store_true", help="Overwrite existing files")
     p_init.set_defaults(func=cmd_init)
 
@@ -970,8 +1058,29 @@ def build_parser():
     p_srv.add_argument("--host", default="0.0.0.0", help="Host binding (default 0.0.0.0)")
     p_srv.set_defaults(func=cmd_serve)
 
+    # validate / check / doctor
+    p_val = subparsers.add_parser(
+        "validate",
+        parents=[p_layout_opts],
+        aliases=["check", "doctor"],
+        help="Validate layout, roster, and traffic configuration files with fix hints",
+    )
+    p_val.add_argument("--strict", action="store_true", help="Exit with non-zero code if any warnings are found")
+    p_val.add_argument("--json", action="store_true", help="Output validation report as JSON")
+    p_val.set_defaults(func=cmd_validate)
+
+    # export
+    p_exp = subparsers.add_parser(
+        "export",
+        parents=[p_layout_opts],
+        help="Export layout, trains, roster, waybills, empty bills, and bad orders as CSV spreadsheets",
+    )
+    p_exp.add_argument("format", nargs="?", choices=["csv"], default="csv", help="Export format (csv)")
+    p_exp.add_argument("--dir", "-d", default=None, help="Directory to write CSV spreadsheets into (defaults to <out-dir>)")
+    p_exp.set_defaults(func=cmd_export_csv)
+
     # import
-    p_imp = subparsers.add_parser("import", help="Import roster or waybills from CSV spreadsheets")
+    p_imp = subparsers.add_parser("import", help="Import layout, trains, roster, or traffic from CSV spreadsheets")
     imp_subs = p_imp.add_subparsers(dest="import_sub")
 
     p_imp_r = imp_subs.add_parser("roster-csv", parents=[p_layout_opts], help="Convert a CSV rolling stock roster into YAML")
@@ -982,7 +1091,31 @@ def build_parser():
     p_imp_w = imp_subs.add_parser("waybills-csv", parents=[p_layout_opts], help="Convert a CSV waybills spreadsheet into YAML")
     p_imp_w.add_argument("csv_file", help="Path to input CSV waybills file")
     p_imp_w.add_argument("--yaml-out", "-o", default=None, help="Output YAML path (default: <out-dir>/traffic.yaml)")
+    p_imp_w.add_argument("--replace", action="store_true", help="Clear existing empty_cars/bad_orders when writing traffic.yaml")
     p_imp_w.set_defaults(func=cmd_import_waybills_csv)
+
+    p_imp_e = imp_subs.add_parser("empty-csv", parents=[p_layout_opts], help="Convert a CSV empty car bills spreadsheet into traffic YAML")
+    p_imp_e.add_argument("csv_file", help="Path to input CSV empty cars file")
+    p_imp_e.add_argument("--yaml-out", "-o", default=None, help="Output YAML path (default: <out-dir>/traffic.yaml)")
+    p_imp_e.add_argument("--replace", action="store_true", help="Clear other sections when writing traffic.yaml")
+    p_imp_e.set_defaults(func=cmd_import_empty_csv)
+
+    p_imp_b = imp_subs.add_parser("bad-orders-csv", parents=[p_layout_opts], help="Convert a CSV bad order slips spreadsheet into traffic YAML")
+    p_imp_b.add_argument("csv_file", help="Path to input CSV bad orders file")
+    p_imp_b.add_argument("--yaml-out", "-o", default=None, help="Output YAML path (default: <out-dir>/traffic.yaml)")
+    p_imp_b.add_argument("--replace", action="store_true", help="Clear other sections when writing traffic.yaml")
+    p_imp_b.set_defaults(func=cmd_import_bad_orders_csv)
+
+    p_imp_l = imp_subs.add_parser("layout-csv", parents=[p_layout_opts], help="Convert a CSV stations & tracks spreadsheet into layout YAML")
+    p_imp_l.add_argument("csv_file", help="Path to input CSV layout_tracks file")
+    p_imp_l.add_argument("--trains-csv", default=None, help="Optional CSV file containing scheduled trains")
+    p_imp_l.add_argument("--yaml-out", "-o", default=None, help="Output YAML path (default: <out-dir>/layout.yaml)")
+    p_imp_l.set_defaults(func=cmd_import_layout_csv)
+
+    p_imp_t = imp_subs.add_parser("trains-csv", parents=[p_layout_opts], help="Convert a CSV scheduled trains spreadsheet into layout YAML")
+    p_imp_t.add_argument("csv_file", help="Path to input CSV trains file")
+    p_imp_t.add_argument("--yaml-out", "-o", default=None, help="Output YAML path (default: <out-dir>/layout.yaml)")
+    p_imp_t.set_defaults(func=cmd_import_trains_csv)
 
     return parser
 

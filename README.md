@@ -72,6 +72,9 @@ ops init my_railroad
 
 # Or initialize with rich pre-filled Southern Pacific sample data:
 ops init --sample my_sample_railroad
+
+# Include starter CSV spreadsheets (Excel / Numbers / Google Sheets):
+ops init --sample --csv my_sample_railroad
 ```
 
 This creates:
@@ -265,16 +268,31 @@ ops track-warrant --full-sheet --sheets 1 --output output/track_warrants_full.ht
 ops twc
 ```
 
-### CSV / Spreadsheet Import
-Import rolling stock rosters or waybills from Excel, Apple Numbers, Google Sheets, or JMRI `.csv` files (or pass `.csv` files directly to `--roster` / `--traffic`):
+### Full Spreadsheet (CSV) Import & Export
+Manage your entire layout, trains, roster, waybills, empty bills, and bad orders in Excel, Apple Numbers, or Google Sheets—either converting back to YAML or passing `.csv` files directly to commands like `--layout`, `--roster`, and `--traffic`:
 ```bash
-# Convert a CSV roster or waybills spreadsheet to YAML
-ops import roster-csv opstools/data/sample_roster.csv --yaml-out my_roster.yaml
-ops import waybills-csv my_waybills.csv --yaml-out my_traffic.yaml
+# Export an existing workspace to 6 ready-to-edit CSV spreadsheets
+ops export --layout-dir my_railroad --dir my_spreadsheets/
 
-# Or render cards and waybills directly from CSV files
-ops cards backer --roster opstools/data/sample_roster.csv --output output/sleeve_backers.html
-ops waybills --traffic my_waybills.csv --output output/prototype_waybills.html
+# Convert CSV spreadsheets into YAML files (sibling traffic sections merge cleanly)
+ops import layout-csv my_spreadsheets/layout_tracks.csv --trains-csv my_spreadsheets/trains.csv --yaml-out my_layout.yaml
+ops import trains-csv my_spreadsheets/trains.csv --yaml-out my_layout.yaml
+ops import roster-csv my_spreadsheets/roster.csv --yaml-out my_roster.yaml
+ops import waybills-csv my_spreadsheets/waybills.csv --yaml-out my_traffic.yaml
+ops import empty-csv my_spreadsheets/empty_cars.csv --yaml-out my_traffic.yaml
+ops import bad-orders-csv my_spreadsheets/bad_orders.csv --yaml-out my_traffic.yaml
+
+# Or render cards, waybills, and switch lists directly from CSV files
+ops cards backer --roster my_spreadsheets/roster.csv --output output/sleeve_backers.html
+ops switchlist --layout my_spreadsheets/layout_tracks.csv --roster my_spreadsheets/roster.csv --traffic my_spreadsheets/waybills.csv --all
+```
+
+### Configuration Validator / Doctor (`ops validate`)
+Check YAML/CSV files for syntax errors (including exact line numbers and tab warnings), invalid fields, missing cars, or mismatched station/track names with plain-English fix hints:
+```bash
+ops validate --layout-dir my_railroad
+ops validate --layout-dir my_railroad --strict   # treat warnings as errors
+ops validate --layout-dir my_railroad --json     # machine-readable report
 ```
 
 ### OpSIG Industry Database Integration
@@ -322,6 +340,7 @@ Then open in your browser:
   3. **Micro-Mark 4-Cycle Waybills (2" x 3" Pockets)** — Foldover (6/sheet) and Double-Sided Duplex (12/sheet) rotating waybills.
   4. **Scheduled Operations & Train Crew Documents** — Switch lists, yard lists, active staging sheets, car float manifests, Employee Timetable, Dispatcher's Train Sheet, and layout topology.
   5. **Blank Dispatching & Operator Forms (Pad Slips)** — Form 19 Train Orders, Clearance Card Form A, and Track Warrants.
+- **Visual Layout & Traffic Editor**: [http://localhost:8000/editor](http://localhost:8000/editor) — Point-and-click forms and tables to add/edit stations, tracks/industries, scheduled trains, freight cars, loaded waybills, empty car bills, and bad orders, plus one-click OpSIG generation, Config Doctor validation, CSV import, and YAML/CSV download/save.
 - **TrainMaster Master Dashboard**: [http://localhost:8000/trainmaster](http://localhost:8000/trainmaster) (or `/tm`) — Fleet-wide train switching completion, yard occupancy, car float trim, and bad order rip-track supervision.
 - **Mobile Conductor View**: [http://localhost:8000/conductor](http://localhost:8000/conductor) — Touch-friendly digital clipboard for train crews operating along the layout with live progress tracking and station filters!
 - **Layout Topology & Track Schematic**: [http://localhost:8000/topology](http://localhost:8000/topology) — Condensed profile SVG track chart, route statistics, and Mermaid code export (`/topology?format=svg`, `/topology?format=mermaid`).

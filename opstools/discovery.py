@@ -42,7 +42,12 @@ def resolve_layout_dir(dir_path: Optional[str] = None) -> Path:
         return p
 
     cwd = Path.cwd()
-    if (cwd / "layout.yaml").exists() or (cwd / "sample_layout.yaml").exists():
+    if (
+        (cwd / "layout.yaml").exists()
+        or (cwd / "sample_layout.yaml").exists()
+        or (cwd / "layout_tracks.csv").exists()
+        or (cwd / "layout.csv").exists()
+    ):
         return cwd
 
     cwd_sample = cwd / "sample_layout"
@@ -75,6 +80,10 @@ def resolve_layout_files(
     else:
         if (base_dir / "layout.yaml").exists():
             l_path = base_dir / "layout.yaml"
+        elif (base_dir / "layout_tracks.csv").exists():
+            l_path = base_dir / "layout_tracks.csv"
+        elif (base_dir / "layout.csv").exists():
+            l_path = base_dir / "layout.csv"
         elif (base_dir / "sample_layout.yaml").exists():
             l_path = base_dir / "sample_layout.yaml"
         else:
@@ -103,6 +112,8 @@ def resolve_layout_files(
             t_path = base_dir / "traffic.yaml"
         elif (base_dir / "traffic.csv").exists():
             t_path = base_dir / "traffic.csv"
+        elif (base_dir / "waybills.csv").exists():
+            t_path = base_dir / "waybills.csv"
         elif (base_dir / "sample_traffic.yaml").exists():
             t_path = base_dir / "sample_traffic.yaml"
         else:
@@ -233,3 +244,70 @@ def resolve_cache_dir(cache_dir_arg: Optional[Union[str, Path]] = None) -> Path:
     user_cache = (Path.home() / ".opstools" / "cache").resolve()
     user_cache.mkdir(parents=True, exist_ok=True)
     return user_cache
+
+
+def load_yaml_file(path: Path) -> dict:
+    """Loads a YAML file as a dictionary, returning {} if empty."""
+    import yaml
+
+    if not path.exists():
+        raise FileNotFoundError(f"File not found: {path}")
+    with open(path, "r", encoding="utf-8") as f:
+        return yaml.safe_load(f) or {}
+
+
+def load_layout_file(path: Path):
+    """Loads a Layout model from either YAML or CSV (plus sibling trains.csv if present)."""
+    from opstools.models.layout import Layout
+
+    if path.suffix.lower() == ".csv":
+        from opstools.importers.csv_importer import import_layout_csv
+
+        trains_csv = path.parent / "trains.csv"
+        return import_layout_csv(path, trains_path=trains_csv if trains_csv.exists() else None)
+    return Layout(**load_yaml_file(path))
+
+
+def load_roster_file(path: Path) -> list:
+    """Loads rolling stock Car models from either YAML or CSV."""
+    from opstools.models.roster import Car
+
+    if path.suffix.lower() == ".csv":
+        from opstools.importers.csv_importer import import_roster_csv
+
+        return import_roster_csv(path)
+    data = load_yaml_file(path)
+    return [Car(**item) for item in data.get("cars", [])]
+
+
+def load_traffic_bundle(path: Path) -> dict:
+    """
+    Loads waybills, empty_cars, and bad_orders from either YAML or CSV
+    (automatically loading sibling empty_cars.csv and bad_orders.csv when traffic is CSV).
+    """
+    from opstools.models.waybill import WaybillRecord, EmptyCarRecord, BadOrderRecord
+
+    if path.suffix.lower() == ".csv":
+        from opstools.importers.csv_importer import (
+            import_waybills_csv,
+            import_empty_cars_csv,
+            import_bad_orders_csv,
+        )
+
+        waybills = import_waybills_csv(path)
+        empty_csv = path.parent / "empty_cars.csv"
+        bo_csv = path.parent / "bad_orders.csv"
+        empty_cars = import_empty_cars_csv(empty_csv) if empty_csv.exists() else []
+        bad_orders = import_bad_orders_csv(bo_csv) if bo_csv.exists() else []
+        return {
+            "waybills": waybills,
+            "empty_cars": empty_cars,
+            "bad_orders": bad_orders,
+        }
+
+    data = load_yaml_file(path)
+    return {
+        "waybills": [WaybillRecord(**item) for item in data.get("waybills", [])],
+        "empty_cars": [EmptyCarRecord(**item) for item in data.get("empty_cars", [])],
+        "bad_orders": [BadOrderRecord(**item) for item in data.get("bad_orders", [])],
+    }

@@ -1,13 +1,14 @@
 import http.server
+import json
 import socketserver
 from pathlib import Path
 from urllib.parse import urlparse, parse_qs
 import yaml
 from jinja2 import Environment, FileSystemLoader
 
-from opstools.models.roster import Car
-from opstools.models.layout import Layout
-from opstools.models.waybill import WaybillRecord, EmptyCarRecord, BadOrderRecord
+from opstools.models.roster import Car, AAR_DESIGNATIONS
+from opstools.models.layout import Layout, TrackType
+from opstools.models.waybill import WaybillRecord, EmptyCarRecord, BadOrderRecord, RAILROAD_WAYBILL_STYLES
 from opstools.renderers.card_renderer import (
     render_sleeve_backers,
     render_sleeve_labels,
@@ -34,10 +35,35 @@ from opstools.renderers.dispatch_renderer import (
 from opstools.renderers.topology_renderer import render_layout_topology
 from opstools.engine.ops_engine import OpsEngine
 from opstools.engine.timetable_engine import TimetableEngine
-from opstools.discovery import resolve_layout_files
+from opstools.discovery import (
+    SAMPLE_LAYOUT_DIR,
+    is_inside_repo,
+    load_layout_file,
+    load_roster_file,
+    load_traffic_bundle,
+    resolve_cache_dir,
+    resolve_layout_files,
+)
+from opstools.validator import validate_files, validate_models, validate_raw_data
+from opstools.importers.csv_importer import (
+    bad_orders_to_csv_text,
+    empty_cars_to_csv_text,
+    import_bad_orders_csv_text,
+    import_empty_cars_csv_text,
+    import_layout_csv_text,
+    import_roster_csv_text,
+    import_trains_csv_text,
+    import_waybills_csv_text,
+    layout_tracks_to_csv_text,
+    roster_to_csv_text,
+    trains_to_csv_text,
+    waybills_to_csv_text,
+)
+from opstools.importers.opsig import load_opsig_file, generate_traffic_from_opsig
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 WEB_TEMPLATE_DIR = BASE_DIR / "templates" / "web"
+USER_WORKSPACE_DIR = Path.home() / ".opstools" / "workspace"
 
 # Configured paths for the running server instance
 CONFIGURED_PATHS = {
@@ -48,6 +74,54 @@ CONFIGURED_PATHS = {
 }
 
 
+def resolve_writable_paths():
+    """
+    Determines where Web Editor saves should write layout.yaml, roster.yaml,
+    and traffic.yaml without dirtying the bundled sample_layout in the git repo.
+    """
+    l_path, r_path, t_path = resolve_layout_files(
+        layout_dir=CONFIGURED_PATHS.get("layout_dir"),
+        layout_file=CONFIGURED_PATHS.get("layout"),
+        roster_file=CONFIGURED_PATHS.get("roster"),
+        traffic_file=CONFIGURED_PATHS.get("traffic"),
+    )
+
+    if (
+        CONFIGURED_PATHS.get("layout_dir") is None
+        and (is_inside_repo(l_path) or is_inside_repo(r_path) or is_inside_repo(t_path))
+    ):
+        USER_WORKSPACE_DIR.mkdir(parents=True, exist_ok=True)
+        return (
+            USER_WORKSPACE_DIR / "layout.yaml",
+            USER_WORKSPACE_DIR / "roster.yaml",
+            USER_WORKSPACE_DIR / "traffic.yaml",
+            True,
+        )
+
+    def _to_yaml_path(p: Path, default_name: str) -> Path:
+        if p.suffix.lower() in (".yaml", ".yml"):
+            return p
+        return p.parent / default_name
+
+    return (
+        _to_yaml_path(l_path, "layout.yaml"),
+        _to_yaml_path(r_path, "roster.yaml"),
+        _to_yaml_path(t_path, "traffic.yaml"),
+        False,
+    )
+
+
+def _load_opsig_records_for_web():
+    cache_dir = resolve_cache_dir(None)
+    cached_files = sorted(cache_dir.glob("OpSig*.txt")) if cache_dir.exists() else []
+    if cached_files:
+        records = []
+        for cf in cached_files:
+            records.extend(load_opsig_file(cf))
+        return records
+    return load_opsig_file(SAMPLE_LAYOUT_DIR / "sample_opsig_db.txt")
+
+
 def load_app_data():
     layout_path, roster_path, traffic_path = resolve_layout_files(
         layout_dir=CONFIGURED_PATHS.get("layout_dir"),
@@ -56,32 +130,12 @@ def load_app_data():
         traffic_file=CONFIGURED_PATHS.get("traffic"),
     )
 
-    # Support CSV or YAML for roster
-    if roster_path.suffix.lower() == ".csv":
-        from opstools.importers.csv_importer import import_roster_csv
-        cars = import_roster_csv(roster_path)
-    else:
-        with open(roster_path, "r", encoding="utf-8") as f:
-            r_data = yaml.safe_load(f) or {}
-        cars = [Car(**item) for item in r_data.get("cars", [])]
-
-    # Support layout YAML
-    with open(layout_path, "r", encoding="utf-8") as f:
-        l_data = yaml.safe_load(f) or {}
-    layout = Layout(**l_data)
-
-    # Support CSV or YAML for traffic / waybills
-    if traffic_path.suffix.lower() == ".csv":
-        from opstools.importers.csv_importer import import_waybills_csv
-        waybills = import_waybills_csv(traffic_path)
-        empty_cars = []
-        bad_orders = []
-    else:
-        with open(traffic_path, "r", encoding="utf-8") as f:
-            t_data = yaml.safe_load(f) or {}
-        waybills = [WaybillRecord(**item) for item in t_data.get("waybills", [])]
-        empty_cars = [EmptyCarRecord(**item) for item in t_data.get("empty_cars", [])]
-        bad_orders = [BadOrderRecord(**item) for item in t_data.get("bad_orders", [])]
+    cars = load_roster_file(roster_path)
+    layout = load_layout_file(layout_path)
+    traffic = load_traffic_bundle(traffic_path)
+    waybills = traffic["waybills"]
+    empty_cars = traffic["empty_cars"]
+    bad_orders = traffic["bad_orders"]
 
     engine = OpsEngine(
         layout=layout,
@@ -123,6 +177,11 @@ def load_app_data():
         "yard_sheet": yard_sheet,
         "float_manifest": float_manifest,
         "mole_sheet": mole_sheet,
+        "paths": {
+            "layout": str(layout_path),
+            "roster": str(roster_path),
+            "traffic": str(traffic_path),
+        },
     }
 
 
@@ -147,6 +206,17 @@ class OpsHttpHandler(http.server.BaseHTTPRequestHandler):
                 template = env.get_template("index.html.j2")
                 html = template.render(**data)
                 self._send_html(html)
+            elif path in ("/editor", "/builder", "/setup"):
+                self._serve_editor(env, data)
+            elif path == "/api/validate":
+                l_path = Path(data["paths"]["layout"])
+                r_path = Path(data["paths"]["roster"])
+                t_path = Path(data["paths"]["traffic"])
+                report = validate_files(l_path, r_path, t_path)
+                self._send_json(report.model_dump(mode="json"))
+            elif path.startswith("/export/"):
+                filename = path[len("/export/"):]
+                self._handle_export(filename, data)
             elif path in ("/trainmaster", "/tm"):
                 template = env.get_template("trainmaster.html.j2")
                 html = template.render(**data)
@@ -315,10 +385,271 @@ class OpsHttpHandler(http.server.BaseHTTPRequestHandler):
         except Exception as e:
             self.send_error(500, f"Internal error: {e}")
 
+    def _serve_editor(self, env: Environment, data: dict):
+        layout_dict = data["layout"].model_dump(exclude_none=True, mode="json")
+        cars_list = [c.model_dump(exclude_none=True, mode="json") for c in data["cars"]]
+        wb_list = [w.model_dump(exclude_none=True, mode="json") for w in data["waybills"]]
+        eb_list = [e.model_dump(exclude_none=True, mode="json") for e in data["empty_cars"]]
+        bo_list = [b.model_dump(exclude_none=True, mode="json") for b in data["bad_orders"]]
+        validation = validate_models(
+            data["layout"],
+            data["cars"],
+            data["waybills"],
+            data["empty_cars"],
+            data["bad_orders"],
+        )
+        writable_l, writable_r, writable_t, is_sandbox_ws = resolve_writable_paths()
+        initial_state = {
+            "layout": layout_dict,
+            "cars": cars_list,
+            "waybills": wb_list,
+            "empty_cars": eb_list,
+            "bad_orders": bo_list,
+            "validation": validation.model_dump(mode="json"),
+            "paths": data["paths"],
+            "save_targets": {
+                "layout": str(writable_l),
+                "roster": str(writable_r),
+                "traffic": str(writable_t),
+                "using_user_workspace": is_sandbox_ws,
+            },
+        }
+        initial_state_json = json.dumps(initial_state).replace("</", "<\\/")
+        template = env.get_template("editor.html.j2")
+        html = template.render(
+            **data,
+            validation=validation,
+            aar_designations=AAR_DESIGNATIONS,
+            railroad_styles=RAILROAD_WAYBILL_STYLES,
+            track_types=[t.value for t in TrackType],
+            initial_state_json=initial_state_json,
+        )
+        self._send_html(html)
+
+    def _handle_export(self, filename: str, data: dict):
+        layout = data["layout"]
+        cars = data["cars"]
+        waybills = data["waybills"]
+        empty_cars = data["empty_cars"]
+        bad_orders = data["bad_orders"]
+
+        if filename == "layout.yaml":
+            content = yaml.safe_dump(layout.model_dump(exclude_none=True, mode="json"), sort_keys=False)
+            self._send_download(content, filename, "text/yaml; charset=utf-8")
+        elif filename == "roster.yaml":
+            content = yaml.safe_dump({"cars": [c.model_dump(exclude_none=True, mode="json") for c in cars]}, sort_keys=False)
+            self._send_download(content, filename, "text/yaml; charset=utf-8")
+        elif filename == "traffic.yaml":
+            payload = {
+                "waybills": [w.model_dump(exclude_none=True, mode="json") for w in waybills],
+                "empty_cars": [e.model_dump(exclude_none=True, mode="json") for e in empty_cars],
+                "bad_orders": [b.model_dump(exclude_none=True, mode="json") for b in bad_orders],
+            }
+            content = yaml.safe_dump(payload, sort_keys=False)
+            self._send_download(content, filename, "text/yaml; charset=utf-8")
+        elif filename == "layout_tracks.csv":
+            self._send_download(layout_tracks_to_csv_text(layout), filename, "text/csv; charset=utf-8")
+        elif filename == "trains.csv":
+            self._send_download(trains_to_csv_text(layout.trains), filename, "text/csv; charset=utf-8")
+        elif filename == "roster.csv":
+            self._send_download(roster_to_csv_text(cars), filename, "text/csv; charset=utf-8")
+        elif filename == "waybills.csv":
+            self._send_download(waybills_to_csv_text(waybills), filename, "text/csv; charset=utf-8")
+        elif filename == "empty_cars.csv":
+            self._send_download(empty_cars_to_csv_text(empty_cars), filename, "text/csv; charset=utf-8")
+        elif filename == "bad_orders.csv":
+            self._send_download(bad_orders_to_csv_text(bad_orders), filename, "text/csv; charset=utf-8")
+        else:
+            self.send_error(404, f"Unknown export file: {filename}")
+
+    def do_POST(self):
+        parsed = urlparse(self.path)
+        path = parsed.path.rstrip("/") or "/"
+        try:
+            body = self._read_json_body()
+        except ValueError as exc:
+            self._send_json({"ok": False, "error": str(exc)}, status=400)
+            return
+
+        try:
+            if path == "/api/editor/validate":
+                report = self._validate_editor_payload(body)
+                self._send_json({"ok": True, "validation": report.model_dump(mode="json")})
+            elif path == "/api/editor/save":
+                self._handle_editor_save(body)
+            elif path == "/api/editor/generate-opsig":
+                self._handle_editor_opsig(body)
+            elif path == "/api/editor/import-csv":
+                self._handle_editor_import_csv(body)
+            else:
+                self._send_json({"ok": False, "error": f"Unknown endpoint: {path}"}, status=404)
+        except Exception as exc:
+            self._send_json({"ok": False, "error": str(exc)}, status=400)
+
+    def _read_json_body(self) -> dict:
+        try:
+            length = int(self.headers.get("Content-Length", "0"))
+        except ValueError:
+            length = 0
+        raw = self.rfile.read(length) if length > 0 else b"{}"
+        try:
+            parsed = json.loads(raw.decode("utf-8"))
+        except Exception as exc:
+            raise ValueError(f"Invalid JSON request body: {exc}") from exc
+        if not isinstance(parsed, dict):
+            raise ValueError("JSON request body must be an object.")
+        return parsed
+
+    @staticmethod
+    def _validate_editor_payload(body: dict):
+        layout_dict = body.get("layout") or {}
+        roster_dict = {"cars": body.get("cars") or []}
+        traffic_dict = {
+            "waybills": body.get("waybills") or [],
+            "empty_cars": body.get("empty_cars") or [],
+            "bad_orders": body.get("bad_orders") or [],
+        }
+        return validate_raw_data(layout_dict, roster_dict, traffic_dict)
+
+    def _handle_editor_save(self, body: dict):
+        report = self._validate_editor_payload(body)
+        if not report.is_valid:
+            self._send_json(
+                {
+                    "ok": False,
+                    "error": "Validation errors must be resolved before saving.",
+                    "validation": report.model_dump(mode="json"),
+                },
+                status=400,
+            )
+            return
+
+        layout_obj = Layout(**(body.get("layout") or {}))
+        cars_objs = [Car(**c) for c in (body.get("cars") or [])]
+        wb_objs = [WaybillRecord(**w) for w in (body.get("waybills") or [])]
+        eb_objs = [EmptyCarRecord(**e) for e in (body.get("empty_cars") or [])]
+        bo_objs = [BadOrderRecord(**b) for b in (body.get("bad_orders") or [])]
+
+        l_out, r_out, t_out, used_user_ws = resolve_writable_paths()
+        l_out.parent.mkdir(parents=True, exist_ok=True)
+        r_out.parent.mkdir(parents=True, exist_ok=True)
+        t_out.parent.mkdir(parents=True, exist_ok=True)
+
+        l_out.write_text(yaml.safe_dump(layout_obj.model_dump(exclude_none=True, mode="json"), sort_keys=False), encoding="utf-8")
+        r_out.write_text(
+            yaml.safe_dump({"cars": [c.model_dump(exclude_none=True, mode="json") for c in cars_objs]}, sort_keys=False),
+            encoding="utf-8",
+        )
+        traffic_payload = {
+            "waybills": [w.model_dump(exclude_none=True, mode="json") for w in wb_objs],
+            "empty_cars": [e.model_dump(exclude_none=True, mode="json") for e in eb_objs],
+            "bad_orders": [b.model_dump(exclude_none=True, mode="json") for b in bo_objs],
+        }
+        t_out.write_text(yaml.safe_dump(traffic_payload, sort_keys=False), encoding="utf-8")
+
+        if used_user_ws or CONFIGURED_PATHS.get("layout") is not None:
+            CONFIGURED_PATHS["layout"] = str(l_out)
+        if used_user_ws or CONFIGURED_PATHS.get("roster") is not None:
+            CONFIGURED_PATHS["roster"] = str(r_out)
+        if used_user_ws or CONFIGURED_PATHS.get("traffic") is not None:
+            CONFIGURED_PATHS["traffic"] = str(t_out)
+
+        self._send_json(
+            {
+                "ok": True,
+                "validation": report.model_dump(mode="json"),
+                "saved_paths": {
+                    "layout": str(l_out),
+                    "roster": str(r_out),
+                    "traffic": str(t_out),
+                    "using_user_workspace": used_user_ws,
+                },
+            }
+        )
+
+    def _handle_editor_opsig(self, body: dict):
+        data = load_app_data()
+        layout_obj = Layout(**body["layout"]) if body.get("layout") else data["layout"]
+        cars_objs = [Car(**c) for c in body["cars"]] if isinstance(body.get("cars"), list) else data["cars"]
+        per_car = body.get("per_car")
+        count = int(body.get("count") or 9)
+        max_year = body.get("max_year")
+        include_empty = bool(body.get("include_empty", True))
+        seed = body.get("seed")
+
+        records = _load_opsig_records_for_web()
+        generated = generate_traffic_from_opsig(
+            layout=layout_obj,
+            opsig_records=records,
+            cars=cars_objs,
+            count=count,
+            per_car=int(per_car) if per_car else None,
+            include_empty=include_empty,
+            max_year=int(max_year) if max_year else None,
+            seed=int(seed) if seed is not None else None,
+        )
+        self._send_json(
+            {
+                "ok": True,
+                "waybills": [w.model_dump(exclude_none=True, mode="json") for w in generated["waybills"]],
+                "empty_cars": [e.model_dump(exclude_none=True, mode="json") for e in generated["empty_cars"]],
+            }
+        )
+
+    def _handle_editor_import_csv(self, body: dict):
+        kind = (body.get("kind") or "").strip().lower()
+        csv_text = body.get("csv_text") or ""
+        if not csv_text.strip():
+            raise ValueError("CSV text is empty.")
+
+        if kind in ("roster", "cars"):
+            items = [c.model_dump(exclude_none=True, mode="json") for c in import_roster_csv_text(csv_text)]
+            self._send_json({"ok": True, "kind": "roster", "items": items})
+        elif kind == "waybills":
+            items = [w.model_dump(exclude_none=True, mode="json") for w in import_waybills_csv_text(csv_text)]
+            self._send_json({"ok": True, "kind": "waybills", "items": items})
+        elif kind == "empty_cars":
+            items = [e.model_dump(exclude_none=True, mode="json") for e in import_empty_cars_csv_text(csv_text)]
+            self._send_json({"ok": True, "kind": "empty_cars", "items": items})
+        elif kind == "bad_orders":
+            items = [b.model_dump(exclude_none=True, mode="json") for b in import_bad_orders_csv_text(csv_text)]
+            self._send_json({"ok": True, "kind": "bad_orders", "items": items})
+        elif kind == "trains":
+            items = [t.model_dump(exclude_none=True, mode="json") for t in import_trains_csv_text(csv_text)]
+            self._send_json({"ok": True, "kind": "trains", "items": items})
+        elif kind in ("layout_tracks", "layout"):
+            layout_obj = import_layout_csv_text(csv_text)
+            self._send_json(
+                {
+                    "ok": True,
+                    "kind": "layout_tracks",
+                    "layout": layout_obj.model_dump(exclude_none=True, mode="json"),
+                }
+            )
+        else:
+            raise ValueError(f"Unsupported CSV import kind: {kind}")
+
     def _send_html(self, content: str):
         encoded = content.encode("utf-8")
         self.send_response(200)
         self.send_header("Content-Type", "text/html; charset=utf-8")
+        self.send_header("Content-Length", str(len(encoded)))
+        self.end_headers()
+        self.wfile.write(encoded)
+
+    def _send_json(self, payload: dict, status: int = 200):
+        encoded = json.dumps(payload).encode("utf-8")
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(encoded)))
+        self.end_headers()
+        self.wfile.write(encoded)
+
+    def _send_download(self, content: str, filename: str, content_type: str):
+        encoded = content.encode("utf-8")
+        self.send_response(200)
+        self.send_header("Content-Type", content_type)
+        self.send_header("Content-Disposition", f'attachment; filename="{filename}"')
         self.send_header("Content-Length", str(len(encoded)))
         self.end_headers()
         self.wfile.write(encoded)
@@ -359,6 +690,7 @@ def run_server(
         print("-------------------------------------------------------")
         print("🖥️  INTERACTIVE SCREENS:")
         print(f"  👉 Web Dashboard:    http://{display_host}:{port}/")
+        print(f"  🛠️  Layout Editor:    http://{display_host}:{port}/editor")
         print(f"  🎖️  TrainMaster:      http://{display_host}:{port}/trainmaster")
         print(f"  📱 Mobile Conductor: http://{display_host}:{port}/conductor")
         print(f"  🗺️  Layout Topology:  http://{display_host}:{port}/topology  (SVG: /topology?format=svg)")

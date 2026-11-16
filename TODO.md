@@ -25,6 +25,14 @@ Tracking upcoming enhancements, completed features, prototypical paperwork forms
   - [x] Marine Car Float Transfer Manifest (Form 3201, `ops float-manifest`) with Port/Starboard tonnage balance and idler reach warnings.
   - [x] Active Staging Yardmaster Sheet ("The Mole", Form 2610, `ops active-staging`) with blocking order and turnover checklist.
 
+### Easy Layout & Traffic Customization
+- [x] **Web-Based Visual Editor (`/editor` in `ops serve`)**:
+  - [x] Browser UI to add/edit stations, tracks/industries, scheduled trains, freight cars, loaded waybills, empty car bills, and bad orders, plus one-click OpSIG waybill generation, CSV import, YAML/CSV download, and direct YAML saving.
+- [x] **Full Spreadsheet (CSV) Support (`ops import` / `ops export` / `ops init --csv`)**:
+  - [x] Starter CSV export/import for `layout_tracks.csv`, `trains.csv`, `roster.csv`, `waybills.csv`, `empty_cars.csv`, and `bad_orders.csv`, plus direct `--layout`/`--roster`/`--traffic` CSV execution.
+- [x] **Configuration Validator / Doctor (`ops validate` / `/api/validate`)**:
+  - [x] Plain-English YAML syntax line/column error reporting (including tab warnings), Pydantic schema hints, and cross-reference checks for cars, stations, tracks, and trains.
+
 ---
 
 ## 1. Operating Session Turnover & State Tracking

@@ -1,0 +1,1204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>opsTools - Visual Layout &amp; Traffic Editor</title>
+<style>
+  :root {
+    --primary: #1e3a8a;
+    --primary-hover: #1d4ed8;
+    --accent: #d97706;
+    --bg: #f1f5f9;
+    --card: #ffffff;
+    --text: #0f172a;
+    --muted: #64748b;
+    --border: #cbd5e1;
+    --ok: #15803d;
+    --warn: #b45309;
+    --err: #b91c1c;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.45;
+  }
+  header {
+    background: #0f172a;
+    color: #fff;
+    padding: 1rem 1.5rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    border-bottom: 3px solid var(--accent);
+  }
+  .brand { font-size: 1.2rem; font-weight: 800; }
+  .brand-sub { font-size: 0.82rem; color: #94a3b8; }
+  .header-links { display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center; }
+  .nav-btn {
+    background: #334155;
+    color: #fff;
+    text-decoration: none;
+    padding: 0.45rem 0.85rem;
+    border-radius: 6px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    border: 1px solid #475569;
+  }
+  .nav-btn:hover { background: #1e293b; }
+
+  .toolbar {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    background: #fff;
+    border-bottom: 1px solid var(--border);
+    padding: 0.75rem 1.5rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06);
+  }
+  .toolbar-actions { display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center; }
+  button.btn, a.btn {
+    border: none;
+    border-radius: 6px;
+    padding: 0.5rem 0.9rem;
+    font-size: 0.86rem;
+    font-weight: 600;
+    cursor: pointer;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+  }
+  .btn-save { background: #15803d; color: #fff; }
+  .btn-save:hover { background: #166534; }
+  .btn-primary { background: var(--primary); color: #fff; }
+  .btn-primary:hover { background: var(--primary-hover); }
+  .btn-teal { background: #0f766e; color: #fff; }
+  .btn-teal:hover { background: #115e59; }
+  .btn-amber { background: #b45309; color: #fff; }
+  .btn-amber:hover { background: #92400e; }
+  .btn-outline { background: #fff; color: var(--text); border: 1px solid var(--border) !important; }
+  .btn-outline:hover { background: #f8fafc; }
+  .btn-danger { background: #fee2e2; color: #991b1b; }
+  .btn-danger:hover { background: #fecaca; }
+  .btn-sm { padding: 0.3rem 0.6rem; font-size: 0.78rem; }
+
+  .status-pill {
+    font-size: 0.82rem;
+    font-weight: 600;
+    padding: 0.35rem 0.75rem;
+    border-radius: 999px;
+    background: #dcfce7;
+    color: #166534;
+    cursor: pointer;
+  }
+  .status-pill.warn { background: #fef3c7; color: #92400e; }
+  .status-pill.err { background: #fee2e2; color: #991b1b; }
+  .dirty-badge {
+    display: none;
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: #b45309;
+    background: #fef3c7;
+    padding: 0.25rem 0.55rem;
+    border-radius: 6px;
+  }
+  .dirty-badge.visible { display: inline-block; }
+
+  main { max-width: 1320px; margin: 1.25rem auto 3rem; padding: 0 1.25rem; }
+
+  .doctor-panel {
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 1rem 1.25rem;
+    margin-bottom: 1rem;
+    display: none;
+  }
+  .doctor-panel.open { display: block; }
+  .issue-row {
+    padding: 0.5rem 0.75rem;
+    border-left: 4px solid var(--warn);
+    background: #fffbeb;
+    border-radius: 4px;
+    margin-top: 0.5rem;
+    font-size: 0.85rem;
+  }
+  .issue-row.error { border-left-color: var(--err); background: #fef2f2; }
+  .issue-fix { color: #475569; margin-top: 0.2rem; font-size: 0.8rem; }
+
+  .tabs {
+    display: flex;
+    gap: 0.35rem;
+    flex-wrap: wrap;
+    border-bottom: 2px solid var(--border);
+    margin-bottom: 1.25rem;
+  }
+  .tab-btn {
+    background: #e2e8f0;
+    color: #334155;
+    border: none;
+    padding: 0.6rem 1.05rem;
+    border-top-left-radius: 8px;
+    border-top-right-radius: 8px;
+    font-weight: 700;
+    font-size: 0.88rem;
+    cursor: pointer;
+  }
+  .tab-btn.active { background: #fff; color: var(--primary); border: 2px solid var(--border); border-bottom-color: #fff; margin-bottom: -2px; }
+  .tab-pane { display: none; }
+  .tab-pane.active { display: block; }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 1.2rem;
+    margin-bottom: 1rem;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+  }
+  .card-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-bottom: 0.9rem;
+    padding-bottom: 0.6rem;
+    border-bottom: 1px solid #e2e8f0;
+  }
+  .form-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+    gap: 0.75rem;
+  }
+  .field { display: flex; flex-direction: column; gap: 0.2rem; }
+  .field.wide { grid-column: span 2; }
+  .field label {
+    font-size: 0.74rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: #475569;
+  }
+  .field input, .field select, .field textarea {
+    padding: 0.42rem 0.55rem;
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    font-size: 0.86rem;
+    font-family: inherit;
+    background: #fff;
+  }
+  .field input:focus, .field select:focus, .field textarea:focus {
+    outline: 2px solid #93c5fd;
+    border-color: var(--primary);
+  }
+  .station-card { border-left: 5px solid var(--primary); }
+  .track-box {
+    background: #f8fafc;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    padding: 0.85rem;
+    margin-top: 0.75rem;
+  }
+  .track-box-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 0.6rem;
+  }
+  .table-wrap { overflow-x: auto; }
+  table.edit-table { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
+  table.edit-table th {
+    text-align: left;
+    padding: 0.5rem;
+    background: #f1f5f9;
+    border-bottom: 2px solid var(--border);
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    color: #475569;
+    white-space: nowrap;
+  }
+  table.edit-table td {
+    padding: 0.35rem;
+    border-bottom: 1px solid #e2e8f0;
+    vertical-align: top;
+  }
+  table.edit-table input, table.edit-table select {
+    width: 100%;
+    min-width: 72px;
+    padding: 0.34rem 0.45rem;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    font-size: 0.83rem;
+  }
+
+  .dropdown { position: relative; display: inline-block; }
+  .dropdown-menu {
+    display: none;
+    position: absolute;
+    right: 0;
+    top: 100%;
+    margin-top: 4px;
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    min-width: 220px;
+    box-shadow: 0 8px 20px rgba(15, 23, 42, 0.14);
+    z-index: 30;
+    padding: 0.35rem 0;
+  }
+  .dropdown-menu.open { display: block; }
+  .dropdown-menu a {
+    display: block;
+    padding: 0.45rem 0.9rem;
+    font-size: 0.84rem;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .dropdown-menu a:hover { background: #f1f5f9; }
+  .dropdown-sep { border-top: 1px solid #e2e8f0; margin: 0.3rem 0; }
+
+  .modal-backdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.55);
+    z-index: 50;
+    align-items: center;
+    justify-content: center;
+    padding: 1rem;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal {
+    background: #fff;
+    border-radius: 10px;
+    max-width: 560px;
+    width: 100%;
+    padding: 1.35rem;
+    box-shadow: 0 20px 40px rgba(15, 23, 42, 0.25);
+  }
+  .modal h3 { margin-bottom: 0.5rem; }
+  .toast {
+    position: fixed;
+    bottom: 1.25rem;
+    right: 1.25rem;
+    background: #0f172a;
+    color: #fff;
+    padding: 0.75rem 1.1rem;
+    border-radius: 8px;
+    font-size: 0.88rem;
+    font-weight: 600;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
+    display: none;
+    z-index: 60;
+    max-width: 440px;
+  }
+  .toast.show { display: block; }
+  .toast.error { background: #991b1b; }
+  .toast.ok { background: #15803d; }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <div class="brand">opsTools &bull; Visual Layout &amp; Traffic Editor</div>
+    <div class="brand-sub" id="save-path-hint">Edit stations, tracks, trains, cars, and waybills without touching raw YAML</div>
+  </div>
+  <div class="header-links">
+    <a href="/" class="nav-btn">&larr; Web Dashboard</a>
+    <a href="/topology" class="nav-btn">🗺️ Topology</a>
+    <a href="/trainmaster" class="nav-btn">🎖️ TrainMaster</a>
+    <a href="/conductor" class="nav-btn">📱 Conductor</a>
+  </div>
+</header>
+
+<div class="toolbar">
+  <div class="toolbar-actions">
+    <button class="btn btn-save" onclick="saveAllChanges()">💾 Save All Changes</button>
+    <button class="btn btn-primary" onclick="runValidator(true)">🩺 Run Config Doctor</button>
+    <button class="btn btn-teal" onclick="openModal('opsig-modal')">🎲 Auto-Generate from OpSIG</button>
+    <button class="btn btn-amber" onclick="openModal('csv-modal')">📤 Import CSV</button>
+    <div class="dropdown">
+      <button class="btn btn-outline" onclick="toggleDownloadMenu(event)">📥 Download YAML / CSV &#9662;</button>
+      <div class="dropdown-menu" id="download-menu">
+        <a href="/export/layout.yaml">layout.yaml</a>
+        <a href="/export/roster.yaml">roster.yaml</a>
+        <a href="/export/traffic.yaml">traffic.yaml</a>
+        <div class="dropdown-sep"></div>
+        <a href="/export/layout_tracks.csv">layout_tracks.csv</a>
+        <a href="/export/trains.csv">trains.csv</a>
+        <a href="/export/roster.csv">roster.csv</a>
+        <a href="/export/waybills.csv">waybills.csv</a>
+        <a href="/export/empty_cars.csv">empty_cars.csv</a>
+        <a href="/export/bad_orders.csv">bad_orders.csv</a>
+      </div>
+    </div>
+  </div>
+  <div style="display: flex; align-items: center; gap: 0.6rem;">
+    <span class="dirty-badge" id="dirty-badge">Unsaved changes</span>
+    <span class="status-pill" id="doctor-pill" onclick="toggleDoctorPanel()">Checking...</span>
+  </div>
+</div>
+
+<main>
+  <div class="doctor-panel" id="doctor-panel">
+    <div style="display: flex; justify-content: space-between; align-items: center;">
+      <strong>🩺 Configuration Doctor Report</strong>
+      <button class="btn btn-outline btn-sm" onclick="toggleDoctorPanel()">Hide</button>
+    </div>
+    <div id="doctor-issues"></div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab-btn active" data-tab="stations" onclick="switchTab('stations')">🚂 Railroad &amp; Stations</button>
+    <button class="tab-btn" data-tab="trains" onclick="switchTab('trains')">🕐 Scheduled Trains</button>
+    <button class="tab-btn" data-tab="roster" onclick="switchTab('roster')">🚃 Freight Car Roster</button>
+    <button class="tab-btn" data-tab="waybills" onclick="switchTab('waybills')">📋 Loaded Waybills</button>
+    <button class="tab-btn" data-tab="extras" onclick="switchTab('extras')">📜 Empty Bills &amp; ⚠️ Bad Orders</button>
+  </div>
+
+  <!-- TAB 1: Railroad & Stations -->
+  <section class="tab-pane active" id="tab-stations">
+    <div class="card">
+      <div class="card-head">
+        <h3>Railroad &amp; Operating Session Defaults</h3>
+      </div>
+      <div class="form-grid" id="railroad-meta-form"></div>
+    </div>
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem;">
+      <h3>Stations, Passing Sidings, Interchanges &amp; Industries</h3>
+      <button class="btn btn-primary" onclick="addStation()">+ Add Station</button>
+    </div>
+    <div id="stations-list"></div>
+  </section>
+
+  <!-- TAB 2: Scheduled Trains -->
+  <section class="tab-pane" id="tab-trains">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem;">
+      <h3>Scheduled Operating Trains</h3>
+      <button class="btn btn-primary" onclick="addTrain()">+ Add Train</button>
+    </div>
+    <div id="trains-list"></div>
+  </section>
+
+  <!-- TAB 3: Freight Car Roster -->
+  <section class="tab-pane" id="tab-roster">
+    <div class="card">
+      <div class="card-head">
+        <h3>Freight Car Roster (<span id="roster-count">0</span> cars)</h3>
+        <div style="display: flex; gap: 0.5rem; align-items: center;">
+          <input type="text" id="roster-filter" placeholder="Filter marks, number, AAR..." oninput="renderRoster()" style="padding: 0.4rem 0.6rem; border: 1px solid var(--border); border-radius: 5px; font-size: 0.85rem;">
+          <button class="btn btn-primary" onclick="addCar()">+ Add Car</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table class="edit-table">
+          <thead>
+            <tr>
+              <th>Marks</th>
+              <th>Number</th>
+              <th>AAR</th>
+              <th>Len</th>
+              <th>Description</th>
+              <th>Color</th>
+              <th>Home Road</th>
+              <th>Built</th>
+              <th>Capy</th>
+              <th>Notes</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="roster-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 4: Loaded Waybills -->
+  <section class="tab-pane" id="tab-waybills">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem; flex-wrap: wrap; gap: 0.5rem;">
+      <h3>Loaded Freight Waybills (<span id="waybill-count">0</span>)</h3>
+      <div style="display: flex; gap: 0.5rem;">
+        <button class="btn btn-teal" onclick="openModal('opsig-modal')">🎲 Auto-Generate from OpSIG</button>
+        <button class="btn btn-primary" onclick="addWaybill()">+ Add Waybill</button>
+      </div>
+    </div>
+    <div id="waybills-list"></div>
+  </section>
+
+  <!-- TAB 5: Empty Bills & Bad Orders -->
+  <section class="tab-pane" id="tab-extras">
+    <div class="card">
+      <div class="card-head">
+        <h3>SP Form 151 Empty Car Bills (<span id="empty-count">0</span>)</h3>
+        <button class="btn btn-primary btn-sm" onclick="addEmptyCar()">+ Add Empty Car Bill</button>
+      </div>
+      <div id="empty-list"></div>
+    </div>
+    <div class="card">
+      <div class="card-head">
+        <h3>SP Form 156 Bad Order Slips (<span id="bo-count">0</span>)</h3>
+        <button class="btn btn-primary btn-sm" onclick="addBadOrder()">+ Add Bad Order</button>
+      </div>
+      <div id="bo-list"></div>
+    </div>
+  </section>
+</main>
+
+<!-- Auto-Generate OpSIG Modal -->
+<div class="modal-backdrop" id="opsig-modal">
+  <div class="modal">
+    <h3>🎲 Auto-Generate Waybills from OpSIG Database</h3>
+    <p style="font-size: 0.86rem; color: #475569; margin-bottom: 1rem;">
+      Pairs your on-layout industry commodities with real prototype shippers/receivers from the OpSIG database and matches them to your freight car roster.
+    </p>
+    <div class="form-grid">
+      <div class="field">
+        <label>Mode</label>
+        <select id="opsig-mode" onchange="toggleOpsigMode()">
+          <option value="per_car">Varied Deck per Car (Recommended)</option>
+          <option value="count">Fixed Total Waybills</option>
+        </select>
+      </div>
+      <div class="field" id="opsig-percar-wrap">
+        <label>Cards per Car</label>
+        <input type="number" id="opsig-per-car" value="4" min="1" max="10">
+      </div>
+      <div class="field" id="opsig-count-wrap" style="display:none;">
+        <label>Waybill Count</label>
+        <input type="number" id="opsig-count" value="9" min="1" max="200">
+      </div>
+      <div class="field">
+        <label>Max Era Year</label>
+        <input type="number" id="opsig-max-year" value="1960" placeholder="e.g. 1960">
+      </div>
+      <div class="field">
+        <label>Insert Action</label>
+        <select id="opsig-replace">
+          <option value="append">Append to Existing Traffic</option>
+          <option value="replace">Replace Existing Waybills &amp; Empty Bills</option>
+        </select>
+      </div>
+    </div>
+    <div style="display: flex; justify-content: flex-end; gap: 0.5rem; margin-top: 1.15rem;">
+      <button class="btn btn-outline" onclick="closeModal('opsig-modal')">Cancel</button>
+      <button class="btn btn-teal" onclick="runOpsigGenerate()">Generate Traffic</button>
+    </div>
+  </div>
+</div>
+
+<!-- Import CSV Modal -->
+<div class="modal-backdrop" id="csv-modal">
+  <div class="modal">
+    <h3>📤 Import Spreadsheet (CSV)</h3>
+    <p style="font-size: 0.86rem; color: #475569; margin-bottom: 1rem;">
+      Choose a CSV file exported from Excel, Apple Numbers, or Google Sheets (or paste CSV text below) to load into the editor.
+    </p>
+    <div class="form-grid">
+      <div class="field">
+        <label>Spreadsheet Type</label>
+        <select id="csv-kind">
+          <option value="roster">Freight Car Roster (roster.csv)</option>
+          <option value="waybills">Loaded Waybills (waybills.csv)</option>
+          <option value="empty_cars">Empty Car Bills (empty_cars.csv)</option>
+          <option value="bad_orders">Bad Order Slips (bad_orders.csv)</option>
+          <option value="layout_tracks">Stations &amp; Tracks (layout_tracks.csv)</option>
+          <option value="trains">Scheduled Trains (trains.csv)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Replace or Append</label>
+        <select id="csv-merge-mode">
+          <option value="replace">Replace Section Items</option>
+          <option value="append">Append to Existing (except layout)</option>
+        </select>
+      </div>
+      <div class="field wide">
+        <label>Select CSV File</label>
+        <input type="file" id="csv-file-input" accept=".csv,text/csv" onchange="loadCsvFileIntoBox()">
+      </div>
+      <div class="field wide">
+        <label>Or Paste CSV Text</label>
+        <textarea id="csv-text-box" rows="6" placeholder="Paste CSV header and rows here..."></textarea>
+      </div>
+    </div>
+    <div style="display: flex; justify-content: flex-end; gap: 0.5rem; margin-top: 1.15rem;">
+      <button class="btn btn-outline" onclick="closeModal('csv-modal')">Cancel</button>
+      <button class="btn btn-amber" onclick="runCsvImport()">Import into Editor</button>
+    </div>
+  </div>
+</div>
+
+<!-- Autocomplete datalists populated dynamically -->
+<datalist id="dl-stations"></datalist>
+<datalist id="dl-tracks"></datalist>
+<datalist id="dl-aar">
+  {% for code, desc in aar_designations.items() %}
+  <option value="{{ code }}">{{ desc }}</option>
+  {% endfor %}
+</datalist>
+<datalist id="dl-railroads">
+  {% for key, st in railroad_styles.items() %}
+  <option value="{{ st.carrier_name }}">{{ key }}</option>
+  {% endfor %}
+</datalist>
+
+<div class="toast" id="toast"></div>
+
+<script id="initial-state" type="application/json">{{ initial_state_json | safe }}</script>
+<script>
+const STATE = JSON.parse(document.getElementById("initial-state").textContent);
+const TRACK_TYPES = {{ track_types | tojson }};
+const AAR_CODES = {{ aar_designations.keys() | list | tojson }};
+let isDirty = false;
+
+function escAttr(v) {
+  return String(v ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/"/g, "&quot;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
+}
+
+function escHtml(v) {
+  return String(v ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
+}
+
+function splitList(str) {
+  if (!str || !str.trim()) return [];
+  const sep = (str.includes(";") || str.includes("|")) ? /[;|]/ : /,/;
+  return str.split(sep).map(s => s.trim()).filter(Boolean);
+}
+
+function joinList(arr) {
+  return Array.isArray(arr) ? arr.join("; ") : "";
+}
+
+function parseSpots(str) {
+  return splitList(str).map(item => {
+    const idx = item.indexOf(":");
+    if (idx !== -1) {
+      const name = item.slice(0, idx).trim();
+      const desc = item.slice(idx + 1).trim();
+      return desc ? { name, description: desc } : { name };
+    }
+    return { name: item };
+  });
+}
+
+function formatSpots(spots) {
+  if (!Array.isArray(spots)) return "";
+  return spots.map(sp => sp.description ? `${sp.name}: ${sp.description}` : sp.name).join("; ");
+}
+
+function markDirty() {
+  isDirty = true;
+  document.getElementById("dirty-badge").classList.add("visible");
+}
+
+function clearDirty() {
+  isDirty = false;
+  document.getElementById("dirty-badge").classList.remove("visible");
+}
+
+function showToast(msg, kind = "") {
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.className = `toast show ${kind}`;
+  clearTimeout(window._toastTimer);
+  window._toastTimer = setTimeout(() => { el.className = "toast"; }, 4200);
+}
+
+function switchTab(tabId) {
+  document.querySelectorAll(".tab-btn").forEach(b => {
+    b.classList.toggle("active", b.dataset.tab === tabId);
+  });
+  document.querySelectorAll(".tab-pane").forEach(p => {
+    p.classList.toggle("active", p.id === `tab-${tabId}`);
+  });
+}
+
+function toggleDoctorPanel() {
+  document.getElementById("doctor-panel").classList.toggle("open");
+}
+
+function toggleDownloadMenu(ev) {
+  ev.stopPropagation();
+  document.getElementById("download-menu").classList.toggle("open");
+}
+document.addEventListener("click", () => {
+  document.getElementById("download-menu").classList.remove("open");
+});
+
+function openModal(id) { document.getElementById(id).classList.add("open"); }
+function closeModal(id) { document.getElementById(id).classList.remove("open"); }
+
+function renderDatalists() {
+  const stations = STATE.layout.stations || [];
+  document.getElementById("dl-stations").innerHTML = stations
+    .map(s => `<option value="${escAttr(s.name)}">`)
+    .join("");
+  const trackNames = [];
+  stations.forEach(s => (s.tracks || []).forEach(t => trackNames.push(t.name)));
+  document.getElementById("dl-tracks").innerHTML = [...new Set(trackNames)]
+    .map(n => `<option value="${escAttr(n)}">`)
+    .join("");
+}
+
+function renderValidation(report) {
+  const pill = document.getElementById("doctor-pill");
+  const list = document.getElementById("doctor-issues");
+  if (!report) return;
+  if (report.error_count > 0) {
+    pill.className = "status-pill err";
+    pill.textContent = `❌ ${report.error_count} error(s), ${report.warning_count} warning(s)`;
+  } else if (report.warning_count > 0) {
+    pill.className = "status-pill warn";
+    pill.textContent = `⚠️ ${report.warning_count} warning(s) — click to inspect`;
+  } else {
+    pill.className = "status-pill";
+    pill.textContent = "✅ All checks passed";
+  }
+
+  if (!report.issues || report.issues.length === 0) {
+    list.innerHTML = `<p style="margin-top:0.5rem;color:#166534;font-size:0.86rem;">No syntax, schema, or cross-reference issues found.</p>`;
+    return;
+  }
+  list.innerHTML = report.issues.map(i => `
+    <div class="issue-row ${i.severity === 'error' ? 'error' : ''}">
+      <strong>[${i.severity.toUpperCase()}] ${escHtml(i.file)} &bull; ${escHtml(i.location)}:</strong> ${escHtml(i.message)}
+      ${i.suggestion ? `<div class="issue-fix">💡 Fix: ${escHtml(i.suggestion)}</div>` : ""}
+    </div>
+  `).join("");
+}
+
+function renderRailroadMeta() {
+  const l = STATE.layout;
+  document.getElementById("railroad-meta-form").innerHTML = `
+    <div class="field wide"><label>Railroad Name</label><input value="${escAttr(l.railroad_name)}" onchange="STATE.layout.railroad_name=this.value;markDirty()"></div>
+    <div class="field"><label>Division</label><input value="${escAttr(l.division_name)}" onchange="STATE.layout.division_name=this.value;markDirty()"></div>
+    <div class="field"><label>Era</label><input value="${escAttr(l.era)}" onchange="STATE.layout.era=this.value;markDirty()"></div>
+    <div class="field"><label>Session Date</label><input value="${escAttr(l.session_date)}" onchange="STATE.layout.session_date=this.value;markDirty()"></div>
+    <div class="field"><label>Chief Dispatcher</label><input value="${escAttr(l.chief_dispatcher)}" onchange="STATE.layout.chief_dispatcher=this.value;markDirty()"></div>
+  `;
+}
+
+function renderStations() {
+  const stations = STATE.layout.stations || (STATE.layout.stations = []);
+  const container = document.getElementById("stations-list");
+  if (stations.length === 0) {
+    container.innerHTML = `<div class="card"><p style="color:var(--muted);">No stations yet. Click "+ Add Station" to start designing your railroad.</p></div>`;
+    renderDatalists();
+    return;
+  }
+  container.innerHTML = stations.map((s, si) => `
+    <div class="card station-card">
+      <div class="card-head">
+        <strong>Station #${si + 1}: ${escHtml(s.name || 'Unnamed')}</strong>
+        <div style="display:flex;gap:0.4rem;">
+          <button class="btn btn-outline btn-sm" onclick="addTrack(${si})">+ Add Track / Industry</button>
+          <button class="btn btn-danger btn-sm" onclick="removeStation(${si})">Delete Station</button>
+        </div>
+      </div>
+      <div class="form-grid">
+        <div class="field"><label>Station Name</label><input value="${escAttr(s.name)}" onchange="STATE.layout.stations[${si}].name=this.value;markDirty();renderStations()"></div>
+        <div class="field"><label>Call Code</label><input value="${escAttr(s.code)}" onchange="STATE.layout.stations[${si}].code=this.value||undefined;markDirty()"></div>
+        <div class="field"><label>Order</label><input type="number" value="${escAttr(s.order ?? (si+1))}" onchange="STATE.layout.stations[${si}].order=parseInt(this.value||0,10);markDirty()"></div>
+        <div class="field"><label>Milepost</label><input type="number" step="0.1" value="${escAttr(s.milepost ?? '')}" onchange="STATE.layout.stations[${si}].milepost=this.value===''?undefined:parseFloat(this.value);markDirty()"></div>
+        <div class="field"><label>Facilities (W; F; T; P; TO; R; B)</label><input value="${escAttr(joinList(s.facilities))}" onchange="STATE.layout.stations[${si}].facilities=splitList(this.value);markDirty()"></div>
+        <div class="field"><label>Train Order Office</label>
+          <select onchange="STATE.layout.stations[${si}].train_order_office=(this.value==='true');markDirty()">
+            <option value="true" ${s.train_order_office !== false ? 'selected' : ''}>Open (Yes)</option>
+            <option value="false" ${s.train_order_office === false ? 'selected' : ''}>Closed (No)</option>
+          </select>
+        </div>
+      </div>
+      ${(s.tracks || []).map((t, ti) => `
+        <div class="track-box">
+          <div class="track-box-head">
+            <strong style="font-size:0.86rem;">Track: ${escHtml(t.name)} (${escHtml(t.track_type)})</strong>
+            <button class="btn btn-danger btn-sm" onclick="removeTrack(${si}, ${ti})">Remove Track</button>
+          </div>
+          <div class="form-grid">
+            <div class="field"><label>Track Name</label><input value="${escAttr(t.name)}" onchange="STATE.layout.stations[${si}].tracks[${ti}].name=this.value;markDirty();renderDatalists()"></div>
+            <div class="field"><label>Track Type</label>
+              <select onchange="STATE.layout.stations[${si}].tracks[${ti}].track_type=this.value;markDirty()">
+                ${TRACK_TYPES.map(tt => `<option value="${tt}" ${t.track_type === tt ? 'selected' : ''}>${tt}</option>`).join("")}
+              </select>
+            </div>
+            <div class="field"><label>Capacity (Cars)</label><input type="number" min="1" value="${escAttr(t.capacity_cars ?? 3)}" onchange="STATE.layout.stations[${si}].tracks[${ti}].capacity_cars=parseInt(this.value||3,10);markDirty()"></div>
+            <div class="field"><label>Industry / Connection Name</label><input value="${escAttr(t.industry_name)}" onchange="STATE.layout.stations[${si}].tracks[${ti}].industry_name=this.value||undefined;markDirty()"></div>
+            <div class="field"><label>Connecting RRs (e.g. SP; ATSF)</label><input value="${escAttr(joinList(t.connecting_railroads))}" onchange="STATE.layout.stations[${si}].tracks[${ti}].connecting_railroads=splitList(this.value);markDirty()"></div>
+            <div class="field"><label>Junction / Terminal</label><input value="${escAttr(t.junction_name)}" onchange="STATE.layout.stations[${si}].tracks[${ti}].junction_name=this.value||undefined;markDirty()"></div>
+            <div class="field wide"><label>Commodities Shipped (; separated)</label><input value="${escAttr(joinList(t.commodities_shipped))}" onchange="STATE.layout.stations[${si}].tracks[${ti}].commodities_shipped=splitList(this.value);markDirty()"></div>
+            <div class="field wide"><label>Commodities Received (; separated)</label><input value="${escAttr(joinList(t.commodities_received))}" onchange="STATE.layout.stations[${si}].tracks[${ti}].commodities_received=splitList(this.value);markDirty()"></div>
+            <div class="field wide"><label>Spots (e.g. Door 1: Loading; Rack 1)</label><input value="${escAttr(formatSpots(t.spots))}" onchange="STATE.layout.stations[${si}].tracks[${ti}].spots=parseSpots(this.value);markDirty()"></div>
+          </div>
+        </div>
+      `).join("")}
+    </div>
+  `).join("");
+  renderDatalists();
+}
+
+function addStation() {
+  const stations = STATE.layout.stations || (STATE.layout.stations = []);
+  stations.push({
+    name: `Station ${stations.length + 1}`,
+    order: stations.length + 1,
+    facilities: ["TO", "P"],
+    train_order_office: true,
+    tracks: [{ name: "Industry Spur", track_type: "industry", capacity_cars: 3, commodities_shipped: [], commodities_received: [], spots: [] }],
+  });
+  markDirty();
+  renderStations();
+}
+
+function removeStation(si) {
+  STATE.layout.stations.splice(si, 1);
+  markDirty();
+  renderStations();
+}
+
+function addTrack(si) {
+  const stn = STATE.layout.stations[si];
+  stn.tracks = stn.tracks || [];
+  stn.tracks.push({ name: `Spur ${stn.tracks.length + 1}`, track_type: "industry", capacity_cars: 3, commodities_shipped: [], commodities_received: [], spots: [] });
+  markDirty();
+  renderStations();
+}
+
+function removeTrack(si, ti) {
+  STATE.layout.stations[si].tracks.splice(ti, 1);
+  markDirty();
+  renderStations();
+}
+
+function renderTrains() {
+  const trains = STATE.layout.trains || (STATE.layout.trains = []);
+  const el = document.getElementById("trains-list");
+  if (trains.length === 0) {
+    el.innerHTML = `<div class="card"><p style="color:var(--muted);">No trains scheduled yet. Click "+ Add Train" to configure operating crews and timetables.</p></div>`;
+    return;
+  }
+  el.innerHTML = trains.map((t, i) => `
+    <div class="card">
+      <div class="card-head">
+        <strong>🚂 ${escHtml(t.name)}</strong>
+        <button class="btn btn-danger btn-sm" onclick="STATE.layout.trains.splice(${i},1);markDirty();renderTrains()">Delete Train</button>
+      </div>
+      <div class="form-grid">
+        <div class="field wide"><label>Train Name / Symbol</label><input value="${escAttr(t.name)}" onchange="STATE.layout.trains[${i}].name=this.value;markDirty();renderTrains()"></div>
+        <div class="field"><label>Train Number</label><input value="${escAttr(t.train_number)}" onchange="STATE.layout.trains[${i}].train_number=this.value||undefined;markDirty()"></div>
+        <div class="field"><label>Class</label><input value="${escAttr(t.class_type)}" onchange="STATE.layout.trains[${i}].class_type=this.value;markDirty()"></div>
+        <div class="field"><label>Direction</label><input value="${escAttr(t.direction)}" placeholder="WESTBOUND / EASTBOUND" onchange="STATE.layout.trains[${i}].direction=this.value||undefined;markDirty()"></div>
+        <div class="field"><label>Engine</label><input value="${escAttr(t.engine)}" onchange="STATE.layout.trains[${i}].engine=this.value;markDirty()"></div>
+        <div class="field"><label>Caboose</label><input value="${escAttr(t.caboose)}" onchange="STATE.layout.trains[${i}].caboose=this.value||undefined;markDirty()"></div>
+        <div class="field"><label>Conductor</label><input value="${escAttr(t.conductor)}" onchange="STATE.layout.trains[${i}].conductor=this.value;markDirty()"></div>
+        <div class="field"><label>Engineer</label><input value="${escAttr(t.engineer)}" onchange="STATE.layout.trains[${i}].engineer=this.value||undefined;markDirty()"></div>
+        <div class="field"><label>Staging Track</label><input list="dl-tracks" value="${escAttr(t.staging_track)}" onchange="STATE.layout.trains[${i}].staging_track=this.value||undefined;markDirty()"></div>
+        <div class="field"><label>Departure Time</label><input value="${escAttr(t.departure_time)}" onchange="STATE.layout.trains[${i}].departure_time=this.value||undefined;markDirty()"></div>
+        <div class="field"><label>Arrival Time</label><input value="${escAttr(t.arrival_time)}" onchange="STATE.layout.trains[${i}].arrival_time=this.value||undefined;markDirty()"></div>
+        <div class="field wide"><label>Stations Served (; separated, blank = all)</label><input value="${escAttr(joinList(t.stations))}" onchange="STATE.layout.trains[${i}].stations=splitList(this.value);markDirty()"></div>
+        <div class="field wide"><label>Specific Tracks (; separated, blank = all)</label><input value="${escAttr(joinList(t.tracks))}" onchange="STATE.layout.trains[${i}].tracks=splitList(this.value);markDirty()"></div>
+        <div class="field wide"><label>Description / Work Notes</label><input value="${escAttr(t.description)}" onchange="STATE.layout.trains[${i}].description=this.value||undefined;markDirty()"></div>
+      </div>
+    </div>
+  `).join("");
+}
+
+function addTrain() {
+  STATE.layout.trains = STATE.layout.trains || [];
+  STATE.layout.trains.push({
+    name: `Local ${500 + STATE.layout.trains.length + 1}`,
+    train_number: String(500 + STATE.layout.trains.length + 1),
+    class_type: "4th Class (Local Freight)",
+    engine: "SP 2788",
+    conductor: "J. D. Thompson",
+    direction: "WESTBOUND",
+    stations: [],
+    tracks: [],
+  });
+  markDirty();
+  renderTrains();
+}
+
+function renderRoster() {
+  const cars = STATE.cars || (STATE.cars = []);
+  document.getElementById("roster-count").textContent = cars.length;
+  const q = (document.getElementById("roster-filter").value || "").trim().toLowerCase();
+  const tbody = document.getElementById("roster-tbody");
+  tbody.innerHTML = cars.map((c, i) => {
+    const text = `${c.reporting_marks} ${c.car_number} ${c.aar_type} ${c.car_type_desc || ''} ${c.color || ''}`.toLowerCase();
+    if (q && !text.includes(q)) return "";
+    return `<tr>
+      <td><input value="${escAttr(c.reporting_marks)}" onchange="STATE.cars[${i}].reporting_marks=this.value.toUpperCase();markDirty()"></td>
+      <td><input value="${escAttr(c.car_number)}" onchange="STATE.cars[${i}].car_number=this.value;markDirty()"></td>
+      <td>
+        <select onchange="STATE.cars[${i}].aar_type=this.value;markDirty()">
+          ${AAR_CODES.map(code => `<option value="${code}" ${c.aar_type === code ? 'selected' : ''}>${code}</option>`).join("")}
+        </select>
+      </td>
+      <td><input type="number" value="${escAttr(c.length ?? 40)}" style="max-width:64px;" onchange="STATE.cars[${i}].length=parseInt(this.value||40,10);markDirty()"></td>
+      <td><input value="${escAttr(c.car_type_desc)}" onchange="STATE.cars[${i}].car_type_desc=this.value||undefined;markDirty()"></td>
+      <td><input value="${escAttr(c.color)}" onchange="STATE.cars[${i}].color=this.value||undefined;markDirty()"></td>
+      <td><input value="${escAttr(c.home_road)}" onchange="STATE.cars[${i}].home_road=this.value||undefined;markDirty()"></td>
+      <td><input value="${escAttr(c.built_date)}" onchange="STATE.cars[${i}].built_date=this.value||undefined;markDirty()"></td>
+      <td><input type="number" value="${escAttr(c.capacity_tons ?? 50)}" style="max-width:64px;" onchange="STATE.cars[${i}].capacity_tons=this.value===''?undefined:parseInt(this.value,10);markDirty()"></td>
+      <td><input value="${escAttr(c.notes)}" onchange="STATE.cars[${i}].notes=this.value||undefined;markDirty()"></td>
+      <td><button class="btn btn-danger btn-sm" onclick="STATE.cars.splice(${i},1);markDirty();renderRoster()">✕</button></td>
+    </tr>`;
+  }).join("");
+}
+
+function addCar() {
+  STATE.cars.push({
+    reporting_marks: "SP",
+    car_number: String(90000 + STATE.cars.length + 1),
+    aar_type: "XM",
+    length: 40,
+    car_type_desc: "40ft Steel Boxcar",
+    color: "Boxcar Red",
+    capacity_tons: 50,
+  });
+  markDirty();
+  renderRoster();
+}
+
+function renderWaybills() {
+  const wbs = STATE.waybills || (STATE.waybills = []);
+  document.getElementById("waybill-count").textContent = wbs.length;
+  const el = document.getElementById("waybills-list");
+  if (wbs.length === 0) {
+    el.innerHTML = `<div class="card"><p style="color:var(--muted);">No loaded waybills yet. Click "+ Add Waybill" or "Auto-Generate from OpSIG".</p></div>`;
+    return;
+  }
+  el.innerHTML = wbs.map((w, i) => `
+    <div class="card">
+      <div class="card-head">
+        <strong>📋 ${escHtml(w.waybill_number || `Waybill #${i+1}`)} &mdash; ${escHtml(w.car_reporting_marks || '')} ${escHtml(w.car_number || '')} (${escHtml(w.commodity)})</strong>
+        <button class="btn btn-danger btn-sm" onclick="STATE.waybills.splice(${i},1);markDirty();renderWaybills()">Delete Waybill</button>
+      </div>
+      <div class="form-grid">
+        <div class="field"><label>Waybill No.</label><input value="${escAttr(w.waybill_number)}" onchange="STATE.waybills[${i}].waybill_number=this.value;markDirty()"></div>
+        <div class="field"><label>Origin Road</label><input list="dl-railroads" value="${escAttr(w.origin_road)}" onchange="STATE.waybills[${i}].origin_road=this.value;markDirty()"></div>
+        <div class="field"><label>Date</label><input value="${escAttr(w.date)}" onchange="STATE.waybills[${i}].date=this.value;markDirty()"></div>
+        <div class="field"><label>From Station</label><input list="dl-stations" value="${escAttr(w.origin_station)}" onchange="STATE.waybills[${i}].origin_station=this.value;markDirty()"></div>
+        <div class="field"><label>Shipper</label><input value="${escAttr(w.shipper)}" onchange="STATE.waybills[${i}].shipper=this.value;markDirty()"></div>
+        <div class="field"><label>To Station</label><input list="dl-stations" value="${escAttr(w.destination_station)}" onchange="STATE.waybills[${i}].destination_station=this.value;markDirty()"></div>
+        <div class="field"><label>Dest Track / Spot</label><input list="dl-tracks" value="${escAttr(w.destination_track)}" onchange="STATE.waybills[${i}].destination_track=this.value||undefined;markDirty()"></div>
+        <div class="field"><label>Consignee</label><input value="${escAttr(w.consignee)}" onchange="STATE.waybills[${i}].consignee=this.value;markDirty()"></div>
+        <div class="field"><label>Route</label><input value="${escAttr(w.route)}" onchange="STATE.waybills[${i}].route=this.value;markDirty()"></div>
+        <div class="field"><label>Commodity</label><input value="${escAttr(w.commodity)}" onchange="STATE.waybills[${i}].commodity=this.value;markDirty()"></div>
+        <div class="field"><label>Car Marks</label><input value="${escAttr(w.car_reporting_marks)}" onchange="STATE.waybills[${i}].car_reporting_marks=this.value||undefined;markDirty()"></div>
+        <div class="field"><label>Car Number</label><input value="${escAttr(w.car_number)}" onchange="STATE.waybills[${i}].car_number=this.value||undefined;markDirty()"></div>
+        <div class="field"><label>AAR Type</label><input list="dl-aar" value="${escAttr(w.car_aar_type)}" onchange="STATE.waybills[${i}].car_aar_type=this.value.toUpperCase();markDirty()"></div>
+        <div class="field"><label>Weight (lbs)</label><input type="number" value="${escAttr(w.weight_lbs ?? 42000)}" onchange="STATE.waybills[${i}].weight_lbs=this.value===''?undefined:parseInt(this.value,10);markDirty()"></div>
+        <div class="field wide"><label>Special Instructions</label><input value="${escAttr(w.special_instructions)}" onchange="STATE.waybills[${i}].special_instructions=this.value||undefined;markDirty()"></div>
+      </div>
+    </div>
+  `).join("");
+}
+
+function addWaybill() {
+  const firstStn = (STATE.layout.stations && STATE.layout.stations[0]) ? STATE.layout.stations[0].name : "Santa Maria, CA";
+  const firstCar = (STATE.cars && STATE.cars[0]) || {};
+  STATE.waybills.push({
+    waybill_number: `WB-${1001 + STATE.waybills.length}`,
+    origin_road: "SOUTHERN PACIFIC COMPANY",
+    origin_station: "Eugene, OR",
+    shipper: "Booth-Kelly Lumber Co.",
+    destination_station: firstStn,
+    destination_track: "Team Track",
+    consignee: "Local Lumber Yard",
+    route: "SP Direct",
+    commodity: "Finished Lumber",
+    car_reporting_marks: firstCar.reporting_marks || "SP",
+    car_number: firstCar.car_number || "94821",
+    car_aar_type: firstCar.aar_type || "XM",
+    weight_lbs: 42000,
+  });
+  markDirty();
+  renderWaybills();
+}
+
+function renderExtras() {
+  const empties = STATE.empty_cars || (STATE.empty_cars = []);
+  const bos = STATE.bad_orders || (STATE.bad_orders = []);
+  document.getElementById("empty-count").textContent = empties.length;
+  document.getElementById("bo-count").textContent = bos.length;
+
+  document.getElementById("empty-list").innerHTML = empties.length === 0
+    ? `<p style="color:var(--muted);font-size:0.86rem;">No empty car bills defined.</p>`
+    : empties.map((e, i) => `
+      <div class="track-box">
+        <div class="track-box-head">
+          <strong>📜 ${escHtml(e.reporting_marks)} ${escHtml(e.car_number)} (${escHtml(e.aar_type)})</strong>
+          <button class="btn btn-danger btn-sm" onclick="STATE.empty_cars.splice(${i},1);markDirty();renderExtras()">Remove</button>
+        </div>
+        <div class="form-grid">
+          <div class="field"><label>Marks</label><input value="${escAttr(e.reporting_marks)}" onchange="STATE.empty_cars[${i}].reporting_marks=this.value.toUpperCase();markDirty()"></div>
+          <div class="field"><label>Car Number</label><input value="${escAttr(e.car_number)}" onchange="STATE.empty_cars[${i}].car_number=this.value;markDirty()"></div>
+          <div class="field"><label>AAR</label><input list="dl-aar" value="${escAttr(e.aar_type)}" onchange="STATE.empty_cars[${i}].aar_type=this.value.toUpperCase();markDirty()"></div>
+          <div class="field"><label>Home Road</label><input value="${escAttr(e.home_road)}" onchange="STATE.empty_cars[${i}].home_road=this.value;markDirty()"></div>
+          <div class="field"><label>Home Junction</label><input value="${escAttr(e.home_junction)}" onchange="STATE.empty_cars[${i}].home_junction=this.value;markDirty()"></div>
+          <div class="field"><label>Destination Station</label><input list="dl-stations" value="${escAttr(e.destination_station)}" onchange="STATE.empty_cars[${i}].destination_station=this.value;markDirty()"></div>
+          <div class="field"><label>Destination Track</label><input list="dl-tracks" value="${escAttr(e.destination_track)}" onchange="STATE.empty_cars[${i}].destination_track=this.value||undefined;markDirty()"></div>
+          <div class="field"><label>Billing Station</label><input list="dl-stations" value="${escAttr(e.billing_station)}" onchange="STATE.empty_cars[${i}].billing_station=this.value;markDirty()"></div>
+          <div class="field wide"><label>Instructions</label><input value="${escAttr(e.instructions)}" onchange="STATE.empty_cars[${i}].instructions=this.value;markDirty()"></div>
+        </div>
+      </div>
+    `).join("");
+
+  document.getElementById("bo-list").innerHTML = bos.length === 0
+    ? `<p style="color:var(--muted);font-size:0.86rem;">No bad order slips defined.</p>`
+    : bos.map((b, i) => `
+      <div class="track-box">
+        <div class="track-box-head">
+          <strong>⚠️ ${escHtml(b.reporting_marks)} ${escHtml(b.car_number)} &mdash; ${escHtml(b.defect)}</strong>
+          <button class="btn btn-danger btn-sm" onclick="STATE.bad_orders.splice(${i},1);markDirty();renderExtras()">Remove</button>
+        </div>
+        <div class="form-grid">
+          <div class="field"><label>Marks</label><input value="${escAttr(b.reporting_marks)}" onchange="STATE.bad_orders[${i}].reporting_marks=this.value.toUpperCase();markDirty()"></div>
+          <div class="field"><label>Car Number</label><input value="${escAttr(b.car_number)}" onchange="STATE.bad_orders[${i}].car_number=this.value;markDirty()"></div>
+          <div class="field wide"><label>Defect</label><input value="${escAttr(b.defect)}" onchange="STATE.bad_orders[${i}].defect=this.value;markDirty()"></div>
+          <div class="field"><label>Set Out Station</label><input list="dl-stations" value="${escAttr(b.station_set_out)}" onchange="STATE.bad_orders[${i}].station_set_out=this.value;markDirty()"></div>
+          <div class="field"><label>Rip / Repair Track</label><input list="dl-tracks" value="${escAttr(b.track)}" onchange="STATE.bad_orders[${i}].track=this.value;markDirty()"></div>
+          <div class="field"><label>Date</label><input value="${escAttr(b.date)}" onchange="STATE.bad_orders[${i}].date=this.value||undefined;markDirty()"></div>
+          <div class="field"><label>Inspector</label><input value="${escAttr(b.inspector)}" onchange="STATE.bad_orders[${i}].inspector=this.value||undefined;markDirty()"></div>
+        </div>
+      </div>
+    `).join("");
+}
+
+function addEmptyCar() {
+  const firstStn = (STATE.layout.stations && STATE.layout.stations[0]) ? STATE.layout.stations[0].name : "Guadalupe, CA";
+  STATE.empty_cars.push({
+    reporting_marks: "SP",
+    car_number: "94821",
+    aar_type: "XM",
+    home_road: "SP",
+    home_junction: "Coast Division",
+    destination_station: firstStn,
+    destination_track: "Holding Yard",
+    billing_station: firstStn,
+    instructions: "Return empty under Car Service Rules.",
+  });
+  markDirty();
+  renderExtras();
+}
+
+function addBadOrder() {
+  const firstStn = (STATE.layout.stations && STATE.layout.stations[0]) ? STATE.layout.stations[0].name : "Guadalupe";
+  STATE.bad_orders.push({
+    reporting_marks: "SP",
+    car_number: "53180",
+    defect: "Defective coupler knuckle",
+    station_set_out: firstStn,
+    track: "Rip Track",
+    inspector: "E. H. Miller, Car Inspector",
+  });
+  markDirty();
+  renderExtras();
+}
+
+function getPayload() {
+  return {
+    layout: STATE.layout,
+    cars: STATE.cars,
+    waybills: STATE.waybills,
+    empty_cars: STATE.empty_cars,
+    bad_orders: STATE.bad_orders,
+  };
+}
+
+async function runValidator(openOnIssues = false) {
+  try {
+    const resp = await fetch("/api/editor/validate", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(getPayload()),
+    });
+    const res = await resp.json();
+    if (res.validation) {
+      renderValidation(res.validation);
+      if (openOnIssues) {
+        document.getElementById("doctor-panel").classList.add("open");
+      }
+    }
+  } catch (err) {
+    showToast("Validation request failed: " + err.message, "error");
+  }
+}
+
+async function saveAllChanges() {
+  try {
+    const resp = await fetch("/api/editor/save", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(getPayload()),
+    });
+    const res = await resp.json();
+    if (res.validation) renderValidation(res.validation);
+    if (!resp.ok || !res.ok) {
+      document.getElementById("doctor-panel").classList.add("open");
+      showToast(res.error || "Failed to save changes", "error");
+      return;
+    }
+    clearDirty();
+    if (res.saved_paths) {
+      document.getElementById("save-path-hint").textContent =
+        `Saved to ${res.saved_paths.layout} (and roster/traffic YAML)`;
+    }
+    showToast("Saved layout, roster, and traffic YAML successfully!", "ok");
+  } catch (err) {
+    showToast("Save error: " + err.message, "error");
+  }
+}
+
+function toggleOpsigMode() {
+  const m = document.getElementById("opsig-mode").value;
+  document.getElementById("opsig-percar-wrap").style.display = m === "per_car" ? "flex" : "none";
+  document.getElementById("opsig-count-wrap").style.display = m === "count" ? "flex" : "none";
+}
+
+async function runOpsigGenerate() {
+  const mode = document.getElementById("opsig-mode").value;
+  const maxYear = parseInt(document.getElementById("opsig-max-year").value || "1960", 10);
+  const replace = document.getElementById("opsig-replace").value === "replace";
+  const body = {
+    layout: STATE.layout,
+    cars: STATE.cars,
+    max_year: isNaN(maxYear) ? null : maxYear,
+    include_empty: true,
+    per_car: mode === "per_car" ? parseInt(document.getElementById("opsig-per-car").value || "4", 10) : null,
+    count: mode === "count" ? parseInt(document.getElementById("opsig-count").value || "9", 10) : 9,
+  };
+  try {
+    const resp = await fetch("/api/editor/generate-opsig", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    const res = await resp.json();
+    if (!resp.ok || !res.ok) {
+      showToast(res.error || "OpSIG generation failed", "error");
+      return;
+    }
+    if (replace) {
+      STATE.waybills = res.waybills || [];
+      STATE.empty_cars = res.empty_cars || [];
+    } else {
+      STATE.waybills = (STATE.waybills || []).concat(res.waybills || []);
+      STATE.empty_cars = (STATE.empty_cars || []).concat(res.empty_cars || []);
+    }
+    markDirty();
+    renderWaybills();
+    renderExtras();
+    closeModal("opsig-modal");
+    switchTab("waybills");
+    showToast(`Generated ${res.waybills.length} waybills and ${res.empty_cars.length} empty bills from OpSIG!`, "ok");
+    runValidator(false);
+  } catch (err) {
+    showToast("OpSIG error: " + err.message, "error");
+  }
+}
+
+function loadCsvFileIntoBox() {
+  const input = document.getElementById("csv-file-input");
+  const file = input.files && input.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    document.getElementById("csv-text-box").value = reader.result || "";
+  };
+  reader.readAsText(file);
+}
+
+async function runCsvImport() {
+  const kind = document.getElementById("csv-kind").value;
+  const csvText = document.getElementById("csv-text-box").value;
+  const append = document.getElementById("csv-merge-mode").value === "append";
+  if (!csvText.trim()) {
+    showToast("Please select a CSV file or paste CSV data first.", "error");
+    return;
+  }
+  try {
+    const resp = await fetch("/api/editor/import-csv", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ kind, csv_text: csvText }),
+    });
+    const res = await resp.json();
+    if (!resp.ok || !res.ok) {
+      showToast(res.error || "CSV import failed", "error");
+      return;
+    }
+    if (kind === "layout_tracks" && res.layout) {
+      res.layout.trains = res.layout.trains && res.layout.trains.length ? res.layout.trains : STATE.layout.trains;
+      STATE.layout = res.layout;
+      renderAll();
+      switchTab("stations");
+      showToast(`Imported ${STATE.layout.stations.length} stations from CSV!`, "ok");
+    } else if (kind === "trains") {
+      STATE.layout.trains = append ? (STATE.layout.trains || []).concat(res.items) : res.items;
+      renderTrains();
+      switchTab("trains");
+      showToast(`Imported ${res.items.length} trains from CSV!`, "ok");
+    } else if (kind === "roster") {
+      STATE.cars = append ? (STATE.cars || []).concat(res.items) : res.items;
+      renderRoster();
+      switchTab("roster");
+      showToast(`Imported ${res.items.length} cars from CSV!`, "ok");
+    } else if (kind === "waybills") {
+      STATE.waybills = append ? (STATE.waybills || []).concat(res.items) : res.items;
+      renderWaybills();
+      switchTab("waybills");
+      showToast(`Imported ${res.items.length} waybills from CSV!`, "ok");
+    } else if (kind === "empty_cars") {
+      STATE.empty_cars = append ? (STATE.empty_cars || []).concat(res.items) : res.items;
+      renderExtras();
+      switchTab("extras");
+      showToast(`Imported ${res.items.length} empty car bills from CSV!`, "ok");
+    } else if (kind === "bad_orders") {
+      STATE.bad_orders = append ? (STATE.bad_orders || []).concat(res.items) : res.items;
+      renderExtras();
+      switchTab("extras");
+      showToast(`Imported ${res.items.length} bad order slips from CSV!`, "ok");
+    }
+    markDirty();
+    closeModal("csv-modal");
+    runValidator(false);
+  } catch (err) {
+    showToast("CSV import error: " + err.message, "error");
+  }
+}
+
+function renderAll() {
+  renderRailroadMeta();
+  renderStations();
+  renderTrains();
+  renderRoster();
+  renderWaybills();
+  renderExtras();
+  renderValidation(STATE.validation);
+}
+
+renderAll();
+</script>
+</body>
+</html>
