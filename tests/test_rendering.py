@@ -103,6 +103,8 @@ def test_render_micromark_waybills():
             consignee="Hammond Co",
             route="SP-UP",
             commodity=f"Celery Lot {i}",
+            car_reporting_marks="PFE",
+            car_number=f"4198{i}",
             car_aar_type="RS" if i == 0 else "XM",
         )
         for i in range(13)
@@ -115,6 +117,11 @@ def test_render_micromark_waybills():
     assert "height: 3.0in;" in html
     assert "721 SOUTHERN PACIFIC COMPANY 721" in html
     assert "PERISHABLE WAYBILL" in html
+    assert "CAR INITIAL" in html
+    assert "CAR NUMBER" in html
+    assert "PFE" in html
+    assert "41980" in html
+    assert html.index("CAR INITIAL") < html.index("<span>TO</span><span>STATION</span>")
     assert "Celery Lot 0" in html
     assert "Celery Lot 12" in html
     # 13 waybills batched by 12 per page should produce 2 print pages

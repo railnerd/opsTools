@@ -90,8 +90,20 @@
     display: grid;
     grid-template-columns: 1fr 1fr;
     border-bottom: 1px solid #000;
-    height: 0.50in;
+    height: 0.46in;
     overflow: hidden;
+  }
+  .wb-car-id-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    border-bottom: 1px solid #000;
+    height: 0.28in;
+  }
+  .val-car-id {
+    font-size: 9pt;
+    font-weight: 700;
+    line-height: 1.05;
+    letter-spacing: 0.4px;
   }
   .wb-col-left {
     border-right: 1px solid #000;
@@ -223,8 +235,8 @@
     background: rgba(255, 255, 255, 0.35);
     z-index: 4;
   }
-  .wb-stamp.stamp-slot-0 { top: 0.78in; }
-  .wb-stamp.stamp-slot-1 { top: 1.68in; }
+  .wb-stamp.stamp-slot-0 { top: 1.05in; }
+  .wb-stamp.stamp-slot-1 { top: 1.88in; }
   .stamp-red { color: #b91c1c; }
   .stamp-blue { color: #1d4ed8; }
   .stamp-purple { color: #6d28d9; }
@@ -273,7 +285,7 @@
 
   /* Bottom clearance zone left unprinted behind the Micro-Mark pocket front */
   .wb-sleeve-clearance {
-    height: 0.42in;
+    height: 0.16in;
   }
 
   /* Pre-colored paper support: remove pink/tinted backgrounds so physical paper color shows through */
@@ -347,6 +359,22 @@
           </div>
           <div class="wb-title">{{ style.title_override }}</div>
           <div class="wb-subtitle">TO BE USED FOR SINGLE CONSIGNMENTS, CARLOAD AND LESS CARLOAD</div>
+        </div>
+
+        <!-- Top Car Initial & Car Number Row -->
+        <div class="wb-car-id-row">
+          <div class="wb-col-left">
+            <span class="wb-label">CAR INITIAL</span>
+            {% if wb.car_reporting_marks %}
+            <div class="typewriter val-car-id">{{ wb.car_reporting_marks }}</div>
+            {% endif %}
+          </div>
+          <div class="wb-col-right">
+            <span class="wb-label">CAR NUMBER</span>
+            {% if wb.car_number %}
+            <div class="typewriter val-car-id">{{ wb.car_number }}</div>
+            {% endif %}
+          </div>
         </div>
 
         <!-- Row 1: TO STATION STATE | FROM STATION STATE -->
