@@ -168,8 +168,8 @@ class WaybillRecord(BaseModel):
         if any(k in combined_text for k in ("rush", "red ball")):
             _add("RUSH")
 
-        angles = ["-8deg", "6deg"]
-        result: List[Dict[str, str]] = []
+        angle_choices = [-15, -13, -11, -9, -7, -5, -4, 4, 5, 7, 9, 11, 13, 15]
+        result: List[Dict[str, Any]] = []
         for idx, text in enumerate(candidates[:2]):
             if any(k in text for k in ("PERISHABLE", "DANGEROUS", "EXPLOSIVE", "HUMP", "RUSH")):
                 color_cls = "stamp-red"
@@ -177,10 +177,30 @@ class WaybillRecord(BaseModel):
                 color_cls = "stamp-purple"
             else:
                 color_cls = "stamp-blue"
+
+            seed_src = "|".join([
+                self.waybill_number or "",
+                self.origin_station,
+                self.destination_station,
+                self.commodity,
+                self.car_number or "",
+                text,
+                str(idx),
+            ])
+            seed_int = int(hashlib.md5(seed_src.encode("utf-8")).hexdigest(), 16)
+            rng = random.Random(seed_int)
+            angle_deg = rng.choice(angle_choices)
+            dx_px = rng.randint(-20, 0)
+            dy_px = rng.randint(-10, 12)
+            opacity = round(rng.uniform(0.68, 0.86), 2)
+
             result.append({
                 "text": text,
                 "color_class": color_cls,
-                "angle": angles[idx],
+                "angle": f"{angle_deg}deg",
+                "dx_px": dx_px,
+                "dy_px": dy_px,
+                "opacity": f"{opacity:.2f}",
             })
         return result
 

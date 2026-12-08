@@ -291,18 +291,30 @@ def test_waybill_weight_block_and_rubber_stamps():
     scale_stamps = [s["text"] for s in wb_scale.effective_stamps]
     assert scale_stamps == ["RUSH", "WEIGH AT GUADALUPE"]
 
+    # Deterministic per-waybill hand-stamped variation (offsets, angle, opacity)
+    s0 = wb_reefer.effective_stamps[0]
+    s1 = wb_scale.effective_stamps[0]
+    assert -20 <= s0["dx_px"] <= 0
+    assert -10 <= s0["dy_px"] <= 12
+    assert s0["angle"].endswith("deg")
+    assert 0.68 <= float(s0["opacity"]) <= 0.86
+    assert wb_reefer.effective_stamps == wb_reefer.effective_stamps
+    assert (s0["dx_px"], s0["dy_px"], s0["angle"]) != (s1["dx_px"], s1["dy_px"], s1["angle"])
+
     html_std = render_prototype_waybills([wb_reefer, wb_scale])
     assert "GROSS" in html_std
     assert "96,500" in html_std
     assert "DO NOT HUMP" in html_std
     assert "WEIGH AT GUADALUPE" in html_std
     assert "Show Rubber Stamps" in html_std
+    assert "translate(" in html_std
 
     html_mm = render_micromark_waybills([wb_reefer, wb_scale])
     assert "GROSS" in html_mm
     assert "96,500" in html_mm
     assert "WEIGH AT GUADALUPE" in html_mm
     assert "Show Rubber Stamps" in html_mm
+    assert "translate(" in html_mm
 
 
 def test_render_overlay_slips():

@@ -392,7 +392,7 @@
   <div class="waybill-cell" data-perishable="{{ 'true' if wb.is_perishable else 'false' }}">
     <div class="waybill-card {{ style.font_class }}" style="background: {{ style.paper_tint }};">
       {% for st in wb.effective_stamps %}
-      <div class="wb-stamp {{ st.color_class }} stamp-slot-{{ loop.index0 }}" style="transform: rotate({{ st.angle }});">{{ st.text }}</div>
+      <div class="wb-stamp {{ st.color_class }} stamp-slot-{{ loop.index0 }}" style="transform: translate({{ st.dx_px }}px, {{ st.dy_px }}px) rotate({{ st.angle }}); opacity: {{ st.opacity }};">{{ st.text }}</div>
       {% endfor %}
       <div class="wb-body-top">
         <!-- Header -->
