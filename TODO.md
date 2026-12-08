@@ -84,3 +84,28 @@ Tracking upcoming enhancements, completed features, prototypical paperwork forms
 - [ ] **JMRI OperationsPro Two-Way Sync**:
   - [ ] Bidirectional reading of JMRI XML/CSV layout locations, tracks, trains, and rolling stock rosters.
   - [ ] Export `opsTools` traffic and switch lists back to JMRI, or import existing JMRI layouts with zero manual reconfiguration.
+
+---
+
+## 4. Tony Thompson Prototype Waybill & Special Form Enhancements
+
+Gaps identified against Tony Thompson's [*Waybills, Part 100: a guide*](https://modelingthesp.blogspot.com/2022/11/waybills-part-100-guide.html):
+
+- [ ] **Additional Sleeve Overlay Slips & Special Forms** *(Parts 45, 46, 47, 49, 53, 88, 89, 99)*:
+  - [ ] Diversion / Reconsignment overlay slips (e.g. PFE reefers diverted en route).
+  - [ ] Stop-Off form (Stop to Partially Load / Unload at an intermediate industry).
+  - [ ] Temporary / Non-Revenue slip waybills for cars moving ahead of regular billing.
+  - [ ] Preferred Movement / Rush, Hold, Off-Spot, and Clean-Out sleeve overlay slips.
+- [ ] **Track Scale Weights, Weight Stamps & Weigh Slips** *(Parts 78, 79, 80, 84)*:
+  - [ ] Print Gross / Tare / Net weight block on loaded waybills.
+  - [ ] Support "Weigh at First Scale" routing instructions that generate yard-scale switching moves.
+  - [ ] Printable Weigh Slips / Scale Tickets.
+- [ ] **Simulated Rubber Stamps on Waybills** *(Parts 29, 63, 73)*:
+  - [ ] Optional angled ink-stamp overlays (`PERISHABLE`, `DO NOT HUMP`, `WEIGH`, `EXPLOSIVES`, `PREPAID`, and interchange junction date stamps).
+- [ ] **Specialized Cards & Non-Commercial Traffic** *(Parts 23, 31, 38, 43, 48)*:
+  - [ ] Dedicated 2.5" x 3.5" Caboose assignment / pool cards.
+  - [ ] MOW / Company Service non-revenue waybills (ballast, ties, company fuel, outfit cars).
+  - [ ] Multi-car cut waybills for blocks moving together (beets, logs, ballast).
+  - [ ] Multi-compartment tank car and private-owner empty return billing.
+- [ ] **Agent / Session-Prep Reference Sheets** *(Part 17)*:
+  - [ ] Printable Shipper–Consignee "Pairs List" / Traffic Matrix summarizing on-layout industries, commodities, AAR types, and off-layout partners.
