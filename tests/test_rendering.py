@@ -295,7 +295,7 @@ def test_waybill_weight_block_and_rubber_stamps():
     s0 = wb_reefer.effective_stamps[0]
     s1 = wb_scale.effective_stamps[0]
     assert -20 <= s0["dx_px"] <= 0
-    assert -10 <= s0["dy_px"] <= 12
+    assert -4 <= s0["dy_px"] <= 12
     assert s0["angle"].endswith("deg")
     assert 0.68 <= float(s0["opacity"]) <= 0.86
     assert wb_reefer.effective_stamps == wb_reefer.effective_stamps

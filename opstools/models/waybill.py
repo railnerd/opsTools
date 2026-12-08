@@ -191,7 +191,7 @@ class WaybillRecord(BaseModel):
             rng = random.Random(seed_int)
             angle_deg = rng.choice(angle_choices)
             dx_px = rng.randint(-20, 0)
-            dy_px = rng.randint(-10, 12)
+            dy_px = rng.randint(-4, 12)
             opacity = round(rng.uniform(0.68, 0.86), 2)
 
             result.append({
