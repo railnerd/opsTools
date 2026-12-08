@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Special Action Sleeve Overlay Slips (Tony Thompson Style)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Special+Elite&display=swap" rel="stylesheet">
+<style>
+{% include "shared/card_grid_3x3.css.j2" %}
+
+  .slip-card {
+    height: 100%;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 5px 6px 0 6px;
+    color: #111;
+    font-size: 7.5pt;
+    line-height: 1.15;
+  }
+
+  .form-meta-top {
+    display: flex;
+    justify-content: space-between;
+    font-family: "Courier New", Courier, serif;
+    font-size: 6pt;
+    font-weight: bold;
+    letter-spacing: 0.4px;
+    margin-bottom: 2px;
+  }
+
+  .company-header {
+    text-align: center;
+    font-family: "Helvetica Neue", Arial, sans-serif;
+    font-size: 8pt;
+    font-weight: 900;
+    letter-spacing: 0.4px;
+    text-transform: uppercase;
+    padding-bottom: 2px;
+    border-bottom: 2px solid #111;
+  }
+
+  .main-slip-title {
+    text-align: center;
+    font-family: "Arial Narrow", "Trebuchet MS", Impact, sans-serif;
+    font-size: 11.5pt;
+    font-weight: 900;
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+    padding: 4px 2px 2px 2px;
+    line-height: 1.05;
+  }
+
+  .main-slip-sub {
+    text-align: center;
+    font-size: 5.5pt;
+    font-weight: 800;
+    letter-spacing: 0.3px;
+    text-transform: uppercase;
+    padding-bottom: 3px;
+    border-bottom: 2px solid #111;
+  }
+
+  .fill-line {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    border-bottom: 1px solid #111;
+    min-height: 0.21in;
+    padding: 1.5px 2px;
+  }
+  .line-label {
+    font-size: 6pt;
+    font-weight: 800;
+    text-transform: uppercase;
+    white-space: nowrap;
+    margin-right: 5px;
+  }
+  .line-value {
+    flex: 1;
+    font-family: "Special Elite", "Courier New", monospace;
+    font-size: 7.8pt;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .notes-box {
+    border-bottom: 1px solid #111;
+    padding: 3px 2px;
+    min-height: 0.56in;
+  }
+  .notes-value {
+    font-family: "Special Elite", "Courier New", monospace;
+    font-size: 7.3pt;
+    line-height: 1.18;
+    margin-top: 2px;
+  }
+
+  .slip-sleeve-clearance {
+    height: 0.42in;
+  }
+
+  body.plain-paper .slip-card {
+    background: transparent !important;
+  }
+
+  .btn-filter {
+    background: #475569;
+    color: white;
+    border: none;
+    padding: 5px 10px;
+    font-size: 11.5px;
+    border-radius: 4px;
+    cursor: pointer;
+  }
+  .btn-filter:hover { background: #334155; }
+  .btn-filter.active { background: #2563eb; font-weight: bold; }
+  .filter-group { display: flex; gap: 5px; align-items: center; flex-wrap: wrap; }
+</style>
+</head>
+<body>
+
+<div class="controls-bar no-print">
+  <div>
+    <strong>Sleeve Overlay Slips (2.5" x 3.5")</strong> &mdash;
+    <span id="slip-count-display">{{ overlay_slips|length }} Slips</span>
+  </div>
+  <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+    <label class="paper-toggle" title="Disables tinted background when printing onto colored paper stock">
+      <input type="checkbox" id="toggle-plain-paper" onchange="document.body.classList.toggle('plain-paper', this.checked)">
+      Pre-colored Paper (Plain Background)
+    </label>
+    <div class="filter-group">
+      <button class="btn-filter active" id="btn-all" onclick="filterSlips('all')">All ({{ overlay_slips|length }})</button>
+      <button class="btn-filter" id="btn-diversion" onclick="filterSlips('diversion')">Diversion</button>
+      <button class="btn-filter" id="btn-hold" onclick="filterSlips('hold')">Hold</button>
+      <button class="btn-filter" id="btn-off_spot" onclick="filterSlips('off_spot')">Off-Spot</button>
+      <button class="btn-filter" id="btn-stop_off" onclick="filterSlips('stop_off')">Stop-Off</button>
+      <button class="btn-filter" id="btn-clean_out" onclick="filterSlips('clean_out')">Clean-Out</button>
+    </div>
+    <button class="btn-print" onclick="window.print()">Print Overlay Slips (Letter 3x3)</button>
+  </div>
+</div>
+
+<div id="slips-container">
+{% for page_slips in overlay_slips | batch(9) %}
+<div class="print-page">
+  {% for slip in page_slips %}
+  {% set st = slip.slip_style %}
+  {% set s_type = slip.slip_type.value if slip.slip_type.value is defined else slip.slip_type %}
+  <div class="slip-cell" data-slip-type="{{ s_type }}">
+    <div class="slip-card" style="background: {{ st.bg_color }};">
+      <div>
+        <div class="form-meta-top">
+          <span>{{ st.form_no }}</span>
+          <span>{{ st.paper_label }}</span>
+        </div>
+
+        <div class="company-header">SOUTHERN PACIFIC COMPANY</div>
+        <div class="main-slip-title" style="color: {{ st.accent_color }};">{{ st.title }}</div>
+        <div class="main-slip-sub">{{ st.subtitle }}</div>
+
+        <div class="fill-line">
+          <span class="line-label">Car / Date</span>
+          <span class="line-value">
+            {% if slip.reporting_marks %}{{ slip.reporting_marks }} {{ slip.car_number or '' }} &bull; {% endif %}{{ slip.date or '' }}
+          </span>
+        </div>
+
+        <div class="fill-line">
+          <span class="line-label">Station</span>
+          <span class="line-value">{{ slip.station }}{% if slip.track %} &bull; {{ slip.track }}{% endif %}</span>
+        </div>
+
+        {% if slip.new_destination or slip.new_consignee %}
+        <div class="fill-line">
+          <span class="line-label">{% if s_type == 'stop_off' %}Stop-Off Party{% else %}New Dest{% endif %}</span>
+          <span class="line-value">{{ slip.new_destination or '' }}{% if slip.new_destination and slip.new_consignee %} &mdash; {% endif %}{{ slip.new_consignee or '' }}</span>
+        </div>
+        {% endif %}
+
+        {% if slip.new_route %}
+        <div class="fill-line">
+          <span class="line-label">New Route</span>
+          <span class="line-value">{{ slip.new_route }}</span>
+        </div>
+        {% endif %}
+
+        <div class="notes-box">
+          <span class="line-label">Reason &amp; Instructions</span>
+          <div class="notes-value">
+            {{ slip.reason or '' }}{% if slip.reason and slip.instructions %} &mdash; {% endif %}{{ slip.instructions or '' }}
+          </div>
+        </div>
+
+        <div class="fill-line">
+          <span class="line-label">Authorized By</span>
+          <span class="line-value" style="text-align: right;">{{ slip.authorized_by }}</span>
+        </div>
+      </div>
+
+      <div class="slip-sleeve-clearance"></div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% endfor %}
+</div>
+
+<script>
+let allOriginalSlips = null;
+
+function initSlips() {
+  if (!allOriginalSlips) {
+    allOriginalSlips = Array.from(document.querySelectorAll('.slip-cell')).map(c => c.cloneNode(true));
+  }
+}
+
+function filterSlips(typeKey) {
+  initSlips();
+  document.querySelectorAll('.btn-filter').forEach(b => b.classList.remove('active'));
+  const activeBtn = document.getElementById('btn-' + typeKey);
+  if (activeBtn) activeBtn.classList.add('active');
+
+  const matching = (typeKey === 'all')
+    ? allOriginalSlips
+    : allOriginalSlips.filter(c => c.getAttribute('data-slip-type') === typeKey);
+
+  const container = document.getElementById('slips-container');
+  container.innerHTML = '';
+
+  for (let i = 0; i < matching.length; i += 9) {
+    const pageDiv = document.createElement('div');
+    pageDiv.className = 'print-page';
+    matching.slice(i, i + 9).forEach(cell => pageDiv.appendChild(cell.cloneNode(true)));
+    container.appendChild(pageDiv);
+  }
+
+  document.getElementById('slip-count-display').textContent = matching.length + ' Slips';
+}
+</script>
+
+</body>
+</html>

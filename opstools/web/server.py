@@ -8,7 +8,13 @@ from jinja2 import Environment, FileSystemLoader
 
 from opstools.models.roster import Car, AAR_DESIGNATIONS
 from opstools.models.layout import Layout, TrackType
-from opstools.models.waybill import WaybillRecord, EmptyCarRecord, BadOrderRecord, RAILROAD_WAYBILL_STYLES
+from opstools.models.waybill import (
+    WaybillRecord,
+    EmptyCarRecord,
+    BadOrderRecord,
+    default_overlay_slips,
+    RAILROAD_WAYBILL_STYLES,
+)
 from opstools.renderers.card_renderer import (
     render_sleeve_backers,
     render_sleeve_labels,
@@ -18,6 +24,7 @@ from opstools.renderers.card_renderer import (
     render_empty_car_bills,
     render_micromark_empty_car_bills,
     render_bad_orders,
+    render_overlay_slips,
 )
 from opstools.renderers.switch_list_renderer import (
     render_switch_list,
@@ -136,6 +143,8 @@ def load_app_data():
     waybills = traffic["waybills"]
     empty_cars = traffic["empty_cars"]
     bad_orders = traffic["bad_orders"]
+    default_stn = layout.stations[0].name if layout.stations else "Guadalupe"
+    overlay_slips = traffic.get("overlay_slips") or default_overlay_slips(default_stn)
 
     engine = OpsEngine(
         layout=layout,
@@ -172,6 +181,7 @@ def load_app_data():
         "waybills": waybills,
         "empty_cars": empty_cars,
         "bad_orders": bad_orders,
+        "overlay_slips": overlay_slips,
         "sheet": primary_sheet,
         "all_sheets": all_sheets,
         "yard_sheet": yard_sheet,
@@ -292,6 +302,16 @@ class OpsHttpHandler(http.server.BaseHTTPRequestHandler):
                 self._send_html(html)
             elif path in ("/print/badorders", "/print/bad-orders"):
                 html = render_bad_orders(data["bad_orders"])
+                self._send_html(html)
+            elif path in ("/print/overlays", "/print/overlay-slips", "/overlays"):
+                slip_type = query.get("type", ["all"])[0].lower()
+                slips = data["overlay_slips"]
+                if slip_type != "all":
+                    slips = [
+                        s for s in slips
+                        if (s.slip_type.value if hasattr(s.slip_type, "value") else s.slip_type) == slip_type
+                    ]
+                html = render_overlay_slips(slips)
                 self._send_html(html)
             elif path in ("/print/switchlist", "/switchlist"):
                 is_all = query.get("all", ["false"])[0].lower() in ("true", "1")
@@ -700,6 +720,7 @@ def run_server(
         print(f"  📄 Loaded Waybills:  http://{display_host}:{port}/print/waybills")
         print(f"  📜 Empty Car Slips:  http://{display_host}:{port}/print/empty")
         print(f"  ⚠️  Bad Order Slips:  http://{display_host}:{port}/print/bad-orders")
+        print(f"  🏷️  Overlay Slips:    http://{display_host}:{port}/print/overlays")
         print("\n✂️  MICRO-MARK POCKET WAYBILLS (2\" x 3\" SINGLE-MOVE):")
         print(f"  ✂️  Loaded Waybills:  http://{display_host}:{port}/print/waybills-micromark")
         print(f"  📜 Empty Car Slips:  http://{display_host}:{port}/print/empty-micromark")

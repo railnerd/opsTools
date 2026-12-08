@@ -12,6 +12,8 @@
 
   /* Open-sided AAR / Tony Thompson Waybill Form */
   .waybill-card {
+    position: relative;
+    overflow: hidden;
     height: 100%;
     width: 100%;
     display: flex;
@@ -174,10 +176,59 @@
   }
   .wb-instructions-box {
     border-bottom: 1px solid #000;
-    padding: 3px 3px 4px 3px;
-    height: 0.54in;
+    padding: 2px 3px 3px 3px;
+    height: 0.42in;
     flex-shrink: 0;
     overflow: hidden;
+  }
+  .wb-weight-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    border-bottom: 1px solid #000;
+    flex-shrink: 0;
+  }
+  .wb-weight-cell {
+    padding: 1.5px 3px;
+    border-right: 1px solid #000;
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+  }
+  .wb-weight-cell:last-child {
+    border-right: none;
+  }
+  .wb-weight-lbl {
+    font-size: 4.6pt;
+    font-weight: 800;
+    text-transform: uppercase;
+  }
+  .wb-weight-val {
+    font-size: 6.8pt;
+  }
+  /* Simulated Rubber Stamps */
+  .wb-stamp {
+    position: absolute;
+    right: 6px;
+    border: 1.5px solid currentColor;
+    border-radius: 3px;
+    padding: 1px 4px;
+    font-family: "Arial Black", Impact, "Helvetica Neue", sans-serif;
+    font-size: 6.5pt;
+    font-weight: 900;
+    letter-spacing: 0.6px;
+    text-transform: uppercase;
+    opacity: 0.78;
+    pointer-events: none;
+    background: rgba(255, 255, 255, 0.35);
+    z-index: 4;
+  }
+  .wb-stamp.stamp-slot-0 { top: 0.92in; }
+  .wb-stamp.stamp-slot-1 { top: 1.98in; }
+  .stamp-red { color: #b91c1c; }
+  .stamp-blue { color: #1d4ed8; }
+  .stamp-purple { color: #6d28d9; }
+  body.hide-stamps .wb-stamp {
+    display: none !important;
   }
   .wb-instr-header {
     font-size: 5pt;
@@ -261,6 +312,10 @@
       <input type="checkbox" id="toggle-plain-paper" onchange="togglePlainPaper(this.checked)">
       Pre-colored Paper (Plain Background)
     </label>
+    <label class="paper-toggle" title="Toggle simulated railroad ink stamps (PERISHABLE, WEIGH, DO NOT HUMP, DANGEROUS)">
+      <input type="checkbox" id="toggle-stamps" checked onchange="document.body.classList.toggle('hide-stamps', !this.checked)">
+      Show Rubber Stamps
+    </label>
     <div class="filter-group">
       <button class="btn-filter active" id="btn-all" onclick="filterWaybills('all')">All ({{ waybills|length }})</button>
       <button class="btn-filter" id="btn-std" onclick="filterWaybills('std')">White Paper ({{ waybills | rejectattr('is_perishable') | list | length }})</button>
@@ -277,6 +332,9 @@
   {% set style = wb.road_style %}
   <div class="waybill-cell" data-perishable="{{ 'true' if wb.is_perishable else 'false' }}">
     <div class="waybill-card {{ style.font_class }}" style="background: {{ style.paper_tint }};">
+      {% for st in wb.effective_stamps %}
+      <div class="wb-stamp {{ st.color_class }} stamp-slot-{{ loop.index0 }}" style="transform: rotate({{ st.angle }});">{{ st.text }}</div>
+      {% endfor %}
       <div class="wb-body-top">
         <!-- Header -->
         <div class="wb-header">
@@ -349,8 +407,16 @@
         </div>
       </div>
 
-      <!-- Bottom Group: Instructions justified directly against the sleeve label keepout area -->
+      <!-- Bottom Group: Weight & Instructions justified directly against the sleeve label keepout area -->
       <div class="wb-bottom-group">
+        {% set wts = wb.weight_summary %}
+        {% if wts.net %}
+        <div class="wb-weight-row">
+          <div class="wb-weight-cell"><span class="wb-weight-lbl">GROSS</span><span class="typewriter wb-weight-val">{{ wts.gross }}</span></div>
+          <div class="wb-weight-cell"><span class="wb-weight-lbl">TARE</span><span class="typewriter wb-weight-val">{{ wts.tare }}</span></div>
+          <div class="wb-weight-cell"><span class="wb-weight-lbl">NET</span><span class="typewriter wb-weight-val">{{ wts.net }}</span></div>
+        </div>
+        {% endif %}
         <!-- Row 5: ON C. L. TRAFFIC - INSTRUCTIONS & EXCEPTIONS -->
         <div class="wb-instructions-box">
           <div class="wb-instr-header">

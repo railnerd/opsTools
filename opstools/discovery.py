@@ -282,10 +282,10 @@ def load_roster_file(path: Path) -> list:
 
 def load_traffic_bundle(path: Path) -> dict:
     """
-    Loads waybills, empty_cars, and bad_orders from either YAML or CSV
+    Loads waybills, empty_cars, bad_orders, and overlay_slips from either YAML or CSV
     (automatically loading sibling empty_cars.csv and bad_orders.csv when traffic is CSV).
     """
-    from opstools.models.waybill import WaybillRecord, EmptyCarRecord, BadOrderRecord
+    from opstools.models.waybill import WaybillRecord, EmptyCarRecord, BadOrderRecord, OverlaySlipRecord
 
     if path.suffix.lower() == ".csv":
         from opstools.importers.csv_importer import (
@@ -303,6 +303,7 @@ def load_traffic_bundle(path: Path) -> dict:
             "waybills": waybills,
             "empty_cars": empty_cars,
             "bad_orders": bad_orders,
+            "overlay_slips": [],
         }
 
     data = load_yaml_file(path)
@@ -310,4 +311,5 @@ def load_traffic_bundle(path: Path) -> dict:
         "waybills": [WaybillRecord(**item) for item in data.get("waybills", [])],
         "empty_cars": [EmptyCarRecord(**item) for item in data.get("empty_cars", [])],
         "bad_orders": [BadOrderRecord(**item) for item in data.get("bad_orders", [])],
+        "overlay_slips": [OverlaySlipRecord(**item) for item in data.get("overlay_slips", [])],
     }

@@ -1,5 +1,12 @@
 from opstools.models.roster import Car
-from opstools.models.waybill import WaybillRecord, EmptyCarRecord, BadOrderRecord
+from opstools.models.waybill import (
+    WaybillRecord,
+    EmptyCarRecord,
+    BadOrderRecord,
+    OverlaySlipRecord,
+    OverlaySlipType,
+    default_overlay_slips,
+)
 from opstools.models.switchlist import (
     SwitchListSheet,
     SwitchMove,
@@ -24,6 +31,7 @@ from opstools.renderers.card_renderer import (
     render_empty_car_waybills,
     render_micromark_empty_car_bills,
     render_bad_orders,
+    render_overlay_slips,
 )
 from opstools.renderers.switch_list_renderer import (
     render_switch_list,
@@ -247,6 +255,67 @@ def test_render_bad_orders():
     html = render_bad_orders(bo)
     assert "BAD ORDER" in html
     assert "Bent brake staff" in html
+
+
+def test_waybill_weight_block_and_rubber_stamps():
+    wb_reefer = WaybillRecord(
+        origin_station="Santa Maria, CA",
+        shipper="Packing House",
+        destination_station="Chicago, IL",
+        consignee="Produce Terminal",
+        route="SP - UP",
+        commodity="Crated Celery",
+        car_aar_type="RS",
+        weight_lbs=42500,
+        special_instructions="Do not hump. Re-ice at Ogden.",
+    )
+    assert wb_reefer.weight_summary == {"net": "42,500", "tare": "54,000", "gross": "96,500"}
+    stamp_texts = [s["text"] for s in wb_reefer.effective_stamps]
+    assert "PERISHABLE" in stamp_texts
+    assert "DO NOT HUMP" in stamp_texts
+
+    wb_scale = WaybillRecord(
+        origin_station="Boise, ID",
+        shipper="Boise Lumber",
+        destination_station="Santa Maria, CA",
+        consignee="Lumber Co.",
+        route="UP - SP",
+        commodity="Pine Lumber",
+        car_aar_type="XM",
+        weight_lbs=51200,
+        tare_lbs=45000,
+        weigh_at="Guadalupe",
+        stamps=["RUSH"],
+    )
+    assert wb_scale.weight_summary == {"net": "51,200", "tare": "45,000", "gross": "96,200"}
+    scale_stamps = [s["text"] for s in wb_scale.effective_stamps]
+    assert scale_stamps == ["RUSH", "WEIGH AT GUADALUPE"]
+
+    html_std = render_prototype_waybills([wb_reefer, wb_scale])
+    assert "GROSS" in html_std
+    assert "96,500" in html_std
+    assert "DO NOT HUMP" in html_std
+    assert "WEIGH AT GUADALUPE" in html_std
+    assert "Show Rubber Stamps" in html_std
+
+    html_mm = render_micromark_waybills([wb_reefer, wb_scale])
+    assert "GROSS" in html_mm
+    assert "96,500" in html_mm
+    assert "WEIGH AT GUADALUPE" in html_mm
+    assert "Show Rubber Stamps" in html_mm
+
+
+def test_render_overlay_slips():
+    slips = default_overlay_slips("Guadalupe")
+    assert len(slips) == 5
+    html = render_overlay_slips(slips)
+    assert "DIVERSION / RECONSIGNMENT" in html
+    assert "HOLD CAR ORDER" in html
+    assert "OFF-SPOT NOTICE" in html
+    assert "STOP-OFF PRIVILEGE" in html
+    assert "CLEAN-OUT &amp; CONDITION" in html or "CLEAN-OUT & CONDITION" in html
+    assert "Kansas City, MO" in html
+    assert "Pre-colored Paper (Plain Background)" in html
 
 
 def test_render_switch_lists():

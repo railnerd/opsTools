@@ -7,6 +7,7 @@ from opstools.models.waybill import (
     WaybillRecord,
     EmptyCarRecord,
     BadOrderRecord,
+    OverlaySlipRecord,
     build_four_cycle_waybills,
 )
 
@@ -133,3 +134,13 @@ def render_bad_orders(bad_orders: List[BadOrderRecord]) -> str:
     env = get_jinja_env()
     template = env.get_template("bad_order_slip.html.j2")
     return template.render(bad_orders=bad_orders)
+
+
+def render_overlay_slips(overlay_slips: List[OverlaySlipRecord]) -> str:
+    """
+    Renders 2.5" x 3.5" special-action sleeve overlay slips
+    (Diversion, Hold, Off-Spot, Stop-Off, Clean-Out) in a 3x3 Letter grid.
+    """
+    env = get_jinja_env()
+    template = env.get_template("overlay_slip.html.j2")
+    return template.render(overlay_slips=overlay_slips)

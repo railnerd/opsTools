@@ -812,4 +812,29 @@ stations:
     assert "No staging tracks specified" in res.stderr
 
 
+def test_cli_overlay_slips_render(tmp_path):
+    out_all = tmp_path / "overlays_all.html"
+    res_all = subprocess.run(
+        [sys.executable, "-m", "opstools.cli", "overlays", "--output", str(out_all)],
+        capture_output=True,
+        text=True,
+    )
+    assert res_all.returncode == 0, res_all.stderr
+    html_all = out_all.read_text(encoding="utf-8")
+    assert "DIVERSION / RECONSIGNMENT" in html_all
+    assert "HOLD CAR ORDER" in html_all
+    assert "OFF-SPOT NOTICE" in html_all
+
+    out_div = tmp_path / "overlays_div.html"
+    res_div = subprocess.run(
+        [sys.executable, "-m", "opstools.cli", "overlays", "--type", "diversion", "--output", str(out_div)],
+        capture_output=True,
+        text=True,
+    )
+    assert res_div.returncode == 0, res_div.stderr
+    html_div = out_div.read_text(encoding="utf-8")
+    assert "DIVERSION / RECONSIGNMENT" in html_div
+    assert "HOLD CAR ORDER" not in html_div
+
+
 

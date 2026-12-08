@@ -1,4 +1,5 @@
 from opstools.defaults import DEFAULT_WAYBILL_DATE, DEFAULT_ISSUE_DATE
+from enum import Enum
 import hashlib
 import random
 from typing import Optional, Dict, Any, List
@@ -106,9 +107,82 @@ class WaybillRecord(BaseModel):
     car_reporting_marks: Optional[str] = Field(None, description="Optional car initial if assigned")
     car_number: Optional[str] = Field(None, description="Optional car number if assigned")
     car_aar_type: str = Field("XM", description="Required AAR car type for this shipment")
-    weight_lbs: Optional[int] = Field(42000, description="Gross / Net / Billed weight")
+    weight_lbs: Optional[int] = Field(42000, description="Net / billed lading weight in lbs")
+    tare_lbs: Optional[int] = Field(None, description="Optional tare weight in lbs (estimated from AAR type if omitted)")
+    gross_lbs: Optional[int] = Field(None, description="Optional gross weight in lbs (computed as tare + net if omitted)")
+    weigh_at: Optional[str] = Field(None, description="Optional scale station if car must be weighed en route")
+    stamps: List[str] = Field(default_factory=list, description="Optional explicit rubber stamp texts, e.g. ['DO NOT HUMP', 'RUSH']")
     special_instructions: Optional[str] = Field(None, description="e.g. Standard Ice at all icing stations, Do not hump")
     cycles: Optional[List[WaybillCycle]] = Field(None, description="Optional explicit 4-cycle movements for 4-cycle waybills")
+
+    @property
+    def weight_summary(self) -> Dict[str, Optional[str]]:
+        """Returns formatted Gross / Tare / Net weight strings in lbs."""
+        if self.weight_lbs is None and self.gross_lbs is None:
+            return {"net": None, "tare": None, "gross": None}
+        net = self.weight_lbs or 0
+        default_tare = {
+            "RS": 54000,
+            "RP": 54000,
+            "TM": 46000,
+            "TA": 46000,
+            "FM": 42000,
+        }.get((self.car_aar_type or "XM").upper(), 44000)
+        tare = self.tare_lbs if self.tare_lbs is not None else default_tare
+        gross = self.gross_lbs if self.gross_lbs is not None else (tare + net)
+        return {
+            "net": f"{net:,}",
+            "tare": f"{tare:,}",
+            "gross": f"{gross:,}",
+        }
+
+    @property
+    def effective_stamps(self) -> List[Dict[str, str]]:
+        """
+        Combines explicit rubber stamps and auto-inferred handling stamps
+        (up to 2 stamps per waybill card for clean legibility).
+        """
+        candidates: List[str] = []
+        seen = set()
+
+        def _add(label: str):
+            norm = label.strip().upper()
+            if norm and norm not in seen:
+                seen.add(norm)
+                candidates.append(norm)
+
+        for s in self.stamps:
+            _add(s)
+
+        combined_text = f"{self.commodity} {self.special_instructions or ''}".lower()
+        if self.is_perishable:
+            _add("PERISHABLE")
+        if self.weigh_at:
+            _add(f"WEIGH AT {self.weigh_at.strip().upper()}")
+        elif "weigh" in combined_text:
+            _add("WEIGH")
+        if any(k in combined_text for k in ("dangerous", "flammable", "explosive")):
+            _add("DANGEROUS")
+        if "do not hump" in combined_text:
+            _add("DO NOT HUMP")
+        if any(k in combined_text for k in ("rush", "red ball")):
+            _add("RUSH")
+
+        angles = ["-8deg", "6deg"]
+        result: List[Dict[str, str]] = []
+        for idx, text in enumerate(candidates[:2]):
+            if any(k in text for k in ("PERISHABLE", "DANGEROUS", "EXPLOSIVE", "HUMP", "RUSH")):
+                color_cls = "stamp-red"
+            elif "WEIGH" in text:
+                color_cls = "stamp-purple"
+            else:
+                color_cls = "stamp-blue"
+            result.append({
+                "text": text,
+                "color_class": color_cls,
+                "angle": angles[idx],
+            })
+        return result
 
     @property
     def is_perishable(self) -> bool:
@@ -347,3 +421,129 @@ class BadOrderRecord(BaseModel):
         # Deterministic fallback for any custom employee name so their handwriting never changes
         digest = int(hashlib.md5(sig.lower().encode("utf-8")).hexdigest(), 16)
         return HANDWRITING_CLASSES[digest % len(HANDWRITING_CLASSES)]
+
+
+class OverlaySlipType(str, Enum):
+    DIVERSION = "diversion"
+    HOLD = "hold"
+    OFF_SPOT = "off_spot"
+    STOP_OFF = "stop_off"
+    CLEAN_OUT = "clean_out"
+
+
+_OVERLAY_STYLES: Dict[OverlaySlipType, Dict[str, str]] = {
+    OverlaySlipType.DIVERSION: {
+        "title": "DIVERSION / RECONSIGNMENT",
+        "subtitle": "CHANGE DESTINATION OR CONSIGNEE EN ROUTE",
+        "form_no": "Form 162",
+        "bg_color": "#dbeafe",
+        "paper_label": "Light Blue Stock",
+        "accent_color": "#1e40af",
+    },
+    OverlaySlipType.HOLD: {
+        "title": "HOLD CAR ORDER",
+        "subtitle": "DO NOT MOVE BEYOND DESIGNATED HOLD TRACK",
+        "form_no": "Form 164",
+        "bg_color": "#fef3c7",
+        "paper_label": "Amber / Buff Stock",
+        "accent_color": "#b45309",
+    },
+    OverlaySlipType.OFF_SPOT: {
+        "title": "OFF-SPOT NOTICE",
+        "subtitle": "INDUSTRY SPUR FULL — HOLD FOR RE-SPOT",
+        "form_no": "Form 166",
+        "bg_color": "#ede9fe",
+        "paper_label": "Lavender Stock",
+        "accent_color": "#5b21b6",
+    },
+    OverlaySlipType.STOP_OFF: {
+        "title": "STOP-OFF PRIVILEGE",
+        "subtitle": "STOP TO PARTIALLY LOAD OR UNLOAD",
+        "form_no": "Form 168",
+        "bg_color": "#d1fae5",
+        "paper_label": "Light Green Stock",
+        "accent_color": "#065f46",
+    },
+    OverlaySlipType.CLEAN_OUT: {
+        "title": "CLEAN-OUT & CONDITION",
+        "subtitle": "RELEASE EMPTY TO CLEAN-OUT TRACK BEFORE LOADING",
+        "form_no": "Form 170",
+        "bg_color": "#ffedd5",
+        "paper_label": "Peach Stock",
+        "accent_color": "#9a3412",
+    },
+}
+
+
+class OverlaySlipRecord(BaseModel):
+    """
+    Special-action sleeve overlay slip (2.5" x 3.5") placed in front of an active waybill
+    inside a Tony Thompson baseball-card sleeve (Diversion, Hold, Off-Spot, Stop-Off, Clean-Out).
+    """
+    slip_type: OverlaySlipType = Field(..., description="Overlay category")
+    reporting_marks: Optional[str] = Field(None, description="Optional car reporting marks")
+    car_number: Optional[str] = Field(None, description="Optional car number")
+    station: str = Field(..., description="Station where order applies")
+    track: Optional[str] = Field(None, description="Hold, clean-out, or stop-off track")
+    new_destination: Optional[str] = Field(None, description="Diverted destination station/city")
+    new_consignee: Optional[str] = Field(None, description="New consignee or stop-off party")
+    new_route: Optional[str] = Field(None, description="Updated routing if diverted")
+    reason: Optional[str] = Field(None, description="Reason or commodity note")
+    date: Optional[str] = Field(DEFAULT_ISSUE_DATE, description="Order issue date")
+    authorized_by: str = Field("Agent", description="Issuing agent, yardmaster, or dispatcher")
+    instructions: Optional[str] = Field(None, description="Special crew instructions")
+
+    @property
+    def slip_style(self) -> Dict[str, str]:
+        return dict(_OVERLAY_STYLES[self.slip_type])
+
+
+def default_overlay_slips(station: str = "Guadalupe") -> List[OverlaySlipRecord]:
+    """Returns a starter set of 5 prototype overlay slips when none are configured."""
+    return [
+        OverlaySlipRecord(
+            slip_type=OverlaySlipType.DIVERSION,
+            reporting_marks="PFE",
+            car_number="41982",
+            station=station,
+            new_destination="Kansas City, MO",
+            new_consignee="Midwest Produce Exchange",
+            new_route="SP - OGDEN - UP",
+            reason="Shipper reconsignment wire #412",
+            authorized_by="C. D. Agent",
+            instructions="Re-ice to full capacity before forwarding.",
+        ),
+        OverlaySlipRecord(
+            slip_type=OverlaySlipType.HOLD,
+            station=station,
+            track="Hold Track",
+            reason="Awaiting billing / shipper release",
+            authorized_by="F. K. Harmon, YM",
+            instructions="Hold on designated yard track until released by Agent.",
+        ),
+        OverlaySlipRecord(
+            slip_type=OverlaySlipType.OFF_SPOT,
+            station="Santa Maria",
+            track="Team Track",
+            reason="Packing House Spur full (4/4 cars)",
+            authorized_by="J. D. Thompson",
+            instructions="Spot at Door 1 on next switch after pull.",
+        ),
+        OverlaySlipRecord(
+            slip_type=OverlaySlipType.STOP_OFF,
+            station="Santa Maria",
+            track="Team Track",
+            new_consignee="Valley Farm Implement Co.",
+            reason="Partial unload (2 tractors)",
+            authorized_by="Agent",
+            instructions="Forward balance of load to final destination on waybill.",
+        ),
+        OverlaySlipRecord(
+            slip_type=OverlaySlipType.CLEAN_OUT,
+            station=station,
+            track="Rip / Clean-Out Track",
+            reason="Remove dunnage and sweep floor",
+            authorized_by="E. H. Miller",
+            instructions="Release as Class A boxcar when swept clean.",
+        ),
+    ]

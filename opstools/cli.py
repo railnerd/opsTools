@@ -7,7 +7,7 @@ import yaml
 
 from opstools.models.roster import Car
 from opstools.models.layout import Layout
-from opstools.models.waybill import WaybillRecord, EmptyCarRecord, BadOrderRecord
+from opstools.models.waybill import WaybillRecord, EmptyCarRecord, BadOrderRecord, default_overlay_slips
 from opstools.renderers.card_renderer import (
     render_sleeve_backers,
     render_sleeve_labels,
@@ -17,6 +17,7 @@ from opstools.renderers.card_renderer import (
     render_empty_car_bills,
     render_micromark_empty_car_bills,
     render_bad_orders,
+    render_overlay_slips,
 )
 from opstools.renderers.switch_list_renderer import (
     render_switch_list,
@@ -338,6 +339,23 @@ def cmd_bad_orders(args):
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(html, encoding="utf-8")
     print(f"Successfully rendered {len(bad_orders)} bad order slips to: {out}")
+
+
+def cmd_overlay_slips(args):
+    layout = _get_layout(args)
+    _, _, traffic_path = resolve_layout_files(layout_dir=getattr(args, "layout_dir", None), traffic_file=args.traffic)
+    slips = load_traffic_bundle(traffic_path).get("overlay_slips") or []
+    if not slips:
+        default_stn = layout.stations[0].name if (layout and layout.stations) else "Guadalupe"
+        slips = default_overlay_slips(default_stn)
+    slip_filter = getattr(args, "type", "all")
+    if slip_filter and slip_filter != "all":
+        slips = [s for s in slips if (s.slip_type.value if hasattr(s.slip_type, "value") else s.slip_type) == slip_filter]
+    html = render_overlay_slips(slips)
+    out = _resolve_out(args, "overlay_slips.html", layout=layout)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(html, encoding="utf-8")
+    print(f"Successfully rendered {len(slips)} sleeve overlay slips to: {out}")
 
 
 def cmd_switchlist(args):
@@ -898,6 +916,22 @@ def build_parser():
     p_bo = subparsers.add_parser("bad-orders", parents=[p_layout_opts], help="Render bad order overlay slips")
     p_bo.add_argument("--output", "-o", default=None, help="Output HTML path (default: <out-dir>/bad_order_slips.html)")
     p_bo.set_defaults(func=cmd_bad_orders)
+
+    # overlays / overlay-slips / slips
+    p_ov = subparsers.add_parser(
+        "overlays",
+        parents=[p_layout_opts],
+        aliases=["overlay-slips", "slips"],
+        help="Render Diversion, Hold, Off-Spot, Stop-Off, and Clean-Out sleeve overlay slips",
+    )
+    p_ov.add_argument(
+        "--type",
+        choices=["all", "diversion", "hold", "off_spot", "stop_off", "clean_out"],
+        default="all",
+        help="Filter overlay slips by type (default: all)",
+    )
+    p_ov.add_argument("--output", "-o", default=None, help="Output HTML path (default: <out-dir>/overlay_slips.html)")
+    p_ov.set_defaults(func=cmd_overlay_slips)
 
     # switchlist
     p_sw = subparsers.add_parser("switchlist", parents=[p_layout_opts], help="Generate prototypical train switch list")

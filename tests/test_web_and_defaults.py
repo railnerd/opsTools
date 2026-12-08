@@ -55,6 +55,9 @@ def base_url():
         ("/print/waybills-4cycle?duplex=1", "duplex-back-page"),
         ("/print/empty-micromark", 'Micro-Mark Sized Empty Car Bills (2" x 3")'),
         ("/print/empty?size=micromark", "repeat(4, 2.0in)"),
+        ("/print/overlays", "DIVERSION / RECONSIGNMENT"),
+        ("/print/overlays?type=hold", "HOLD CAR ORDER"),
+        ("/", "Sleeve Overlay Slips"),
     ],
 )
 def test_web_print_routes(base_url, path, marker):
