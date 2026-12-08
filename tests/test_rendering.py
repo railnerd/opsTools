@@ -367,7 +367,6 @@ def test_label_position_bottom_and_top():
     for render_fn, arg in (
         (render_sleeve_labels, cars),
         (render_sleeve_backers, cars),
-        (render_prototype_waybills, wb),
         (render_empty_car_bills, eb),
         (render_bad_orders, bo),
         (render_overlay_slips, slips),
@@ -379,6 +378,14 @@ def test_label_position_bottom_and_top():
         html_top = render_fn(arg, label_position="top")
         assert '<body class="label-top">' in html_top
         assert "labelPositionSelect" in html_top
+
+    wb_default = render_prototype_waybills(wb)
+    assert '<body class="label-top">' in wb_default
+    assert "labelPositionSelect" in wb_default
+
+    wb_bottom = render_prototype_waybills(wb, label_position="bottom")
+    assert '<body class="">' in wb_bottom
+    assert "labelPositionSelect" in wb_bottom
 
     lbl_top = render_sleeve_labels(cars, label_position="top")
     assert "label-top-grid" in lbl_top

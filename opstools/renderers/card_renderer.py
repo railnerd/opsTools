@@ -53,7 +53,7 @@ def render_prototype_waybills(
     size: str = "standard",
     cycles: int = 1,
     double_sided: bool = False,
-    label_position: str = "bottom",
+    label_position: str = "top",
 ) -> str:
     """
     Renders prototype AAR freight waybills.

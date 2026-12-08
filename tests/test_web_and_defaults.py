@@ -60,6 +60,8 @@ def base_url():
         ("/", "Sleeve Overlay Slips"),
         ("/print/labels?label=top", '<body class="label-top">'),
         ("/print/backers?label_position=top", '<body class="label-top">'),
+        ("/print/waybills", '<body class="label-top">'),
+        ("/print/waybills?label=bottom", '<body class="">'),
         ("/print/waybills?label=top", '<body class="label-top">'),
         ("/print/empty?label=top", '<body class="label-top">'),
         ("/print/badorders?label=top", '<body class="label-top">'),

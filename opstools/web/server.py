@@ -328,7 +328,7 @@ class OpsHttpHandler(http.server.BaseHTTPRequestHandler):
                 elif "micromark" in path or wb_size in ("micromark", "2x3", "mm"):
                     html = render_micromark_waybills(target_wbs)
                 else:
-                    label_pos = query.get("label_position", query.get("label", ["bottom"]))[0].lower()
+                    label_pos = query.get("label_position", query.get("label", ["top"]))[0].lower()
                     html = render_prototype_waybills(target_wbs, label_position=label_pos)
                 self._send_html(html)
             elif path in (

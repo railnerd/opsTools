@@ -274,7 +274,7 @@ def cmd_waybills(args):
         size_label = 'Micro-Mark (2"x3") '
     else:
         default_filename = "prototype_waybills.html"
-        label_pos = getattr(args, "label_position", "bottom")
+        label_pos = getattr(args, "label_position", "top")
         render_fn = lambda wbs: render_prototype_waybills(wbs, label_position=label_pos)
         size_label = "prototype "
 
@@ -906,7 +906,7 @@ def build_parser():
     p_wb.add_argument("--cycles", type=int, choices=[1, 4], default=1, help="Number of waybill cycles per card: 1 (single-move) or 4 (4-cycle foldover Micro-Mark waybill)")
     p_wb.add_argument("--four-cycle", "--4cycle", "-4", dest="four_cycle", action="store_true", help="Render 4-cycle foldover Micro-Mark waybills (4.0x3.0 unfolded -> 2.0x3.0 folded, 6 per sheet)")
     p_wb.add_argument("--double-sided", "--duplex", "-d", dest="double_sided", action="store_true", help="Format 4-cycle Micro-Mark waybills for double-sided (duplex, flip on long edge) printing (12 cards per sheet, front & mirrored back pages)")
-    p_wb.add_argument("--label-position", choices=["bottom", "top"], default="bottom", help="Sleeve label clearance position for 2.5x3.5 sleeve waybills: 'bottom' (classic) or 'top' (later style)")
+    p_wb.add_argument("--label-position", choices=["bottom", "top"], default="top", help="Sleeve label clearance position for 2.5x3.5 sleeve waybills: 'top' (default, later style) or 'bottom' (classic)")
     p_wb.add_argument("--filter", choices=["all", "standard", "perishable"], default="all", help="Filter waybills by paper type: standard (white paper) or perishable (pink paper)")
     p_wb.add_argument("--separate-perishable", action="store_true", help="Separate waybills into two print files: _standard.html (white paper) and _perishable.html (pink paper)")
     p_wb.add_argument("--perishable-output", help="Optional path to save rendered perishable reefer waybills (defaults to <output_stem>_perishable.html when separating)")
