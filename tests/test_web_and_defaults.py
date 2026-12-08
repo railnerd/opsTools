@@ -379,3 +379,33 @@ stations:
             httpd.server_close()
     finally:
         server.CONFIGURED_PATHS.update(old_paths)
+
+
+def test_favicon_204_and_app_data_cache(base_url, tmp_path):
+    # /favicon.ico should return 204 immediately without error
+    with urllib.request.urlopen(base_url + "/favicon.ico") as resp:
+        assert resp.status == 204
+
+    # load_app_data should reuse cached object when files are unchanged and invalidate on edit
+    (tmp_path / "layout.yaml").write_text("railroad_name: Cache RR One\nstations: []\n", encoding="utf-8")
+    (tmp_path / "roster.yaml").write_text("cars: []\n", encoding="utf-8")
+    (tmp_path / "traffic.yaml").write_text("waybills: []\nempty_cars: []\nbad_orders: []\n", encoding="utf-8")
+
+    old_paths = dict(server.CONFIGURED_PATHS)
+    try:
+        server.CONFIGURED_PATHS.update(
+            {"layout_dir": str(tmp_path), "layout": None, "roster": None, "traffic": None}
+        )
+        server.clear_app_data_cache()
+        first = server.load_app_data()
+        second = server.load_app_data()
+        assert first is second
+        assert first["layout"].railroad_name == "Cache RR One"
+
+        (tmp_path / "layout.yaml").write_text("railroad_name: Cache RR Two Updated\nstations: []\n", encoding="utf-8")
+        third = server.load_app_data()
+        assert third is not first
+        assert third["layout"].railroad_name == "Cache RR Two Updated"
+    finally:
+        server.CONFIGURED_PATHS.update(old_paths)
+        server.clear_app_data_cache()

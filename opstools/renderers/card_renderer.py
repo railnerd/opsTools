@@ -13,15 +13,16 @@ from opstools.models.waybill import (
 
 TEMPLATES_ROOT = Path(__file__).resolve().parent.parent / "templates"
 TEMPLATE_DIR = TEMPLATES_ROOT / "cards"
+_JINJA_ENV = Environment(
+    loader=FileSystemLoader([str(TEMPLATE_DIR), str(TEMPLATES_ROOT)]),
+    autoescape=True,
+    trim_blocks=True,
+    lstrip_blocks=True,
+)
 
 
 def get_jinja_env() -> Environment:
-    return Environment(
-        loader=FileSystemLoader([str(TEMPLATE_DIR), str(TEMPLATES_ROOT)]),
-        autoescape=True,
-        trim_blocks=True,
-        lstrip_blocks=True,
-    )
+    return _JINJA_ENV
 
 
 def _norm_label_pos(label_position: str) -> str:

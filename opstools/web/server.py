@@ -1,6 +1,7 @@
 import http.server
 import json
 import socketserver
+import threading
 from pathlib import Path
 from urllib.parse import urlparse, parse_qs
 import yaml
@@ -72,6 +73,13 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 WEB_TEMPLATE_DIR = BASE_DIR / "templates" / "web"
 USER_WORKSPACE_DIR = Path.home() / ".opstools" / "workspace"
 
+WEB_JINJA_ENV = Environment(
+    loader=FileSystemLoader(str(WEB_TEMPLATE_DIR)),
+    autoescape=True,
+    trim_blocks=True,
+    lstrip_blocks=True,
+)
+
 # Configured paths for the running server instance
 CONFIGURED_PATHS = {
     "layout_dir": None,
@@ -79,6 +87,34 @@ CONFIGURED_PATHS = {
     "roster": None,
     "traffic": None,
 }
+
+_CACHE_LOCK = threading.Lock()
+_APP_DATA_CACHE = {"key": None, "data": None}
+
+
+def clear_app_data_cache() -> None:
+    """Clears the cached parsed layout/roster/traffic bundle."""
+    with _CACHE_LOCK:
+        _APP_DATA_CACHE["key"] = None
+        _APP_DATA_CACHE["data"] = None
+
+
+def _file_sig(path: Path):
+    try:
+        st = path.stat()
+        return (str(path), st.st_mtime_ns, st.st_size)
+    except OSError:
+        return (str(path), None, None)
+
+
+def _build_cache_key(layout_path: Path, roster_path: Path, traffic_path: Path):
+    sigs = [_file_sig(layout_path), _file_sig(roster_path), _file_sig(traffic_path)]
+    if layout_path.suffix.lower() == ".csv":
+        sigs.append(_file_sig(layout_path.parent / "trains.csv"))
+    if traffic_path.suffix.lower() == ".csv":
+        sigs.append(_file_sig(traffic_path.parent / "empty_cars.csv"))
+        sigs.append(_file_sig(traffic_path.parent / "bad_orders.csv"))
+    return tuple(sigs)
 
 
 def resolve_writable_paths():
@@ -136,6 +172,10 @@ def load_app_data():
         roster_file=CONFIGURED_PATHS.get("roster"),
         traffic_file=CONFIGURED_PATHS.get("traffic"),
     )
+    cache_key = _build_cache_key(layout_path, roster_path, traffic_path)
+    with _CACHE_LOCK:
+        if _APP_DATA_CACHE["key"] == cache_key and _APP_DATA_CACHE["data"] is not None:
+            return _APP_DATA_CACHE["data"]
 
     cars = load_roster_file(roster_path)
     layout = load_layout_file(layout_path)
@@ -172,7 +212,7 @@ def load_app_data():
         mole_sheet = None
     timetable_engine = TimetableEngine(layout)
 
-    return {
+    result = {
         "engine": engine,
         "timetable_engine": timetable_engine,
         "cars": cars,
@@ -193,23 +233,27 @@ def load_app_data():
             "traffic": str(traffic_path),
         },
     }
+    with _CACHE_LOCK:
+        _APP_DATA_CACHE["key"] = cache_key
+        _APP_DATA_CACHE["data"] = result
+    return result
 
 
 class OpsHttpHandler(http.server.BaseHTTPRequestHandler):
     def do_GET(self):
-        data = load_app_data()
         parsed = urlparse(self.path)
         path = parsed.path.rstrip("/")
         if path == "":
             path = "/"
-        query = parse_qs(parsed.query)
+        if path == "/favicon.ico":
+            self.send_response(204)
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+            return
 
-        env = Environment(
-            loader=FileSystemLoader(str(WEB_TEMPLATE_DIR)),
-            autoescape=True,
-            trim_blocks=True,
-            lstrip_blocks=True,
-        )
+        data = load_app_data()
+        query = parse_qs(parsed.query)
+        env = WEB_JINJA_ENV
 
         try:
             if path == "/":
@@ -579,6 +623,7 @@ class OpsHttpHandler(http.server.BaseHTTPRequestHandler):
             CONFIGURED_PATHS["roster"] = str(r_out)
         if used_user_ws or CONFIGURED_PATHS.get("traffic") is not None:
             CONFIGURED_PATHS["traffic"] = str(t_out)
+        clear_app_data_cache()
 
         self._send_json(
             {
@@ -681,8 +726,13 @@ class OpsHttpHandler(http.server.BaseHTTPRequestHandler):
         self.wfile.write(encoded)
 
     def log_message(self, format, *args):
-        # Clean logging output
-        print(f"[opsTools HTTP] {self.address_string()} - {format % args}")
+        # Clean logging output (avoid slow reverse DNS via address_string())
+        print(f"[opsTools HTTP] {self.client_address[0]} - {format % args}")
+
+
+class ThreadingOpsServer(http.server.ThreadingHTTPServer):
+    allow_reuse_address = True
+    daemon_threads = True
 
 
 def run_server(
@@ -697,11 +747,10 @@ def run_server(
     CONFIGURED_PATHS["layout"] = layout
     CONFIGURED_PATHS["roster"] = roster
     CONFIGURED_PATHS["traffic"] = traffic
+    clear_app_data_cache()
 
     server_address = (host, port)
-    # Allow address reuse so stopping and restarting doesn't hit TIME_WAIT
-    socketserver.TCPServer.allow_reuse_address = True
-    with socketserver.TCPServer(server_address, OpsHttpHandler) as httpd:
+    with ThreadingOpsServer(server_address, OpsHttpHandler) as httpd:
         display_host = "localhost" if host == "0.0.0.0" else host
         print("\n=======================================================")
         print("🚂 opsTools Server Running!")
