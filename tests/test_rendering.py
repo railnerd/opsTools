@@ -317,6 +317,87 @@ def test_waybill_weight_block_and_rubber_stamps():
     assert "translate(" in html_mm
 
 
+def test_waybill_interchange_stamps_inbound_only():
+    wb_in = WaybillRecord(
+        waybill_number="ATSF-21940",
+        date="OCT 12 1953",
+        origin_road="ATCHISON TOPEKA & SANTA FE",
+        origin_station="Moline, IL",
+        shipper="Deere & Mansur Works",
+        destination_station="Santa Maria, CA",
+        consignee="Valley Farm Implement Co.",
+        route="ATSF - STOCKTON - SP",
+        commodity="Agricultural Implements",
+        car_aar_type="XM",
+    )
+    wb_multi = WaybillRecord(
+        waybill_number="MP-494",
+        date="OCT 10 1953",
+        origin_road="MISSOURI PACIFIC",
+        origin_station="Behrend, MO",
+        shipper="Superior Co.",
+        destination_station="Shumala, CA",
+        consignee="Carpenter & Green",
+        route="MP - MARSH - TP - ELP - SP",
+        commodity="Sacks",
+        car_aar_type="XM",
+    )
+    wb_out = WaybillRecord(
+        waybill_number="SP-84102",
+        date="OCT 14 1953",
+        origin_road="SOUTHERN PACIFIC COMPANY",
+        origin_station="Santa Maria, CA",
+        shipper="Citrus Assn",
+        destination_station="Chicago, IL",
+        consignee="G. H. Hammond & Co.",
+        route="SP - OGDEN - UP - CNW",
+        commodity="Crated Celery",
+        car_aar_type="RS",
+    )
+    wb_direct = WaybillRecord(
+        waybill_number="SP-84103",
+        date="OCT 14 1953",
+        origin_road="SOUTHERN PACIFIC COMPANY",
+        origin_station="Avon, CA",
+        shipper="Tidewater Oil",
+        destination_station="Santa Maria, CA",
+        consignee="Union Oil",
+        route="SP Coast Line Direct",
+        commodity="Gasoline",
+        car_aar_type="TM",
+    )
+    wb_explicit = WaybillRecord(
+        origin_station="Denver, CO",
+        shipper="Co.",
+        destination_station="Guadalupe, CA",
+        consignee="Co.",
+        route="DRGW",
+        commodity="Coal",
+        interchange_stamps=["OGDEN / UP / OCT 11 1953"],
+    )
+
+    stamps_in = wb_in.get_interchange_stamps(home_road="SP")
+    assert len(stamps_in) == 1
+    assert stamps_in[0]["junction"] == "STOCKTON"
+    assert stamps_in[0]["shape_class"] in ("stamp-circle", "stamp-oval")
+    assert stamps_in[0]["color_class"] in ("ic-stamp-blue", "ic-stamp-teal", "ic-stamp-indigo")
+
+    stamps_multi = wb_multi.get_interchange_stamps(home_road="SP")
+    assert [s["junction"] for s in stamps_multi] == ["MARSH", "ELP"]
+
+    assert wb_out.get_interchange_stamps(home_road="SP") == []
+    assert wb_direct.get_interchange_stamps(home_road="SP") == []
+
+    stamps_explicit = wb_explicit.get_interchange_stamps()
+    assert len(stamps_explicit) == 1
+    assert stamps_explicit[0]["junction"] == "OGDEN"
+
+    html = render_prototype_waybills([wb_in, wb_out], home_road="SP")
+    assert "wb-ic-stamp" in html
+    assert "STOCKTON" in html
+    assert '<span class="ic-jct">OGDEN</span>' not in html
+
+
 def test_render_overlay_slips():
     slips = default_overlay_slips("Guadalupe")
     assert len(slips) == 5

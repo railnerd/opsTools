@@ -2,8 +2,79 @@ from opstools.defaults import DEFAULT_WAYBILL_DATE, DEFAULT_ISSUE_DATE
 from enum import Enum
 import hashlib
 import random
-from typing import Optional, Dict, Any, List
+import re
+from typing import Optional, Dict, Any, List, Tuple
 from pydantic import BaseModel, Field, model_validator
+
+
+KNOWN_ROAD_CODES = {
+    "SP", "ATSF", "SF", "UP", "WP", "CNW", "CBQ", "GN", "NP",
+    "PRR", "NYC", "BO", "CO", "MP", "TP", "RI", "MILW", "SOO",
+    "IC", "SOU", "SAL", "ACL", "LN", "DRGW", "SLSF", "MKT", "KCS",
+    "NKP", "WAB", "ERIE", "DLW", "LV", "RDG", "NH", "BM", "CN", "CP",
+    "SMV", "NWP", "PE", "TNO", "SSW", "BNSF", "CSX", "NS",
+}
+
+
+def infer_home_road_code(railroad_name: Optional[str]) -> Optional[str]:
+    """Infers a short AAR reporting mark (e.g. 'SP', 'ATSF') from a layout railroad name."""
+    if not railroad_name:
+        return None
+    raw = railroad_name.strip()
+    upper = raw.upper()
+    if upper in KNOWN_ROAD_CODES or (2 <= len(upper) <= 4 and upper.isalpha()):
+        return upper
+    mapping = [
+        ("SOUTHERN PACIFIC", "SP"),
+        ("SANTA FE", "ATSF"),
+        ("ATCHISON", "ATSF"),
+        ("UNION PACIFIC", "UP"),
+        ("WESTERN PACIFIC", "WP"),
+        ("PENNSYLVANIA", "PRR"),
+        ("NEW YORK CENTRAL", "NYC"),
+        ("BURLINGTON", "CBQ"),
+        ("GREAT NORTHERN", "GN"),
+        ("NORTHERN PACIFIC", "NP"),
+        ("MISSOURI PACIFIC", "MP"),
+        ("TEXAS & PACIFIC", "TP"),
+        ("RIO GRANDE", "DRGW"),
+        ("SANTA MARIA VALLEY", "SMV"),
+    ]
+    for needle, code in mapping:
+        if needle in upper:
+            return code
+    return None
+
+
+def _parse_route_interchanges(
+    route: str, extra_roads: Optional[set] = None
+) -> List[Tuple[str, str, str]]:
+    """
+    Parses a routing string such as 'ATSF - STOCKTON - SP' or 'MP - MARSH - TP - ELP - SP'
+    into (from_road, junction, to_road) triples.
+    """
+    if not route:
+        return []
+    tokens = [t.strip().upper() for t in re.split(r"\s*[-–—/]\s*", route) if t.strip()]
+    if len(tokens) < 3:
+        return []
+    roads = KNOWN_ROAD_CODES | (extra_roads or set())
+
+    def _is_road(tok: str) -> bool:
+        if tok in roads:
+            return True
+        return len(tokens) == 3 and 2 <= len(tok) <= 4 and tok.isalpha()
+
+    triples: List[Tuple[str, str, str]] = []
+    i = 0
+    while i + 2 < len(tokens):
+        r_from, jct, r_to = tokens[i], tokens[i + 1], tokens[i + 2]
+        if _is_road(r_from) and jct not in roads and _is_road(r_to):
+            triples.append((r_from, jct, r_to))
+            i += 2
+        else:
+            i += 1
+    return triples
 
 
 # Prototype Railroad Accounting Codes, Form Numbers, and Typography Styles (No Logos)
@@ -112,6 +183,7 @@ class WaybillRecord(BaseModel):
     gross_lbs: Optional[int] = Field(None, description="Optional gross weight in lbs (computed as tare + net if omitted)")
     weigh_at: Optional[str] = Field(None, description="Optional scale station if car must be weighed en route")
     stamps: List[str] = Field(default_factory=list, description="Optional explicit rubber stamp texts, e.g. ['DO NOT HUMP', 'RUSH']")
+    interchange_stamps: List[str] = Field(default_factory=list, description="Optional explicit interchange/junction stamp texts, e.g. ['STOCKTON / SP / OCT 14 1953']")
     special_instructions: Optional[str] = Field(None, description="e.g. Standard Ice at all icing stations, Do not hump")
     cycles: Optional[List[WaybillCycle]] = Field(None, description="Optional explicit 4-cycle movements for 4-cycle waybills")
 
@@ -201,6 +273,94 @@ class WaybillRecord(BaseModel):
                 "dx_px": dx_px,
                 "dy_px": dy_px,
                 "opacity": f"{opacity:.2f}",
+            })
+        return result
+
+    def get_interchange_stamps(
+        self,
+        home_road: Optional[str] = None,
+        home_stations: Optional[List[str]] = None,
+    ) -> List[Dict[str, Any]]:
+        """
+        Generates circular or oval rubber interchange stamps for inbound/completed
+        interchanges (or explicit `interchange_stamps` overrides). Outbound cars
+        originating on the home road or home stations receive no interchange stamps.
+        """
+        default_date = (self.date or "TRANSFERRED").strip().upper()
+        specs: List[Tuple[str, str, str]] = []
+
+        if self.interchange_stamps:
+            for entry in self.interchange_stamps:
+                raw = (entry or "").strip()
+                if not raw:
+                    continue
+                if "/" in raw:
+                    parts = [p.strip().upper() for p in raw.split("/") if p.strip()]
+                    if len(parts) >= 3:
+                        specs.append((parts[1], parts[0], parts[2]))
+                    elif len(parts) == 2:
+                        specs.append((parts[1], parts[0], default_date))
+                    else:
+                        specs.append(("INTERCHANGE", parts[0], default_date))
+                else:
+                    specs.append(("INTERCHANGE", raw.upper(), default_date))
+        else:
+            origin_code = infer_home_road_code(self.origin_road)
+            norm_home = infer_home_road_code(home_road)
+            if not norm_home and not home_stations:
+                return []
+
+            extra_roads = {r for r in (origin_code, norm_home) if r}
+            interchanges = _parse_route_interchanges(self.route, extra_roads=extra_roads)
+            if not interchanges:
+                return []
+
+            if norm_home and (origin_code == norm_home or interchanges[0][0] == norm_home):
+                return []
+
+            if home_stations:
+                orig_lower = (self.origin_station or "").lower()
+                dest_lower = (self.destination_station or "").lower()
+                origin_is_home = any(s.lower() in orig_lower for s in home_stations if s)
+                dest_is_home = any(s.lower() in dest_lower for s in home_stations if s)
+                if origin_is_home and not dest_is_home:
+                    return []
+
+            completed: List[Tuple[str, str, str]] = []
+            for r_from, jct, r_to in interchanges:
+                completed.append((r_from, jct, r_to))
+                if norm_home and r_to == norm_home:
+                    break
+
+            for r_from, jct, r_to in completed:
+                specs.append((f"{r_from} • {r_to}", jct, default_date))
+
+        angle_choices = [-16, -13, -10, -7, -4, 4, 7, 10, 13, 16]
+        color_choices = ["ic-stamp-blue", "ic-stamp-teal", "ic-stamp-indigo"]
+        shape_choices = ["stamp-circle", "stamp-oval"]
+        result: List[Dict[str, Any]] = []
+
+        for idx, (top_text, junction, date_text) in enumerate(specs[:2]):
+            seed_src = "|".join([
+                self.waybill_number or "",
+                self.origin_station,
+                self.destination_station,
+                junction,
+                top_text,
+                str(idx),
+            ])
+            seed_int = int(hashlib.md5(seed_src.encode("utf-8")).hexdigest(), 16)
+            rng = random.Random(seed_int)
+            result.append({
+                "top_text": top_text,
+                "junction": junction,
+                "date_text": date_text,
+                "shape_class": rng.choice(shape_choices),
+                "color_class": rng.choice(color_choices),
+                "angle": f"{rng.choice(angle_choices)}deg",
+                "dx_px": rng.randint(-10, 10),
+                "dy_px": rng.randint(-5, 5),
+                "opacity": f"{round(rng.uniform(0.64, 0.84), 2):.2f}",
             })
         return result
 

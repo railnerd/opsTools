@@ -1,5 +1,5 @@
 from pathlib import Path
-from typing import List
+from typing import List, Optional
 from jinja2 import Environment, FileSystemLoader
 
 from opstools.models.roster import Car
@@ -54,6 +54,8 @@ def render_prototype_waybills(
     cycles: int = 1,
     double_sided: bool = False,
     label_position: str = "top",
+    home_road: Optional[str] = None,
+    home_stations: Optional[List[str]] = None,
 ) -> str:
     """
     Renders prototype AAR freight waybills.
@@ -74,7 +76,12 @@ def render_prototype_waybills(
         return render_micromark_4cycle_waybills(waybills, double_sided=double_sided)
     env = get_jinja_env()
     template = env.get_template("prototype_waybill.html.j2")
-    return template.render(waybills=waybills, label_position=_norm_label_pos(label_position))
+    return template.render(
+        waybills=waybills,
+        label_position=_norm_label_pos(label_position),
+        home_road=home_road,
+        home_stations=home_stations,
+    )
 
 
 def render_micromark_waybills(

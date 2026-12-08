@@ -7,7 +7,13 @@ import yaml
 
 from opstools.models.roster import Car
 from opstools.models.layout import Layout
-from opstools.models.waybill import WaybillRecord, EmptyCarRecord, BadOrderRecord, default_overlay_slips
+from opstools.models.waybill import (
+    WaybillRecord,
+    EmptyCarRecord,
+    BadOrderRecord,
+    default_overlay_slips,
+    infer_home_road_code,
+)
 from opstools.renderers.card_renderer import (
     render_sleeve_backers,
     render_sleeve_labels,
@@ -275,7 +281,14 @@ def cmd_waybills(args):
     else:
         default_filename = "prototype_waybills.html"
         label_pos = getattr(args, "label_position", "top")
-        render_fn = lambda wbs: render_prototype_waybills(wbs, label_position=label_pos)
+        home_road = infer_home_road_code(layout.railroad_name) if layout else None
+        home_stations = [s.name for s in layout.stations] if layout else None
+        render_fn = lambda wbs: render_prototype_waybills(
+            wbs,
+            label_position=label_pos,
+            home_road=home_road,
+            home_stations=home_stations,
+        )
         size_label = "prototype "
 
     out = _resolve_out(args, default_filename, layout=layout)
@@ -663,12 +676,22 @@ def cmd_opsig_generate(args):
 
         out_std.parent.mkdir(parents=True, exist_ok=True)
         out_per.parent.mkdir(parents=True, exist_ok=True)
-        out_std.write_text(render_prototype_waybills(std_wbs), encoding="utf-8")
-        out_per.write_text(render_prototype_waybills(per_wbs), encoding="utf-8")
+        home_road = infer_home_road_code(layout.railroad_name) if layout else None
+        home_stations = [s.name for s in layout.stations] if layout else None
+        out_std.write_text(
+            render_prototype_waybills(std_wbs, home_road=home_road, home_stations=home_stations),
+            encoding="utf-8",
+        )
+        out_per.write_text(
+            render_prototype_waybills(per_wbs, home_road=home_road, home_stations=home_stations),
+            encoding="utf-8",
+        )
         print(f"Rendered {len(std_wbs)} standard freight waybills (White Paper) to: {out_std}")
         print(f"Rendered {len(per_wbs)} perishable reefer waybills (Pink Paper) to: {out_per}")
     else:
-        html = render_prototype_waybills(waybills)
+        home_road = infer_home_road_code(layout.railroad_name) if layout else None
+        home_stations = [s.name for s in layout.stations] if layout else None
+        html = render_prototype_waybills(waybills, home_road=home_road, home_stations=home_stations)
         out.write_text(html, encoding="utf-8")
         print(f"Rendered {len(waybills)} OpSIG prototype waybills to HTML: {out}")
 

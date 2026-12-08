@@ -228,9 +228,61 @@
   .stamp-red { color: #b91c1c; }
   .stamp-blue { color: #1d4ed8; }
   .stamp-purple { color: #6d28d9; }
-  body.hide-stamps .wb-stamp {
+  body.hide-stamps .wb-stamp,
+  body.hide-stamps .wb-ic-stamp {
     display: none !important;
   }
+
+  /* Simulated Circular & Oval Interchange Stamps */
+  .wb-ic-stamp {
+    position: absolute;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    border: 1.5px solid currentColor;
+    border-radius: 50%;
+    box-shadow: inset 0 0 0 1px currentColor;
+    font-family: "Helvetica Neue", Arial, sans-serif;
+    text-transform: uppercase;
+    pointer-events: none;
+    background: rgba(255, 255, 255, 0.25);
+    z-index: 4;
+    padding: 2px 4px;
+    line-height: 1.05;
+    box-sizing: border-box;
+  }
+  .wb-ic-stamp.stamp-circle {
+    width: 0.64in;
+    height: 0.64in;
+  }
+  .wb-ic-stamp.stamp-oval {
+    width: 0.84in;
+    height: 0.48in;
+  }
+  .wb-ic-stamp .ic-top {
+    font-size: 4.5pt;
+    font-weight: 800;
+    letter-spacing: 0.3px;
+  }
+  .wb-ic-stamp .ic-jct {
+    font-size: 6pt;
+    font-weight: 900;
+    letter-spacing: 0.4px;
+    margin: 1px 0;
+  }
+  .wb-ic-stamp .ic-date {
+    font-size: 4.2pt;
+    font-weight: 700;
+  }
+  .ic-stamp-blue { color: #1d4ed8; }
+  .ic-stamp-teal { color: #0f766e; }
+  .ic-stamp-indigo { color: #3730a3; }
+  .wb-ic-stamp.ic-slot-0 { left: 0.14in; bottom: 0.68in; }
+  .wb-ic-stamp.ic-slot-1 { left: 1.02in; bottom: 0.74in; }
+  body.label-top .wb-ic-stamp.ic-slot-0 { left: 0.14in; bottom: 0.14in; }
+  body.label-top .wb-ic-stamp.ic-slot-1 { left: 1.02in; bottom: 0.20in; }
   .wb-instr-header {
     font-size: 5pt;
     font-weight: 800;
@@ -393,6 +445,13 @@
     <div class="waybill-card {{ style.font_class }}" style="background: {{ style.paper_tint }};">
       {% for st in wb.effective_stamps %}
       <div class="wb-stamp {{ st.color_class }} stamp-slot-{{ loop.index0 }}" style="transform: translate({{ st.dx_px }}px, {{ st.dy_px }}px) rotate({{ st.angle }}); opacity: {{ st.opacity }};">{{ st.text }}</div>
+      {% endfor %}
+      {% for ic in wb.get_interchange_stamps(home_road=home_road, home_stations=home_stations) %}
+      <div class="wb-ic-stamp {{ ic.shape_class }} {{ ic.color_class }} ic-slot-{{ loop.index0 }}" style="transform: translate({{ ic.dx_px }}px, {{ ic.dy_px }}px) rotate({{ ic.angle }}); opacity: {{ ic.opacity }};">
+        <span class="ic-top">{{ ic.top_text }}</span>
+        <span class="ic-jct">{{ ic.junction }}</span>
+        <span class="ic-date">{{ ic.date_text }}</span>
+      </div>
       {% endfor %}
       <div class="wb-body-top">
         <!-- Header -->

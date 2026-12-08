@@ -15,6 +15,7 @@ from opstools.models.waybill import (
     BadOrderRecord,
     default_overlay_slips,
     RAILROAD_WAYBILL_STYLES,
+    infer_home_road_code,
 )
 from opstools.renderers.card_renderer import (
     render_sleeve_backers,
@@ -329,7 +330,14 @@ class OpsHttpHandler(http.server.BaseHTTPRequestHandler):
                     html = render_micromark_waybills(target_wbs)
                 else:
                     label_pos = query.get("label_position", query.get("label", ["top"]))[0].lower()
-                    html = render_prototype_waybills(target_wbs, label_position=label_pos)
+                    home_road = infer_home_road_code(data["layout"].railroad_name)
+                    home_stations = [s.name for s in data["layout"].stations]
+                    html = render_prototype_waybills(
+                        target_wbs,
+                        label_position=label_pos,
+                        home_road=home_road,
+                        home_stations=home_stations,
+                    )
                 self._send_html(html)
             elif path in (
                 "/print/empty",
