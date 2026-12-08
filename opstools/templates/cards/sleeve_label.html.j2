@@ -65,8 +65,47 @@
     border: 1px dashed #ebebeb;
   }
   body.label-top .label-cell {
-    justify-content: flex-start;
-    padding: 0.10in 0.25in 0 0.25in;
+    justify-content: center;
+    padding: 0 0.11in;
+  }
+  .label-top-grid {
+    display: none;
+  }
+  body.label-top .label-main {
+    display: none;
+  }
+  body.label-top .label-top-grid {
+    display: block;
+    width: 2.40in;
+    margin: 0 auto;
+  }
+  .label-top-id-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    height: 0.36in;
+    align-items: end;
+    padding-bottom: 2px;
+  }
+  .label-top-id-val {
+    font-family: "Special Elite", "American Typewriter", "Courier New", Courier, monospace;
+    font-size: 14.5pt;
+    line-height: 1;
+    text-align: center;
+    white-space: nowrap;
+  }
+  .label-top-spec-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    height: 0.22in;
+    align-items: center;
+  }
+  .label-top-spec-val {
+    font-family: "Special Elite", "American Typewriter", "Courier New", Courier, monospace;
+    font-size: 9.5pt;
+    line-height: 1;
+    text-align: right;
+    padding-right: 4px;
+    white-space: nowrap;
   }
 
   .label-main {
@@ -127,7 +166,7 @@
       <span>{{ cars|length }} Labels (1" &times; 2-5/8", 30 per sheet)</span>
     </div>
     <div class="controls-sub">
-      Print scale 100% &bull; Margins: None (or Default) &bull; Uncheck "Headers and footers"
+      Print scale 100% &bull; Margins: None (or Default) &bull; Uncheck "Headers and footers" &bull; Top style: apply clear label ~0.5" from top of sleeve below waybill header
     </div>
   </div>
   <div class="controls-right">
@@ -135,7 +174,7 @@
       <span>Label Position:</span>
       <select id="labelPositionSelect" onchange="document.body.classList.toggle('label-top', this.value === 'top')" style="padding: 3px 6px; border-radius: 4px; font-size: 12px;">
         <option value="bottom" {% if label_position != 'top' %}selected{% endif %}>Bottom (Classic)</option>
-        <option value="top" {% if label_position == 'top' %}selected{% endif %}>Top (Later Style)</option>
+        <option value="top" {% if label_position == 'top' %}selected{% endif %}>Top / Below Heading (Later Style)</option>
       </select>
     </label>
     <label style="font-size: 12px; display: inline-flex; align-items: center; gap: 5px; cursor: pointer;">
@@ -153,6 +192,16 @@
     <div class="label-main" data-car="{{ car.reporting_marks }} {{ car.car_number }}">
       <span class="label-car-id">{{ car.reporting_marks }} {{ car.car_number }}</span>
       <span class="label-car-aar">{{ car.aar_type }}</span>
+    </div>
+    <div class="label-top-grid" data-car="{{ car.reporting_marks }} {{ car.car_number }}">
+      <div class="label-top-id-row">
+        <span class="label-top-id-val">{{ car.reporting_marks }}</span>
+        <span class="label-top-id-val">{{ car.car_number }}</span>
+      </div>
+      <div class="label-top-spec-row">
+        <span class="label-top-spec-val">{{ car.aar_type }}</span>
+        <span class="label-top-spec-val">{{ car.length }}' {{ car.capacity_tons }}T</span>
+      </div>
     </div>
   </div>
   {% endfor %}

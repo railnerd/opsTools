@@ -134,11 +134,19 @@
     height: 0.42in;
     flex-shrink: 0;
   }
+  .top-label-clearance {
+    display: none;
+    height: 0.56in;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.25);
+  }
+  body.label-top .top-label-clearance {
+    display: block;
+  }
   body.label-top .slip-sleeve-clearance {
-    order: -1;
+    display: none;
   }
   body.label-top .slip-card {
-    padding: 0 6px 5px 6px;
+    padding: 5px 6px 5px 6px;
   }
 
   /* Pre-colored paper support: remove coral/salmon background so physical colored paper shows through */
@@ -159,7 +167,7 @@
       <span>Label Position:</span>
       <select id="labelPositionSelect" onchange="document.body.classList.toggle('label-top', this.value === 'top')" style="padding: 3px 6px; border-radius: 4px; font-size: 12px;">
         <option value="bottom" {% if label_position != 'top' %}selected{% endif %}>Bottom (Classic)</option>
-        <option value="top" {% if label_position == 'top' %}selected{% endif %}>Top (Later Style)</option>
+        <option value="top" {% if label_position == 'top' %}selected{% endif %}>Top / Below Heading (Later Style)</option>
       </select>
     </label>
     <label class="paper-toggle" title="Disables coral background color tint when printing directly onto physical salmon/coral paper stock">
@@ -184,6 +192,8 @@
         <div class="company-header">SOUTHERN PACIFIC COMPANY</div>
 
         <div class="main-slip-title">BAD ORDER CAR BILL</div>
+
+        <div class="top-label-clearance"></div>
 
         <div class="fill-line fill-line-double" style="margin-top: 2px;">
           <span class="line-label">Date</span>

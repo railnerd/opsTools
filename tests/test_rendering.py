@@ -368,6 +368,15 @@ def test_label_position_bottom_and_top():
         assert '<body class="label-top">' in html_top
         assert "labelPositionSelect" in html_top
 
+    lbl_top = render_sleeve_labels(cars, label_position="top")
+    assert "label-top-grid" in lbl_top
+    assert "40&#39; 50T" in lbl_top or "40' 50T" in lbl_top
+
+    wb_top = render_prototype_waybills(wb, label_position="top")
+    assert "CAR INITIAL" in wb_top
+    assert "CAR NUMBER" in wb_top
+    assert "STOP THIS CAR AT" in wb_top
+
 
 def test_render_switch_lists():
     move = SwitchMove(

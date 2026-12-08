@@ -270,19 +270,61 @@
     line-height: 1.1;
   }
 
-  /* Clearance zone left unprinted behind the sleeve label */
+  /* Clear Zone left unprinted behind the sleeve label (bottom classic mode) */
   .wb-sleeve-clearance {
     height: 0.55in;
     flex-shrink: 0;
   }
+  .wb-car-id-band {
+    display: none;
+  }
+  .wb-car-id-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    border-bottom: 1px solid #000;
+    height: 0.36in;
+  }
+  .wb-car-spec-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    border-bottom: 1px solid #000;
+    height: 0.22in;
+  }
+  .wb-stop-box {
+    display: none;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  .wb-weight-legend {
+    border-bottom: 1px solid #000;
+    padding: 1.5px 2px;
+    font-size: 3.6pt;
+    line-height: 1.12;
+  }
+  .wb-stop-at {
+    padding: 1.5px 2px;
+    font-size: 5pt;
+    font-weight: 800;
+    text-transform: uppercase;
+    min-height: 0.18in;
+  }
+  body.label-top .wb-car-id-band {
+    display: block;
+  }
+  body.label-top .wb-route-right {
+    display: none;
+  }
+  body.label-top .wb-stop-box {
+    display: flex;
+  }
   body.label-top .wb-sleeve-clearance {
-    order: -1;
+    display: none;
   }
   body.label-top .waybill-card {
-    padding: 0 5px 3px 5px;
+    padding: 3px 5px 4px 5px;
   }
-  body.label-top .wb-stamp.stamp-slot-0 { top: 1.47in; }
-  body.label-top .wb-stamp.stamp-slot-1 { top: 2.53in; }
+  body.label-top .wb-stamp.stamp-slot-0 { top: 1.55in; }
+  body.label-top .wb-stamp.stamp-slot-1 { top: 2.55in; }
 
   /* Pre-colored paper support: remove pink/tinted backgrounds so physical paper color shows through */
   body.plain-paper .waybill-card {
@@ -321,7 +363,7 @@
       <span>Label Position:</span>
       <select id="labelPositionSelect" onchange="document.body.classList.toggle('label-top', this.value === 'top')" style="padding: 3px 6px; border-radius: 4px; font-size: 12px;">
         <option value="bottom" {% if label_position != 'top' %}selected{% endif %}>Bottom (Classic)</option>
-        <option value="top" {% if label_position == 'top' %}selected{% endif %}>Top (Later Style)</option>
+        <option value="top" {% if label_position == 'top' %}selected{% endif %}>Top / Below Heading (Later Style)</option>
       </select>
     </label>
     <label class="paper-toggle" title="Disables background color tint when printing directly onto physical pink/colored paper stock">
@@ -362,6 +404,18 @@
           </div>
           <div class="wb-title">{{ style.title_override }}</div>
           <div class="wb-subtitle">TO BE USED FOR SINGLE CONSIGNMENTS, CARLOAD AND LESS CARLOAD</div>
+        </div>
+
+        <!-- Later Style (Below Heading) Clear-Label Target Boxes -->
+        <div class="wb-car-id-band">
+          <div class="wb-car-id-row">
+            <div class="wb-col-left"><span class="wb-label">CAR INITIAL</span></div>
+            <div class="wb-col-right"><span class="wb-label">CAR NUMBER</span></div>
+          </div>
+          <div class="wb-car-spec-row">
+            <div class="wb-col-left"><div class="wb-subbox-label">AAR CLASS OF<br>CAR ORDERED</div></div>
+            <div class="wb-col-right"><div class="wb-subbox-label">LENGTH/CAPY OF<br>CAR ORDERED</div></div>
+          </div>
         </div>
 
         <!-- Row 1: TO STATION STATE | FROM STATION STATE -->
@@ -410,6 +464,14 @@
               <div class="wb-subbox-label">LENGTH/CAPY OF<br>CAR ORDERED</div>
               <div class="typewriter val-subbox">40' 50T</div>
             </div>
+          </div>
+          <div class="wb-stop-box">
+            <div class="wb-weight-legend">
+              Indicate how weights were obtained for L.C.L. Shipments only.<br>
+              E-Estimated &nbsp; S-Shipper's Tested Weights<br>
+              R-Railroad Scale &nbsp; T-Tariff Classification
+            </div>
+            <div class="wb-stop-at">STOP THIS CAR AT</div>
           </div>
         </div>
 

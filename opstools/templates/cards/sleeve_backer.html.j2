@@ -109,7 +109,7 @@
       <span>Label Position:</span>
       <select id="labelPositionSelect" onchange="document.body.classList.toggle('label-top', this.value === 'top')" style="padding: 3px 6px; border-radius: 4px; font-size: 12px;">
         <option value="bottom" {% if label_position != 'top' %}selected{% endif %}>Bottom (Classic)</option>
-        <option value="top" {% if label_position == 'top' %}selected{% endif %}>Top (Later Style)</option>
+        <option value="top" {% if label_position == 'top' %}selected{% endif %}>Top / Below Heading (Later Style)</option>
       </select>
     </label>
     <button class="btn-print" onclick="window.print()">Print Cards (Letter 3x3)</button>
