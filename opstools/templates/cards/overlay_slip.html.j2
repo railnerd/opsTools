@@ -101,6 +101,13 @@
 
   .slip-sleeve-clearance {
     height: 0.42in;
+    flex-shrink: 0;
+  }
+  body.label-top .slip-sleeve-clearance {
+    order: -1;
+  }
+  body.label-top .slip-card {
+    padding: 0 6px 5px 6px;
   }
 
   body.plain-paper .slip-card {
@@ -121,7 +128,7 @@
   .filter-group { display: flex; gap: 5px; align-items: center; flex-wrap: wrap; }
 </style>
 </head>
-<body>
+<body class="{{ 'label-top' if label_position == 'top' else '' }}">
 
 <div class="controls-bar no-print">
   <div>
@@ -129,6 +136,13 @@
     <span id="slip-count-display">{{ overlay_slips|length }} Slips</span>
   </div>
   <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+    <label style="font-size: 12px; display: inline-flex; align-items: center; gap: 5px;">
+      <span>Label Position:</span>
+      <select id="labelPositionSelect" onchange="document.body.classList.toggle('label-top', this.value === 'top')" style="padding: 3px 6px; border-radius: 4px; font-size: 12px;">
+        <option value="bottom" {% if label_position != 'top' %}selected{% endif %}>Bottom (Classic)</option>
+        <option value="top" {% if label_position == 'top' %}selected{% endif %}>Top (Later Style)</option>
+      </select>
+    </label>
     <label class="paper-toggle" title="Disables tinted background when printing onto colored paper stock">
       <input type="checkbox" id="toggle-plain-paper" onchange="document.body.classList.toggle('plain-paper', this.checked)">
       Pre-colored Paper (Plain Background)

@@ -64,6 +64,10 @@
   .label-cell-empty {
     border: 1px dashed #ebebeb;
   }
+  body.label-top .label-cell {
+    justify-content: flex-start;
+    padding: 0.10in 0.25in 0 0.25in;
+  }
 
   .label-main {
     display: flex;
@@ -114,7 +118,7 @@
   }
 </style>
 </head>
-<body>
+<body class="{{ 'label-top' if label_position == 'top' else '' }}">
 
 <div class="controls-bar no-print">
   <div class="controls-left">
@@ -127,6 +131,13 @@
     </div>
   </div>
   <div class="controls-right">
+    <label style="font-size: 12px; display: inline-flex; align-items: center; gap: 5px;">
+      <span>Label Position:</span>
+      <select id="labelPositionSelect" onchange="document.body.classList.toggle('label-top', this.value === 'top')" style="padding: 3px 6px; border-radius: 4px; font-size: 12px;">
+        <option value="bottom" {% if label_position != 'top' %}selected{% endif %}>Bottom (Classic)</option>
+        <option value="top" {% if label_position == 'top' %}selected{% endif %}>Top (Later Style)</option>
+      </select>
+    </label>
     <label style="font-size: 12px; display: inline-flex; align-items: center; gap: 5px; cursor: pointer;">
       <input type="checkbox" id="toggleOutlines" onchange="document.body.classList.toggle('show-print-outlines', this.checked)">
       <span>Print cut outlines (for plain paper)</span>

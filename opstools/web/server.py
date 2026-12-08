@@ -241,10 +241,12 @@ class OpsHttpHandler(http.server.BaseHTTPRequestHandler):
                 html = template.render(sheet=conductor_sheet, trains=data["trains"])
                 self._send_html(html)
             elif path == "/print/backers":
-                html = render_sleeve_backers(data["cars"])
+                label_pos = query.get("label_position", query.get("label", ["bottom"]))[0].lower()
+                html = render_sleeve_backers(data["cars"], label_position=label_pos)
                 self._send_html(html)
             elif path == "/print/labels":
-                html = render_sleeve_labels(data["cars"])
+                label_pos = query.get("label_position", query.get("label", ["bottom"]))[0].lower()
+                html = render_sleeve_labels(data["cars"], label_position=label_pos)
                 self._send_html(html)
             elif path in (
                 "/print/waybills",
@@ -282,7 +284,8 @@ class OpsHttpHandler(http.server.BaseHTTPRequestHandler):
                 elif "micromark" in path or wb_size in ("micromark", "2x3", "mm"):
                     html = render_micromark_waybills(target_wbs)
                 else:
-                    html = render_prototype_waybills(target_wbs)
+                    label_pos = query.get("label_position", query.get("label", ["bottom"]))[0].lower()
+                    html = render_prototype_waybills(target_wbs, label_position=label_pos)
                 self._send_html(html)
             elif path in (
                 "/print/empty",
@@ -298,20 +301,23 @@ class OpsHttpHandler(http.server.BaseHTTPRequestHandler):
                 if "micromark" in path or eb_size in ("micromark", "2x3", "mm"):
                     html = render_micromark_empty_car_bills(data["empty_cars"])
                 else:
-                    html = render_empty_car_bills(data["empty_cars"])
+                    label_pos = query.get("label_position", query.get("label", ["bottom"]))[0].lower()
+                    html = render_empty_car_bills(data["empty_cars"], label_position=label_pos)
                 self._send_html(html)
             elif path in ("/print/badorders", "/print/bad-orders"):
-                html = render_bad_orders(data["bad_orders"])
+                label_pos = query.get("label_position", query.get("label", ["bottom"]))[0].lower()
+                html = render_bad_orders(data["bad_orders"], label_position=label_pos)
                 self._send_html(html)
             elif path in ("/print/overlays", "/print/overlay-slips", "/overlays"):
                 slip_type = query.get("type", ["all"])[0].lower()
+                label_pos = query.get("label_position", query.get("label", ["bottom"]))[0].lower()
                 slips = data["overlay_slips"]
                 if slip_type != "all":
                     slips = [
                         s for s in slips
                         if (s.slip_type.value if hasattr(s.slip_type, "value") else s.slip_type) == slip_type
                     ]
-                html = render_overlay_slips(slips)
+                html = render_overlay_slips(slips, label_position=label_pos)
                 self._send_html(html)
             elif path in ("/print/switchlist", "/switchlist"):
                 is_all = query.get("all", ["false"])[0].lower() in ("true", "1")

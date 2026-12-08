@@ -58,6 +58,12 @@ def base_url():
         ("/print/overlays", "DIVERSION / RECONSIGNMENT"),
         ("/print/overlays?type=hold", "HOLD CAR ORDER"),
         ("/", "Sleeve Overlay Slips"),
+        ("/print/labels?label=top", '<body class="label-top">'),
+        ("/print/backers?label_position=top", '<body class="label-top">'),
+        ("/print/waybills?label=top", '<body class="label-top">'),
+        ("/print/empty?label=top", '<body class="label-top">'),
+        ("/print/badorders?label=top", '<body class="label-top">'),
+        ("/print/overlays?label=top", '<body class="label-top">'),
     ],
 )
 def test_web_print_routes(base_url, path, marker):

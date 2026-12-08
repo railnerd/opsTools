@@ -87,20 +87,33 @@
     margin-top: 6px;
   }
 
-  /* Bottom Clearance Zone: left unprinted behind the sleeve sticker */
+  /* Clearance Zone: left unprinted behind the sleeve sticker */
   .card-sleeve-clearance {
     height: 0.45in;
+    flex-shrink: 0;
+  }
+  body.label-top .card-sleeve-clearance {
+    order: -1;
   }
 </style>
 </head>
-<body>
+<body class="{{ 'label-top' if label_position == 'top' else '' }}">
 
 <div class="controls-bar no-print">
   <div>
     <strong>Tony Thompson Baseball Card Sleeves (2.5" x 3.5")</strong> &mdash; 
     <span>{{ cars|length }} Cars ({{ (cars|length + 8) // 9 }} Page{{ 's' if (cars|length + 8) // 9 != 1 else '' }})</span>
   </div>
-  <button class="btn-print" onclick="window.print()">Print Cards (Letter 3x3)</button>
+  <div style="display: flex; gap: 12px; align-items: center;">
+    <label style="font-size: 12px; display: inline-flex; align-items: center; gap: 5px;">
+      <span>Label Position:</span>
+      <select id="labelPositionSelect" onchange="document.body.classList.toggle('label-top', this.value === 'top')" style="padding: 3px 6px; border-radius: 4px; font-size: 12px;">
+        <option value="bottom" {% if label_position != 'top' %}selected{% endif %}>Bottom (Classic)</option>
+        <option value="top" {% if label_position == 'top' %}selected{% endif %}>Top (Later Style)</option>
+      </select>
+    </label>
+    <button class="btn-print" onclick="window.print()">Print Cards (Letter 3x3)</button>
+  </div>
 </div>
 
 {% for page_cars in cars | batch(9) %}

@@ -318,6 +318,57 @@ def test_render_overlay_slips():
     assert "Pre-colored Paper (Plain Background)" in html
 
 
+def test_label_position_bottom_and_top():
+    cars = [Car(reporting_marks="SP", car_number="94821", aar_type="XM", length=40)]
+    wb = [
+        WaybillRecord(
+            origin_station="Oakland, CA",
+            shipper="Mill",
+            destination_station="Guadalupe, CA",
+            consignee="Co.",
+            route="SP",
+            commodity="Lumber",
+            car_aar_type="XM",
+        )
+    ]
+    eb = [
+        EmptyCarRecord(
+            reporting_marks="SP",
+            car_number="94821",
+            aar_type="XM",
+            home_road="SP",
+            home_junction="Bayshore",
+            destination_station="Guadalupe",
+            billing_station="Santa Maria",
+        )
+    ]
+    bo = [
+        BadOrderRecord(
+            reporting_marks="SP",
+            car_number="94821",
+            defect="Flat wheel",
+            station_set_out="Guadalupe",
+        )
+    ]
+    slips = default_overlay_slips("Guadalupe")
+
+    for render_fn, arg in (
+        (render_sleeve_labels, cars),
+        (render_sleeve_backers, cars),
+        (render_prototype_waybills, wb),
+        (render_empty_car_bills, eb),
+        (render_bad_orders, bo),
+        (render_overlay_slips, slips),
+    ):
+        html_bottom = render_fn(arg)
+        assert '<body class="">' in html_bottom
+        assert "labelPositionSelect" in html_bottom
+
+        html_top = render_fn(arg, label_position="top")
+        assert '<body class="label-top">' in html_top
+        assert "labelPositionSelect" in html_top
+
+
 def test_render_switch_lists():
     move = SwitchMove(
         sequence=1,
