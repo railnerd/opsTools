@@ -30,7 +30,9 @@ def base_url():
 @pytest.mark.parametrize(
     "path, marker",
     [
-        ("/", "opsTools"),
+        ("/", "<title>OpsTools</title>"),
+        ("/", "simLabelPos"),
+        ("/", "simShowLabel"),
         ("/", 'Baseball Card Sleeve System (2.5" x 3.5")'),
         ("/", 'Micro-Mark Pocket Waybills (2" x 3" Single-Move)'),
         ("/", 'Micro-Mark Single Cycle Waybills (2" x 3")'),
