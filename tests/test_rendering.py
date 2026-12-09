@@ -241,6 +241,11 @@ def test_render_micromark_empty_car_bills():
     assert "width: 2.0in;" in html
     assert "height: 3.0in;" in html
     assert "EMPTY CAR BILL" in html
+    assert "CAR INITIAL" in html
+    assert "CAR NUMBER" in html
+    assert "PFE" in html
+    assert "66120" in html
+    assert html.index("CAR INITIAL") < html.index("FOR HOME")
     assert "Form 151" in html
     assert "FOR HOME" in html
     assert "FOR LOADING" in html

@@ -57,6 +57,33 @@
     line-height: 1;
   }
 
+  .bill-car-id-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    border-bottom: 1.5px double #111;
+    height: 0.28in;
+  }
+  .bill-car-id-col {
+    padding: 1.5px 2px;
+  }
+  .bill-car-id-left {
+    border-right: 1px solid #111;
+  }
+  .car-id-label {
+    font-size: 4.6pt;
+    font-weight: 800;
+    text-transform: uppercase;
+    display: block;
+    line-height: 1.02;
+    margin-bottom: 1px;
+  }
+  .car-id-val {
+    font-size: 9pt;
+    font-weight: 700;
+    line-height: 1.05;
+    letter-spacing: 0.4px;
+  }
+
   .class-row {
     display: flex;
     justify-content: space-between;
@@ -156,9 +183,9 @@
     color: #444;
   }
 
-  /* Bottom 0.42" left unprinted behind the pocket front / car label window */
+  /* Bottom 0.16" left unprinted behind the pocket front / car label window */
   .bill-sleeve-clearance {
-    height: 0.42in;
+    height: 0.16in;
   }
 
   /* Pre-colored paper support: remove canary yellow background so physical yellow paper shows through */
@@ -197,6 +224,21 @@
         <div class="company-header">SOUTHERN PACIFIC COMPANY</div>
 
         <div class="main-bill-title">EMPTY CAR BILL</div>
+
+        <div class="bill-car-id-row">
+          <div class="bill-car-id-col bill-car-id-left">
+            <span class="car-id-label">CAR INITIAL</span>
+            {% if bill.reporting_marks %}
+            <div class="typewriter car-id-val">{{ bill.reporting_marks }}</div>
+            {% endif %}
+          </div>
+          <div class="bill-car-id-col">
+            <span class="car-id-label">CAR NUMBER</span>
+            {% if bill.car_number %}
+            <div class="typewriter car-id-val">{{ bill.car_number }}</div>
+            {% endif %}
+          </div>
+        </div>
 
         <div class="class-row">
           <div class="class-labels">
