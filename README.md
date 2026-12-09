@@ -11,18 +11,19 @@
 ### Core Features
 
 - **Baseball Card Sleeves (2.5" x 3.5")**:
-  - **Sleeve Backers**: Full 2.5" x 3.5" cardstock backer cards containing car specifications with a high-contrast car ID block in the lower band.
-  - **Bottom Adhesive Labels**: 1" x 2-5/8" adhesive strips designed for direct application to sleeve exteriors, formatted to fit **Avery Presta 94200** (as well as 5160/8160) 30-label sheets with high-contrast car ID typography (e.g. single-space road initials and number `SP 94821`) and a vertically aligned boxed AAR code badge (`[XM]`).
+  - **Sleeve Backers**: Full 2.5" x 3.5" cardstock backer cards containing car specifications with a high-contrast car ID block (defaults to **Top / Below Heading** placement, with `--label-position bottom` / `?label=bottom` for classic bottom placement).
+  - **Clear Sleeve Adhesive Labels**: 1" x 2-5/8" adhesive strips designed for direct application to sleeve exteriors, formatted to fit **Avery Presta 94200** (as well as 5160/8160) 30-label sheets. Defaults to **Top / Below Heading** 2-row grid (`CAR INITIAL | CAR NUMBER` + `AAR CLASS | LENGTH/CAPY`) so overlay slips and waybills align cleanly, with a classic bottom single-line mode (`SP 94821 [XM]`) also selectable.
   - **Precision 3x3 Grid (Letter Sheet)**: Formatted for 8.5" x 11" paper (9 cards per sheet) with hairline cut guidelines.
 - **Micro-Mark Car Card Pocket System (2" x 3")**:
-  - **Single-Move Waybills (12/Sheet)**: Compact 2.0" wide x 3.0" tall prototype loaded waybills formatted in a 4x3 grid (12 per Letter sheet) with white/pink paper filtering.
-  - **Empty Car Bills (12/Sheet)**: Compact 2.0" x 3.0" SP Form 151 empty car bills formatted in a 4x3 grid for canary yellow paper stock.
-  - **4-Cycle Foldover Waybills (6/Sheet)**: Single-sided 4.0" x 3.0" cards (Cycles 1–2 on left, inverted Cycles 3–4 on right) that fold vertically along a center score line to fit 2.0" x 3.0" Micro-Mark pockets.
+  - **Single Cycle Waybills (12/Sheet)**: Compact 2.0" wide x 3.0" tall prototype loaded waybills formatted in a 4x3 grid (12 per Letter sheet) with top `CAR INITIAL` / `CAR NUMBER` boxes and white/pink paper filtering.
+  - **Empty Car Bills (12/Sheet)**: Compact 2.0" x 3.0" SP Form 151 empty car bills formatted in a 4x3 grid for canary yellow paper stock, with top `CAR INITIAL` / `CAR NUMBER` boxes.
+  - **4-Cycle Foldover Waybills (6/Sheet)**: Single-sided 4.0" x 3.0" cards (Cycles 1–2 on left, inverted Cycles 3–4 on right) with numeric `1`–`4` badges, stacked field labels, multi-line `LADING`, and opaque canary empty quadrants that fold vertically along a center score line to fit 2.0" x 3.0" Micro-Mark pockets.
   - **4-Cycle Double-Sided Duplex Waybills (12/Sheet)**: True 2.0" x 3.0" double-sided 4-cycle waybills (4x3 grid) with Cycles 1–2 on the front page and horizontally mirrored Cycles 3–4 on the back page for **"Flip on Long Edge"** duplex printing.
 - **Prototypical Paperwork**:
-  - **Loaded Freight Waybill**: Modeled after authentic open-sided prototype AAR / Southern Pacific Form C.S. 102 (`721 SOUTHERN PACIFIC COMPANY 721`) with multi-railroad accounting codes (`022 SANTA FE`, `802 UNION PACIFIC`, `840 WESTERN PACIFIC`, `620 PENNSYLVANIA`, `540 NEW YORK CENTRAL`, `195 BURLINGTON`, `310 GREAT NORTHERN`), 50/50 station grid, and authentic **pink paper stock** for perishable reefer (`RS`/`RP`) waybills. Leaves an unprinted clearance zone (0.42"–0.55") at the bottom so sleeve labels never obscure waybill text (with a screen-only dashed outline that disappears on print).
-  - **Empty Car Waybills**: Modeled after **Southern Pacific Form 151 (EMPTY CAR BILL)** on canary yellow stock with distinct **FOR HOME** and **FOR LOADING** routing sections.
-  - **Bad Order Overlays**: Modeled after **Southern Pacific Form 156 (BAD ORDER CAR BILL)** on coral/salmon stock, featuring authentic handwriting fonts (`Homemade Apple`, `Rock Salt`, `Permanent Marker`) matched consistently to individual car inspectors who sign each report.
+  - **Loaded Freight Waybill**: Modeled after authentic open-sided prototype AAR / Southern Pacific Form C.S. 102 (`721 SOUTHERN PACIFIC COMPANY 721`) with multi-railroad accounting codes (`022 SANTA FE`, `802 UNION PACIFIC`, `840 WESTERN PACIFIC`, `620 PENNSYLVANIA`, `540 NEW YORK CENTRAL`, `195 BURLINGTON`, `310 GREAT NORTHERN`), 50/50 station grid, **Gross / Tare / Net** weight block, simulated **handling rubber stamps** (`PERISHABLE`, `WEIGH`, `DANGEROUS`, `DO NOT HUMP`, `RUSH`), **circular/oval inbound interchange stamps** in blue/teal/indigo ink, and authentic **pink paper stock** for perishable reefer (`RS`/`RP`) waybills. Defaults to Top / Below Heading `CAR INITIAL | CAR NUMBER` target boxes (or bottom clearance zone in classic mode).
+  - **Empty Car Waybills**: Modeled after **Southern Pacific Form 151 (EMPTY CAR BILL)** on canary yellow stock with framed top `CAR INITIAL | CAR NUMBER` and `AAR CLASS | LENGTH / CAPY` target boxes and distinct **FOR HOME** and **FOR LOADING** routing sections.
+  - **Bad Order Overlays**: Modeled after **Southern Pacific Form 156 (BAD ORDER CAR BILL)** on coral/salmon stock, featuring framed top `CAR INITIAL | CAR NUMBER` target boxes and authentic handwriting fonts (`Homemade Apple`, `Rock Salt`, `Permanent Marker`) matched consistently to individual car inspectors who sign each report.
+  - **Sleeve Overlay Slips (`ops overlays`)**: 2.5" x 3.5" Diversion / Reconsignment, Hold Car Order, Off-Spot Notice, Stop-Off Privilege, and Clean-Out & Condition slips that slide in front of the primary waybill.
 - **Prototypical Switch Lists**:
   - Modeled after **Southern Pacific Form 2603 (Conductor's Switch List)**.
   - Available as **Full-Sheet** and **Tall & Narrow Timetable Half-Sheet (4.25" x 11", 2 side-by-side per Letter page)** designed to slip directly inside an Employee Timetable or coat pocket.
@@ -40,8 +41,8 @@
   - Condensed profile SVG track chart computed from layout YAML with route statistics, Mermaid diagram export, and highlighted callouts for Active Staging Moles and Marine Car Float slips.
 - **OpSIG Industry Database Integration**:
   - Built-in downloader, search tool, and automatic waybill generator for the 40,000+ industry [OpSIG Industry Database](https://www.opsig.org/resources/industryDB).
-- **Local Web Application, TrainMaster Dashboard & Mobile Conductor**:
-  - Interactive dashboard with Virtual Baseball Card Sleeve Preview.
+- **Local Web Application (`OpsTools`), TrainMaster Dashboard & Mobile Conductor**:
+  - Interactive dashboard with a 1:1 **Virtual Baseball Card Sleeve Simulator** (stacking Prototypical Standard & Perishable Waybills, Empty Car Bill, Bad Order Slip, and Overlay Slip behind a toggleable clear sleeve label for alignment checks).
   - One-click print links for all documents.
   - **TrainMaster Master Operating Dashboard** (`/trainmaster` or `/tm`) for layout owners and session supervisors, monitoring live train progress, yard inventory, car float trim, and bad-order rip-track holds.
   - Touch-friendly **Mobile Conductor Mode** (`/conductor`) with large check targets, progress tracking, and vibration feedback for phones and tablets.
@@ -111,8 +112,9 @@ Generated paperwork automatically saves into `<layout_dir>/output/`, completely 
 ops cards backer --output output/sleeve_backers.html
 ```
 
-### Generate Sleeve Bottom Adhesive Labels (Avery Presta 94200 / 5160, 1" x 2-5/8")
+### Generate Sleeve Adhesive Labels (Avery Presta 94200 / 5160, 1" x 2-5/8")
 ```bash
+# Default: Top / Below Heading placement (add --label-position bottom for classic bottom style)
 ops cards label --output output/sleeve_labels.html
 ```
 
@@ -151,6 +153,11 @@ ops empty-bills --micromark --output output/micromark_empty_car_bills.html
 ### Generate Bad Order Slips (SP Form 156 Coral Stock)
 ```bash
 ops bad-orders --output output/bad_order_slips.html
+```
+
+### Generate Sleeve Overlay Slips (Diversion, Hold, Off-Spot, Stop-Off, Clean-Out)
+```bash
+ops overlays --output output/overlay_slips.html
 ```
 
 ### Generate Conductor Switch Lists
@@ -334,9 +341,9 @@ ops serve --layout my_layout.yaml --roster my_roster.yaml --traffic my_traffic.y
 ```
 
 Then open in your browser:
-- **Web Dashboard**: [http://localhost:8000](http://localhost:8000) — Roster summary, virtual sleeve preview, and print actions segregated into five workflow sections:
-  1. **Baseball Card Sleeve System (2.5" x 3.5")** — Backers, Avery 94200 bottom labels, AAR loaded waybills (white/pink), Form 151 empty bills, and Form 156 bad order slips.
-  2. **Micro-Mark Pocket Waybills (2" x 3" Single-Move)** — Single-shipment 12/sheet loaded waybills and Form 151 empty bills.
+- **Web Dashboard (`OpsTools`)**: [http://localhost:8000](http://localhost:8000) — Roster summary, interactive 1:1 Virtual Baseball Card Sleeve alignment simulator, and print actions segregated into five workflow sections:
+  1. **Baseball Card Sleeve System (2.5" x 3.5")** — Backers, Avery 94200 labels (default Top / Below Heading or classic Bottom), AAR loaded waybills (white/pink), Form 151 empty bills, Form 156 bad order slips, and Sleeve Overlay Slips.
+  2. **Micro-Mark Pocket Waybills (2" x 3" Single-Move)** — Micro-Mark Single Cycle Waybills (12/sheet) and Form 151 empty bills (with top `CAR INITIAL` / `CAR NUMBER`).
   3. **Micro-Mark 4-Cycle Waybills (2" x 3" Pockets)** — Foldover (6/sheet) and Double-Sided Duplex (12/sheet) rotating waybills.
   4. **Scheduled Operations & Train Crew Documents** — Switch lists, yard lists, active staging sheets, car float manifests, Employee Timetable, Dispatcher's Train Sheet, and layout topology.
   5. **Blank Dispatching & Operator Forms (Pad Slips)** — Form 19 Train Orders, Clearance Card Form A, and Track Warrants.
@@ -354,7 +361,7 @@ Then open in your browser:
 | Component | Recommended Supply | Dimensions / Specs | Notes |
 | :--- | :--- | :--- | :--- |
 | **Car Card Sleeves** | **Ultra-PRO** or **BCW** standard clear card sleeves | 2.5" x 3.5" (standard trading card size) | Soft "penny sleeves" or premium clear deck protector sleeves. |
-| **Bottom Sleeve Labels** | **Avery Presta 94200** (or **Avery 5160 / 8160**) | 1" x 2-5/8" (30 per sheet, 3 x 10) | **Glossy Clear** labels (e.g., Avery 94200 Clear / 18660) are recommended for a seamless look on clear sleeves. White matte labels also work. |
+| **Sleeve Labels** | **Avery Presta 94200** (or **Avery 5160 / 8160**) | 1" x 2-5/8" (30 per sheet, 3 x 10) | **Glossy Clear** labels (e.g., Avery 94200 Clear / 18660) are recommended for a seamless look on clear sleeves. Defaults to Top / Below Heading 2-row grid; bottom classic mode also supported. |
 | **Card Backers** | 65 lb to 110 lb white cardstock | 8.5" x 11" (9 cards per sheet, 3 x 3) | Slipped permanently into the sleeve behind inserted waybills. |
 | **Prototype Waybills (Sleeves)** | 20–24 lb bond paper or 65 lb cardstock | 8.5" x 11" (9 bills per sheet, 3 x 3) | Slipped into 2.5" x 3.5" sleeves in decks of 3–5 varied prototype shipments per car; bottom clear area leaves car marks visible. |
 | **Micro-Mark Pocket Waybills (2" x 3")** | 20–24 lb bond paper or 65 lb cardstock | 8.5" x 11" (12 single-move bills per sheet, 4 x 3) | Sized for standard 2" x 3" Micro-Mark car card pockets (`--micromark`); also available for Form 151 empty bills (`ops empty-bills --micromark`). |

@@ -195,8 +195,9 @@ Following Tony Thompson's prototype waybill practices, `opsTools` automatically 
 | **Burlington Route** (`CB&Q`, `CBQ`, `BURLINGTON`) | `195 BURLINGTON ROUTE 195` | `Form 14-B` | Classic serif header, open-sided AAR grid |
 | **Great Northern** (`GN`, `GREAT NORTHERN`) | `310 GREAT NORTHERN RY. CO. 310` | `Form 1205` | Sans-serif header, open-sided AAR grid |
 
-- **Open-Sided AAR Layout**: Organized with a 50/50 two-column grid (`TO STATION STATE` &bull; `FROM STATION STATE`), full-width `CONSIGNEE AND ADDRESS` and `SHIPPER`, `ROUTE` paired with stacked `AAR CLASS` and `LENGTH/CAPY` sub-boxes, and full-width `COMMODITY` and `INSTRUCTIONS` sections.
-- **Sleeve Label Clearance**: The bottom margin (0.42"–0.55") of each waybill is kept unprinted so the sleeve exterior car label never covers any text (with a subtle screen-only dashed guideline that disappears when printed).
+- **Open-Sided AAR Layout**: Organized with a 50/50 two-column grid (`TO STATION STATE` &bull; `FROM STATION STATE`), full-width `CONSIGNEE AND ADDRESS` and `SHIPPER`, `ROUTE` paired with `STOP THIS CAR AT` (or `AAR CLASS` / `LENGTH/CAPY` in classic bottom mode), full-width `COMMODITY`, **Gross / Tare / Net** weight block, and `INSTRUCTIONS` sections.
+- **Sleeve Label Placement (Top Default / Bottom Classic)**: All 2.5" x 3.5" sleeve cards (`waybills`, `empty-bills`, `bad-orders`, `overlays`, `cards backer`, and `cards label`) default to **Top / Below Heading** placement with framed `CAR INITIAL | CAR NUMBER` and `AAR CLASS | LENGTH / CAPY` target boxes below the form title so clear sleeve labels align cleanly over every insert. Pass `--label-position bottom` (or `?label=bottom` in the web UI) for the classic bottom clearance zone.
+- **Handling & Inbound Interchange Rubber Stamps**: Loaded waybills automatically render tilted handling stamps (`PERISHABLE`, `WEIGH`, `DANGEROUS`, `DO NOT HUMP`, `RUSH`) plus circular and oval **inbound interchange stamps** (blue/teal/indigo ink) parsed from interline `route` strings (e.g., `ATSF - STOCKTON - SP` on an SP layout), while outbound/direct moves stay unstamped.
 - **Perishable Freight Pink Stock**: Any waybill assigned to a refrigerator car (`car_aar_type: "RS"` or `"RP"`) or containing icing/refrigeration instructions is automatically titled **`PERISHABLE WAYBILL`** and printed on authentic **pink paper stock** (`#fdf0f2`). If you use physical pink cardstock or paper, use `ops waybills --separate-perishable` (or the in-browser `Pink Paper` filter) and check the **"Pre-colored Paper"** toggle to save colored ink!
 
 ---
@@ -494,9 +495,10 @@ ops switchlist \
    ops waybills --output output/prototype_waybills.html
    ops waybills --separate-perishable --output output/prototype_waybills.html
 
-   # Empty car bills (canary yellow stock) & bad order slips (coral stock)
+   # Empty car bills (canary yellow stock), bad order slips (coral stock), & overlay slips
    ops empty-bills --output output/empty_car_bills.html
    ops bad-orders --output output/bad_order_slips.html
+   ops overlays --output output/overlay_slips.html
    ```
    Print on bond paper or light cardstock, cut out, and slip into the top opening of the sleeve in front of the backer card. When the car delivers or moves empty, simply swap or cycle the insert!
 
@@ -558,10 +560,10 @@ For most model railroad operations, assigning a **deck of 3 to 6 varied shipment
 
 If you use traditional **2.0" x 3.0" Micro-Mark car card pockets** (or prefer rotating four-sided cards instead of stacked single-move inserts), `opsTools` can pair sequential shipments per car into **4-cycle waybills** supporting two print workflows:
 
-- **Foldover 4-Cycle (`ops waybills --four-cycle` / `/print/waybills-4cycle`)**: Prints 6 cards per Letter page (`4.0" x 3.0"` unfolded). Cycles 1–2 sit on the left half and inverted Cycles 3–4 on the right half; cut the outer dashed box and fold vertically along the center fold line to fit a 2.0" x 3.0" pocket.
+- **Foldover 4-Cycle (`ops waybills --four-cycle` / `/print/waybills-4cycle`)**: Prints 6 cards per Letter page (`4.0" x 3.0"` unfolded) with numeric `1`–`4` badges, stacked labels, multi-line `LADING`, and opaque canary empty quadrants. Cycles 1–2 sit on the left half and inverted Cycles 3–4 on the right half; cut the outer dashed box and fold vertically along the center fold line to fit a 2.0" x 3.0" pocket.
 - **Double-Sided Duplex 4-Cycle (`ops waybills --four-cycle --double-sided` / `/print/waybills-4cycle-duplex`)**: Prints 12 cards per sheet in a 4x3 grid (Cycles 1–2 on the front page, horizontally mirrored Cycles 3–4 on the back page). Choose **"Flip on Long Edge"** in your printer's duplex dialog so front and back cycles align cleanly when cut.
 
-Single-move 2.0" x 3.0" waybills (`--micromark` / `/print/waybills-micromark`) and empty car bills (`ops empty-bills --micromark` / `/print/empty-micromark`) are also available in a 4x3 grid (12 per sheet):
+Single-move 2.0" x 3.0" waybills (`--micromark` / `/print/waybills-micromark`) and empty car bills (`ops empty-bills --micromark` / `/print/empty-micromark`) include top `CAR INITIAL` / `CAR NUMBER` boxes and are also available in a 4x3 grid (12 per sheet):
 
 - **Cycle 1 (Inbound Load)**: Off-layout shipper delivers raw materials to an on-layout industry.
 - **Cycle 2 (Outbound Load)**: On-layout industry ships finished products to an off-layout consignee.

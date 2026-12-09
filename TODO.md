@@ -102,6 +102,7 @@ Gaps identified against Tony Thompson's [*Waybills, Part 100: a guide*](https://
   - [ ] Printable Weigh Slips / Scale Tickets.
 - [x] **Simulated Rubber Stamps on Waybills** *(Parts 29, 63, 73)*:
   - [x] Optional angled ink-stamp overlays (`PERISHABLE`, `DO NOT HUMP`, `WEIGH`, `DANGEROUS`, `RUSH`, and custom stamps with toolbar toggle).
+  - [x] Circular & oval inbound interchange stamps (blue/teal/indigo ink) auto-inferred from interline `route` strings.
 - [ ] **Specialized Cards & Non-Commercial Traffic** *(Parts 23, 31, 38, 43, 48)*:
   - [ ] Dedicated 2.5" x 3.5" Caboose assignment / pool cards.
   - [ ] MOW / Company Service non-revenue waybills (ballast, ties, company fuel, outfit cars).
