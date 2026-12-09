@@ -226,7 +226,7 @@ def cmd_cards_backer(args):
     layout = _get_layout(args)
     _, roster_path, _ = resolve_layout_files(layout_dir=getattr(args, "layout_dir", None), roster_file=args.roster)
     cars = load_roster_file(roster_path)
-    label_pos = getattr(args, "label_position", "bottom")
+    label_pos = getattr(args, "label_position", "top")
     html = render_sleeve_backers(cars, label_position=label_pos)
     out = _resolve_out(args, "sleeve_backers.html", layout=layout)
     out.parent.mkdir(parents=True, exist_ok=True)
@@ -238,7 +238,7 @@ def cmd_cards_label(args):
     layout = _get_layout(args)
     _, roster_path, _ = resolve_layout_files(layout_dir=getattr(args, "layout_dir", None), roster_file=args.roster)
     cars = load_roster_file(roster_path)
-    label_pos = getattr(args, "label_position", "bottom")
+    label_pos = getattr(args, "label_position", "top")
     html = render_sleeve_labels(cars, label_position=label_pos)
     out = _resolve_out(args, "sleeve_labels.html", layout=layout)
     out.parent.mkdir(parents=True, exist_ok=True)
@@ -336,7 +336,7 @@ def cmd_empty_bills(args):
 
     is_micromark = getattr(args, "micromark", False) or getattr(args, "size", "standard") in ("micromark", "2x3")
     default_filename = "micromark_empty_car_bills.html" if is_micromark else "empty_car_bills.html"
-    label_pos = getattr(args, "label_position", "bottom")
+    label_pos = getattr(args, "label_position", "top")
     if is_micromark:
         html = render_micromark_empty_car_bills(empty_cars)
     else:
@@ -352,7 +352,7 @@ def cmd_bad_orders(args):
     layout = _get_layout(args)
     _, _, traffic_path = resolve_layout_files(layout_dir=getattr(args, "layout_dir", None), traffic_file=args.traffic)
     bad_orders = load_traffic_bundle(traffic_path)["bad_orders"]
-    html = render_bad_orders(bad_orders, label_position=getattr(args, "label_position", "bottom"))
+    html = render_bad_orders(bad_orders, label_position=getattr(args, "label_position", "top"))
     out = _resolve_out(args, "bad_order_slips.html", layout=layout)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(html, encoding="utf-8")
@@ -369,7 +369,7 @@ def cmd_overlay_slips(args):
     slip_filter = getattr(args, "type", "all")
     if slip_filter and slip_filter != "all":
         slips = [s for s in slips if (s.slip_type.value if hasattr(s.slip_type, "value") else s.slip_type) == slip_filter]
-    html = render_overlay_slips(slips, label_position=getattr(args, "label_position", "bottom"))
+    html = render_overlay_slips(slips, label_position=getattr(args, "label_position", "top"))
     out = _resolve_out(args, "overlay_slips.html", layout=layout)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(html, encoding="utf-8")
@@ -913,12 +913,12 @@ def build_parser():
     cards_subs = p_cards.add_subparsers(dest="cards_sub")
 
     p_backer = cards_subs.add_parser("backer", parents=[p_layout_opts], help="Render 2.5x3.5 sleeve backer cards")
-    p_backer.add_argument("--label-position", choices=["bottom", "top"], default="bottom", help="Sleeve label clearance position: 'bottom' (classic) or 'top' (later style)")
+    p_backer.add_argument("--label-position", choices=["bottom", "top"], default="top", help="Sleeve label clearance position: 'top' (default, later style) or 'bottom' (classic)")
     p_backer.add_argument("--output", "-o", default=None, help="Output HTML path (default: <out-dir>/sleeve_backers.html)")
     p_backer.set_defaults(func=cmd_cards_backer)
 
     p_label = cards_subs.add_parser("label", parents=[p_layout_opts], help="Render Avery Presta 94200 (1x2-5/8) sleeve labels")
-    p_label.add_argument("--label-position", choices=["bottom", "top"], default="bottom", help="Sleeve label placement: 'bottom' (classic) or 'top' (later style)")
+    p_label.add_argument("--label-position", choices=["bottom", "top"], default="top", help="Sleeve label placement: 'top' (default, later style) or 'bottom' (classic)")
     p_label.add_argument("--output", "-o", default=None, help="Output HTML path (default: <out-dir>/sleeve_labels.html)")
     p_label.set_defaults(func=cmd_cards_label)
 
@@ -940,13 +940,13 @@ def build_parser():
     p_mt = subparsers.add_parser("empty-bills", parents=[p_layout_opts], help="Render empty car / home route bills")
     p_mt.add_argument("--size", choices=["standard", "2.5x3.5", "micromark", "2x3"], default="standard", help="Empty car bill size: 'standard' (2.5x3.5 sleeve, 9/sheet) or 'micromark' (2x3 Micro-Mark pocket, 12/sheet)")
     p_mt.add_argument("--micromark", "-m", action="store_true", help="Render 2x3 inch Micro-Mark sized empty car bills (12 per sheet)")
-    p_mt.add_argument("--label-position", choices=["bottom", "top"], default="bottom", help="Sleeve label clearance position for 2.5x3.5 empty bills: 'bottom' (classic) or 'top' (later style)")
+    p_mt.add_argument("--label-position", choices=["bottom", "top"], default="top", help="Sleeve label clearance position for 2.5x3.5 empty bills: 'top' (default, later style) or 'bottom' (classic)")
     p_mt.add_argument("--output", "-o", default=None, help="Output HTML path (default: <out-dir>/empty_car_bills.html or micromark_empty_car_bills.html)")
     p_mt.set_defaults(func=cmd_empty_bills)
 
     # bad-orders
     p_bo = subparsers.add_parser("bad-orders", parents=[p_layout_opts], help="Render bad order overlay slips")
-    p_bo.add_argument("--label-position", choices=["bottom", "top"], default="bottom", help="Sleeve label clearance position: 'bottom' (classic) or 'top' (later style)")
+    p_bo.add_argument("--label-position", choices=["bottom", "top"], default="top", help="Sleeve label clearance position: 'top' (default, later style) or 'bottom' (classic)")
     p_bo.add_argument("--output", "-o", default=None, help="Output HTML path (default: <out-dir>/bad_order_slips.html)")
     p_bo.set_defaults(func=cmd_bad_orders)
 
@@ -963,7 +963,7 @@ def build_parser():
         default="all",
         help="Filter overlay slips by type (default: all)",
     )
-    p_ov.add_argument("--label-position", choices=["bottom", "top"], default="bottom", help="Sleeve label clearance position: 'bottom' (classic) or 'top' (later style)")
+    p_ov.add_argument("--label-position", choices=["bottom", "top"], default="top", help="Sleeve label clearance position: 'top' (default, later style) or 'bottom' (classic)")
     p_ov.add_argument("--output", "-o", default=None, help="Output HTML path (default: <out-dir>/overlay_slips.html)")
     p_ov.set_defaults(func=cmd_overlay_slips)
 

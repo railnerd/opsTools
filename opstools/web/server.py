@@ -286,11 +286,11 @@ class OpsHttpHandler(http.server.BaseHTTPRequestHandler):
                 html = template.render(sheet=conductor_sheet, trains=data["trains"])
                 self._send_html(html)
             elif path == "/print/backers":
-                label_pos = query.get("label_position", query.get("label", ["bottom"]))[0].lower()
+                label_pos = query.get("label_position", query.get("label", ["top"]))[0].lower()
                 html = render_sleeve_backers(data["cars"], label_position=label_pos)
                 self._send_html(html)
             elif path == "/print/labels":
-                label_pos = query.get("label_position", query.get("label", ["bottom"]))[0].lower()
+                label_pos = query.get("label_position", query.get("label", ["top"]))[0].lower()
                 html = render_sleeve_labels(data["cars"], label_position=label_pos)
                 self._send_html(html)
             elif path in (
@@ -353,16 +353,16 @@ class OpsHttpHandler(http.server.BaseHTTPRequestHandler):
                 if "micromark" in path or eb_size in ("micromark", "2x3", "mm"):
                     html = render_micromark_empty_car_bills(data["empty_cars"])
                 else:
-                    label_pos = query.get("label_position", query.get("label", ["bottom"]))[0].lower()
+                    label_pos = query.get("label_position", query.get("label", ["top"]))[0].lower()
                     html = render_empty_car_bills(data["empty_cars"], label_position=label_pos)
                 self._send_html(html)
             elif path in ("/print/badorders", "/print/bad-orders"):
-                label_pos = query.get("label_position", query.get("label", ["bottom"]))[0].lower()
+                label_pos = query.get("label_position", query.get("label", ["top"]))[0].lower()
                 html = render_bad_orders(data["bad_orders"], label_position=label_pos)
                 self._send_html(html)
             elif path in ("/print/overlays", "/print/overlay-slips", "/overlays"):
                 slip_type = query.get("type", ["all"])[0].lower()
-                label_pos = query.get("label_position", query.get("label", ["bottom"]))[0].lower()
+                label_pos = query.get("label_position", query.get("label", ["top"]))[0].lower()
                 slips = data["overlay_slips"]
                 if slip_type != "all":
                     slips = [

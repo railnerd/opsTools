@@ -26,10 +26,10 @@ def get_jinja_env() -> Environment:
 
 
 def _norm_label_pos(label_position: str) -> str:
-    return "top" if (label_position or "").strip().lower() == "top" else "bottom"
+    return "bottom" if (label_position or "").strip().lower() == "bottom" else "top"
 
 
-def render_sleeve_backers(cars: List[Car], label_position: str = "bottom") -> str:
+def render_sleeve_backers(cars: List[Car], label_position: str = "top") -> str:
     """
     Renders 2.5" x 3.5" cardstock backer inserts for baseball card sleeves.
     Prints 9 cards per 8.5" x 11" page (3x3 grid) with cut guidelines.
@@ -39,7 +39,7 @@ def render_sleeve_backers(cars: List[Car], label_position: str = "bottom") -> st
     return template.render(cars=cars, label_position=_norm_label_pos(label_position))
 
 
-def render_sleeve_labels(cars: List[Car], label_position: str = "bottom") -> str:
+def render_sleeve_labels(cars: List[Car], label_position: str = "top") -> str:
     """
     Renders 1" x 2-5/8" Avery Presta 94200 (or 5160/8160) adhesive labels for clear sleeves (30 per sheet).
     """
@@ -116,7 +116,7 @@ def render_micromark_4cycle_waybills(waybills: List[WaybillRecord], double_sided
 def render_empty_car_bills(
     empty_cars: List[EmptyCarRecord],
     size: str = "standard",
-    label_position: str = "bottom",
+    label_position: str = "top",
 ) -> str:
     """
     Renders empty car / home route bills on yellow/manila stock.
@@ -144,7 +144,7 @@ def render_micromark_empty_car_bills(empty_cars: List[EmptyCarRecord]) -> str:
 render_empty_car_waybills = render_empty_car_bills
 
 
-def render_bad_orders(bad_orders: List[BadOrderRecord], label_position: str = "bottom") -> str:
+def render_bad_orders(bad_orders: List[BadOrderRecord], label_position: str = "top") -> str:
     """
     Renders bad order slips with red/salmon styling.
     """
@@ -153,7 +153,7 @@ def render_bad_orders(bad_orders: List[BadOrderRecord], label_position: str = "b
     return template.render(bad_orders=bad_orders, label_position=_norm_label_pos(label_position))
 
 
-def render_overlay_slips(overlay_slips: List[OverlaySlipRecord], label_position: str = "bottom") -> str:
+def render_overlay_slips(overlay_slips: List[OverlaySlipRecord], label_position: str = "top") -> str:
     """
     Renders 2.5" x 3.5" special-action sleeve overlay slips
     (Diversion, Hold, Off-Spot, Stop-Off, Clean-Out) in a 3x3 Letter grid.
