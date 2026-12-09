@@ -482,6 +482,14 @@ def test_label_position_bottom_and_top():
     assert "CAR NUMBER" in wb_top
     assert "STOP THIS CAR AT" in wb_top
 
+    eb_top = render_empty_car_bills(eb)
+    assert "CAR INITIAL" in eb_top
+    assert "CAR NUMBER" in eb_top
+
+    bo_top = render_bad_orders(bo)
+    assert "CAR INITIAL" in bo_top
+    assert "CAR NUMBER" in bo_top
+
 
 def test_render_switch_lists():
     move = SwitchMove(

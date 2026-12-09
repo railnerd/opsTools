@@ -162,8 +162,43 @@
   }
   .top-label-clearance {
     display: none;
-    height: 0.56in;
-    border-bottom: 1px solid rgba(0, 0, 0, 0.25);
+  }
+  .top-car-id-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    height: 0.36in;
+    border-bottom: 1px solid #111;
+  }
+  .top-car-spec-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    height: 0.22in;
+    border-bottom: 1.5px double #111;
+  }
+  .top-car-col-left {
+    border-right: 1px solid #111;
+    padding: 1.5px 3px;
+  }
+  .top-car-col-right {
+    padding: 1.5px 3px;
+  }
+  .top-car-label {
+    font-family: "Helvetica Neue", Arial, sans-serif;
+    font-size: 5pt;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.2px;
+    display: block;
+    line-height: 1;
+  }
+  .top-car-spec-label {
+    font-family: "Helvetica Neue", Arial, sans-serif;
+    font-size: 4.5pt;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.15px;
+    display: block;
+    line-height: 1.05;
   }
   body.label-top .top-label-clearance {
     display: block;
@@ -219,7 +254,16 @@
 
         <div class="main-bill-title">EMPTY CAR BILL</div>
 
-        <div class="top-label-clearance"></div>
+        <div class="top-label-clearance">
+          <div class="top-car-id-row">
+            <div class="top-car-col-left"><span class="top-car-label">CAR INITIAL</span></div>
+            <div class="top-car-col-right"><span class="top-car-label">CAR NUMBER</span></div>
+          </div>
+          <div class="top-car-spec-row">
+            <div class="top-car-col-left"><span class="top-car-spec-label">AAR CLASS</span></div>
+            <div class="top-car-col-right"><span class="top-car-spec-label">LENGTH / CAPY</span></div>
+          </div>
+        </div>
 
         <div class="class-row">
           <div class="class-labels">
