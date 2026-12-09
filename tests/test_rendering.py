@@ -154,6 +154,8 @@ def test_render_micromark_4cycle_waybills():
     assert "cycle-1" in html
     assert '<span class="cycle-badge cycle-1">1</span>' in html
     assert ">Cycle 1<" not in html
+    assert "background: #fcf8c8;" in html
+    assert "rgba(247, 236, 120" not in html
     assert "cycle-2" in html
     assert "cycle-3" in html
     assert "cycle-4" in html
