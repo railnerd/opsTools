@@ -147,26 +147,29 @@
     flex: 1;
     display: flex;
     flex-direction: column;
-    justify-content: space-between;
+    justify-content: flex-start;
     min-height: 0;
   }
   .quad-field {
     border-bottom: 1px solid #888;
-    padding: 0.5px 0 1px 0;
+    padding: 1px 0;
     overflow: hidden;
   }
   .quad-field:last-child {
     border-bottom: none;
   }
   .quad-label {
-    font-size: 4.8pt;
+    display: block;
+    font-size: 4pt;
     font-weight: 900;
     text-transform: uppercase;
     letter-spacing: 0.2px;
     color: #333;
-    margin-right: 3px;
+    line-height: 1;
+    margin-bottom: 0.5px;
   }
   .quad-val-dest {
+    display: block;
     font-size: 8.5pt;
     line-height: 1.05;
     white-space: nowrap;
@@ -174,24 +177,34 @@
     text-overflow: ellipsis;
   }
   .quad-val-line {
+    display: block;
     font-size: 7.2pt;
     line-height: 1.06;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
   }
+  .quad-field.quad-lading {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
   .quad-val-commodity {
-    font-size: 7.5pt;
-    line-height: 1.06;
-    white-space: nowrap;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    white-space: normal;
     overflow: hidden;
-    text-overflow: ellipsis;
+    font-size: 7.5pt;
+    line-height: 1.08;
   }
   .quad-two-col {
     display: flex;
     gap: 4px;
     border-bottom: 1px solid #888;
-    padding: 0.5px 0 1px 0;
+    padding: 1px 0;
   }
   .quad-two-col > div {
     flex: 1;
@@ -283,7 +296,7 @@
       <span class="quad-label">SPOT / TRACK:</span>
       <span class="typewriter quad-val-line">{{ cycle.destination_track or "Team / Industry Track" }}</span>
     </div>
-    <div class="quad-field">
+    <div class="quad-field quad-lading">
       <span class="quad-label">LADING:</span>
       <span class="typewriter quad-val-commodity">{{ cycle.commodity }}</span>
     </div>
