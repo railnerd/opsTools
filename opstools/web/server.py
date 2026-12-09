@@ -228,6 +228,8 @@ def load_app_data():
         "yard_sheet": yard_sheet,
         "float_manifest": float_manifest,
         "mole_sheet": mole_sheet,
+        "home_road": infer_home_road_code(layout.railroad_name),
+        "home_stations": [s.name for s in layout.stations],
         "paths": {
             "layout": str(layout_path),
             "roster": str(roster_path),
