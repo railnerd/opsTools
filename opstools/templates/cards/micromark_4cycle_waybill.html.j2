@@ -98,11 +98,13 @@
     flex-shrink: 0;
   }
   .cycle-badge {
-    font-size: 5.5pt;
+    font-size: 7pt;
     font-weight: 900;
     background: #111;
     color: #fff;
-    padding: 1px 3.5px;
+    padding: 1px 4px;
+    min-width: 14px;
+    text-align: center;
     border-radius: 2px;
     text-transform: uppercase;
     white-space: nowrap;
@@ -118,7 +120,7 @@
     line-height: 1;
   }
   .quad-carrier-name {
-    font-size: 4.5pt;
+    font-size: 5.5pt;
     font-weight: 900;
     text-transform: uppercase;
     white-space: nowrap;
@@ -126,13 +128,13 @@
     text-overflow: ellipsis;
   }
   .quad-wb-num {
-    font-size: 4.2pt;
+    font-size: 5pt;
     font-weight: 700;
     color: #222;
     font-family: "Courier New", Courier, monospace;
   }
   .quad-aar-pill {
-    font-size: 5.8pt;
+    font-size: 6.8pt;
     font-weight: 900;
     border: 1px solid #000;
     padding: 0.5px 3px;
@@ -157,7 +159,7 @@
     border-bottom: none;
   }
   .quad-label {
-    font-size: 4pt;
+    font-size: 4.8pt;
     font-weight: 900;
     text-transform: uppercase;
     letter-spacing: 0.2px;
@@ -165,21 +167,21 @@
     margin-right: 3px;
   }
   .quad-val-dest {
-    font-size: 7.2pt;
+    font-size: 8.5pt;
     line-height: 1.05;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
   }
   .quad-val-line {
-    font-size: 6.2pt;
+    font-size: 7.2pt;
     line-height: 1.06;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
   }
   .quad-val-commodity {
-    font-size: 6.4pt;
+    font-size: 7.5pt;
     line-height: 1.06;
     white-space: nowrap;
     overflow: hidden;
@@ -204,7 +206,7 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
-    font-size: 4pt;
+    font-size: 4.8pt;
     color: #333;
     flex-shrink: 0;
   }
@@ -258,7 +260,7 @@
 {% macro render_quadrant(wb, style, cycle, position_cls) %}
 <div class="cycle-quadrant {{ position_cls }}{% if cycle.is_empty %} cycle-empty{% endif %}">
   <div class="quad-header">
-    <span class="cycle-badge cycle-{{ cycle.cycle_number }}">Cycle {{ cycle.cycle_number }}</span>
+    <span class="cycle-badge cycle-{{ cycle.cycle_number }}">{{ cycle.cycle_number }}</span>
     <div class="quad-carrier-meta">
       <div class="quad-carrier-name">
         {% if cycle.is_empty %}EMPTY CAR MOVE{% else %}{{ style.full_name }}{% endif %}
