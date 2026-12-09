@@ -63,6 +63,8 @@ source .venv/bin/activate
 pip install -e .
 ```
 
+> 📦 **See [INSTALL.md](docs/INSTALL.md)** for global `pipx` / `uv` setup, Windows PowerShell activation, and direct GitHub installation without cloning.
+
 ### 2. Scaffold a New Layout
 
 Initialize clean, commented starter templates in a new directory:
