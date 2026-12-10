@@ -364,7 +364,7 @@
     </div>
     <div class="header-actions">
       <a href="/" class="btn-hdr">&larr; Web Dashboard</a>
-      <a href="/topology" class="btn-hdr" style="color: #2dd4bf; border-color: #0f766e;">🗺️ Topology</a>
+      <a href="/topology" class="btn-hdr" style="color: #2dd4bf; border-color: #0f766e;">Topology</a>
       <a href="/print/train-sheet" target="_blank" class="btn-hdr">Dispatcher Train Sheet</a>
       <a href="/print/timetable" target="_blank" class="btn-hdr">Timetable</a>
       <button onclick="location.reload()" class="btn-hdr btn-hdr-primary">&#8635; Refresh Live</button>
@@ -411,7 +411,7 @@
   <div>
     <div class="section-hdr">
       <h2 class="section-title">
-        <span>🚆 Active Train Fleet &amp; Switching Operations</span>
+        <span>Active Train Fleet &amp; Switching Operations</span>
       </h2>
       <span style="font-size: 0.8rem; color: var(--text-muted);">
         Click "Open Conductor" to step into any train crew's mobile switch list
@@ -463,13 +463,13 @@
 
         <div class="train-actions">
           <a href="/conductor?train={{ sheet.train_id | urlencode }}" class="btn-train btn-train-conductor">
-            📱 Open Conductor View
+            Open Conductor View
           </a>
           <a href="/print/switchlist?train={{ sheet.train_id | urlencode }}" target="_blank" class="btn-train">
-            🖨️ Form 2603
+            Form 2603
           </a>
           <a href="/print/switchlist-half?train={{ sheet.train_id | urlencode }}" target="_blank" class="btn-train">
-            📋 Pocket (4.25&times;11)
+            Pocket (4.25&times;11)
           </a>
         </div>
       </div>
@@ -484,7 +484,7 @@
     <div class="panel-box">
       <div class="section-hdr" style="margin-bottom: 0;">
         <h3 class="section-title">
-          <span>{% if layout.has_car_float %}⚓ Marine &amp; Yard Terminal Status{% else %}🏢 Classification Yard Status{% endif %}</span>
+          <span>{% if layout.has_car_float %}Marine &amp; Yard Terminal Status{% else %}Classification Yard Status{% endif %}</span>
         </h3>
         <a href="/print/yardlist" target="_blank" class="btn-hdr" style="padding: 3px 8px; font-size: 0.72rem;">Print Form 2605</a>
       </div>
@@ -536,7 +536,7 @@
     <div class="panel-box">
       <div class="section-hdr" style="margin-bottom: 0;">
         <h3 class="section-title">
-          <span>🛠️ Bad Order Slips &amp; Rip Track Holds</span>
+          <span>Bad Order Slips &amp; Rip Track Holds</span>
         </h3>
         <a href="/print/bad-orders" target="_blank" class="btn-hdr" style="padding: 3px 8px; font-size: 0.72rem;">Print Form 156</a>
       </div>

@@ -317,20 +317,20 @@
   </div>
   <div class="header-links">
     <a href="/" class="nav-btn">&larr; Web Dashboard</a>
-    <a href="/topology" class="nav-btn">🗺️ Topology</a>
-    <a href="/trainmaster" class="nav-btn">🎖️ TrainMaster</a>
-    <a href="/conductor" class="nav-btn">📱 Conductor</a>
+    <a href="/topology" class="nav-btn">Topology</a>
+    <a href="/trainmaster" class="nav-btn">TrainMaster</a>
+    <a href="/conductor" class="nav-btn">Conductor</a>
   </div>
 </header>
 
 <div class="toolbar">
   <div class="toolbar-actions">
-    <button class="btn btn-save" onclick="saveAllChanges()">💾 Save All Changes</button>
-    <button class="btn btn-primary" onclick="runValidator(true)">🩺 Run Config Doctor</button>
-    <button class="btn btn-teal" onclick="openModal('opsig-modal')">🎲 Auto-Generate from OpSIG</button>
-    <button class="btn btn-amber" onclick="openModal('csv-modal')">📤 Import CSV</button>
+    <button class="btn btn-save" onclick="saveAllChanges()">Save All Changes</button>
+    <button class="btn btn-primary" onclick="runValidator(true)">Run Config Doctor</button>
+    <button class="btn btn-teal" onclick="openModal('opsig-modal')">Auto-Generate from OpSIG</button>
+    <button class="btn btn-amber" onclick="openModal('csv-modal')">Import CSV</button>
     <div class="dropdown">
-      <button class="btn btn-outline" onclick="toggleDownloadMenu(event)">📥 Download YAML / CSV &#9662;</button>
+      <button class="btn btn-outline" onclick="toggleDownloadMenu(event)">Download YAML / CSV &#9662;</button>
       <div class="dropdown-menu" id="download-menu">
         <a href="/export/layout.yaml">layout.yaml</a>
         <a href="/export/roster.yaml">roster.yaml</a>
@@ -354,18 +354,18 @@
 <main>
   <div class="doctor-panel" id="doctor-panel">
     <div style="display: flex; justify-content: space-between; align-items: center;">
-      <strong>🩺 Configuration Doctor Report</strong>
+      <strong>Configuration Doctor Report</strong>
       <button class="btn btn-outline btn-sm" onclick="toggleDoctorPanel()">Hide</button>
     </div>
     <div id="doctor-issues"></div>
   </div>
 
   <div class="tabs">
-    <button class="tab-btn active" data-tab="stations" onclick="switchTab('stations')">🚂 Railroad &amp; Stations</button>
-    <button class="tab-btn" data-tab="trains" onclick="switchTab('trains')">🕐 Scheduled Trains</button>
-    <button class="tab-btn" data-tab="roster" onclick="switchTab('roster')">🚃 Freight Car Roster</button>
-    <button class="tab-btn" data-tab="waybills" onclick="switchTab('waybills')">📋 Loaded Waybills</button>
-    <button class="tab-btn" data-tab="extras" onclick="switchTab('extras')">📜 Empty Bills &amp; ⚠️ Bad Orders</button>
+    <button class="tab-btn active" data-tab="stations" onclick="switchTab('stations')">Railroad &amp; Stations</button>
+    <button class="tab-btn" data-tab="trains" onclick="switchTab('trains')">Scheduled Trains</button>
+    <button class="tab-btn" data-tab="roster" onclick="switchTab('roster')">Freight Car Roster</button>
+    <button class="tab-btn" data-tab="waybills" onclick="switchTab('waybills')">Loaded Waybills</button>
+    <button class="tab-btn" data-tab="extras" onclick="switchTab('extras')">Empty Bills &amp; Bad Orders</button>
   </div>
 
   <!-- TAB 1: Railroad & Stations -->
@@ -430,7 +430,7 @@
     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem; flex-wrap: wrap; gap: 0.5rem;">
       <h3>Loaded Freight Waybills (<span id="waybill-count">0</span>)</h3>
       <div style="display: flex; gap: 0.5rem;">
-        <button class="btn btn-teal" onclick="openModal('opsig-modal')">🎲 Auto-Generate from OpSIG</button>
+        <button class="btn btn-teal" onclick="openModal('opsig-modal')">Auto-Generate from OpSIG</button>
         <button class="btn btn-primary" onclick="addWaybill()">+ Add Waybill</button>
       </div>
     </div>
@@ -459,7 +459,7 @@
 <!-- Auto-Generate OpSIG Modal -->
 <div class="modal-backdrop" id="opsig-modal">
   <div class="modal">
-    <h3>🎲 Auto-Generate Waybills from OpSIG Database</h3>
+    <h3>Auto-Generate Waybills from OpSIG Database</h3>
     <p style="font-size: 0.86rem; color: #475569; margin-bottom: 1rem;">
       Pairs your on-layout industry commodities with real prototype shippers/receivers from the OpSIG database and matches them to your freight car roster.
     </p>
@@ -501,7 +501,7 @@
 <!-- Import CSV Modal -->
 <div class="modal-backdrop" id="csv-modal">
   <div class="modal">
-    <h3>📤 Import Spreadsheet (CSV)</h3>
+    <h3>Import Spreadsheet (CSV)</h3>
     <p style="font-size: 0.86rem; color: #475569; margin-bottom: 1rem;">
       Choose a CSV file exported from Excel, Apple Numbers, or Google Sheets (or paste CSV text below) to load into the editor.
     </p>
@@ -665,13 +665,13 @@ function renderValidation(report) {
   if (!report) return;
   if (report.error_count > 0) {
     pill.className = "status-pill err";
-    pill.textContent = `❌ ${report.error_count} error(s), ${report.warning_count} warning(s)`;
+    pill.textContent = `${report.error_count} error(s), ${report.warning_count} warning(s)`;
   } else if (report.warning_count > 0) {
     pill.className = "status-pill warn";
-    pill.textContent = `⚠️ ${report.warning_count} warning(s) — click to inspect`;
+    pill.textContent = `${report.warning_count} warning(s) — click to inspect`;
   } else {
     pill.className = "status-pill";
-    pill.textContent = "✅ All checks passed";
+    pill.textContent = "All checks passed";
   }
 
   if (!report.issues || report.issues.length === 0) {
@@ -681,7 +681,7 @@ function renderValidation(report) {
   list.innerHTML = report.issues.map(i => `
     <div class="issue-row ${i.severity === 'error' ? 'error' : ''}">
       <strong>[${i.severity.toUpperCase()}] ${escHtml(i.file)} &bull; ${escHtml(i.location)}:</strong> ${escHtml(i.message)}
-      ${i.suggestion ? `<div class="issue-fix">💡 Fix: ${escHtml(i.suggestion)}</div>` : ""}
+      ${i.suggestion ? `<div class="issue-fix">Fix: ${escHtml(i.suggestion)}</div>` : ""}
     </div>
   `).join("");
 }
@@ -798,7 +798,7 @@ function renderTrains() {
   el.innerHTML = trains.map((t, i) => `
     <div class="card">
       <div class="card-head">
-        <strong>🚂 ${escHtml(t.name)}</strong>
+        <strong>${escHtml(t.name)}</strong>
         <button class="btn btn-danger btn-sm" onclick="STATE.layout.trains.splice(${i},1);markDirty();renderTrains()">Delete Train</button>
       </div>
       <div class="form-grid">
@@ -890,7 +890,7 @@ function renderWaybills() {
   el.innerHTML = wbs.map((w, i) => `
     <div class="card">
       <div class="card-head">
-        <strong>📋 ${escHtml(w.waybill_number || `Waybill #${i+1}`)} &mdash; ${escHtml(w.car_reporting_marks || '')} ${escHtml(w.car_number || '')} (${escHtml(w.commodity)})</strong>
+        <strong>${escHtml(w.waybill_number || `Waybill #${i+1}`)} &mdash; ${escHtml(w.car_reporting_marks || '')} ${escHtml(w.car_number || '')} (${escHtml(w.commodity)})</strong>
         <button class="btn btn-danger btn-sm" onclick="STATE.waybills.splice(${i},1);markDirty();renderWaybills()">Delete Waybill</button>
       </div>
       <div class="form-grid">
@@ -947,7 +947,7 @@ function renderExtras() {
     : empties.map((e, i) => `
       <div class="track-box">
         <div class="track-box-head">
-          <strong>📜 ${escHtml(e.reporting_marks)} ${escHtml(e.car_number)} (${escHtml(e.aar_type)})</strong>
+          <strong>${escHtml(e.reporting_marks)} ${escHtml(e.car_number)} (${escHtml(e.aar_type)})</strong>
           <button class="btn btn-danger btn-sm" onclick="STATE.empty_cars.splice(${i},1);markDirty();renderExtras()">Remove</button>
         </div>
         <div class="form-grid">
@@ -969,7 +969,7 @@ function renderExtras() {
     : bos.map((b, i) => `
       <div class="track-box">
         <div class="track-box-head">
-          <strong>⚠️ ${escHtml(b.reporting_marks)} ${escHtml(b.car_number)} &mdash; ${escHtml(b.defect)}</strong>
+          <strong>${escHtml(b.reporting_marks)} ${escHtml(b.car_number)} &mdash; ${escHtml(b.defect)}</strong>
           <button class="btn btn-danger btn-sm" onclick="STATE.bad_orders.splice(${i},1);markDirty();renderExtras()">Remove</button>
         </div>
         <div class="form-grid">

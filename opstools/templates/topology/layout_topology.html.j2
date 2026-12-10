@@ -400,15 +400,15 @@
 <header class="controls-bar">
   <div class="brand-group">
     <div>
-      <div class="brand-title">🗺️ {{ layout.railroad_name }} &bull; Layout Topology Chart</div>
+      <div class="brand-title">{{ layout.railroad_name }} &bull; Layout Topology Chart</div>
       <div class="brand-sub">Division: {{ layout.division_name | default("Main Division") }} &bull; Era: {{ layout.era | default("October 1953") }}</div>
     </div>
   </div>
   <div class="btn-group">
-    <button class="btn btn-print" onclick="window.print()">🖨️ Print Track Chart</button>
-    <button class="btn" id="btn-toggle-mermaid" onclick="toggleMermaid()">📊 View Mermaid Code</button>
-    <button class="btn" onclick="copyMermaid()">📋 Copy Mermaid</button>
-    <a href="/trainmaster" class="btn" style="background: #b45309; border-color: #f59e0b;">🎖️ TrainMaster</a>
+    <button class="btn btn-print" onclick="window.print()">Print Track Chart</button>
+    <button class="btn" id="btn-toggle-mermaid" onclick="toggleMermaid()">View Mermaid Code</button>
+    <button class="btn" onclick="copyMermaid()">Copy Mermaid</button>
+    <a href="/trainmaster" class="btn" style="background: #b45309; border-color: #f59e0b;">TrainMaster</a>
     <a href="/" class="btn">&larr; Web Dashboard</a>
   </div>
 </header>
@@ -459,7 +459,7 @@
     <!-- Staging Mole Callout -->
     <div class="callout-box staging">
       <div class="callout-title">
-        <span>🦔 Active Staging Mole &amp; Off-Layout Gateway Yards</span>
+        <span>Active Staging Mole &amp; Off-Layout Gateway Yards</span>
       </div>
       <p class="callout-desc">
         Active staging allows trains to arrive from and depart to the outside world, honoring John Armstrong's classic 1978 concept of <em>"The Mole"</em>. Sleeve waybill packs are turned and staged between operating sessions.
@@ -479,7 +479,7 @@
     {% if layout.has_car_float %}
     <div class="callout-box float">
       <div class="callout-title">
-        <span>🚢 Marine Transportation &amp; Car Float Slips</span>
+        <span>Marine Transportation &amp; Car Float Slips</span>
       </div>
       <p class="callout-desc">
         Marine transfer aprons connect the railroad to isolated island terminals or foreign railroads across deepwater harbors. Form 3201 tracks Port &amp; Starboard barge trim to prevent vessel list.
@@ -488,7 +488,7 @@
         {% for stn, trk in stats.float_tracks %}
         <span class="pill pill-float">{{ stn.name }}: {{ trk.name }} (Cap: {{ trk.capacity_cars }} cars)</span>
         {% if trk.idler_required %}
-        <span class="pill pill-warn">⚠️ Reach/Idler Flat Required (Engine weight restricted)</span>
+        <span class="pill pill-warn">Reach/Idler Flat Required (Engine weight restricted)</span>
         {% endif %}
         {% endfor %}
         {% for m in layout.marine_transfers %}
@@ -501,7 +501,7 @@
     {% if not layout.has_staging and not layout.has_car_float %}
     <div class="callout-box" style="background: rgba(30, 41, 59, 0.4); border-color: #475569; grid-column: 1 / -1;">
       <div class="callout-title" style="color: #cbd5e1;">
-        <span>🏢 Classification &amp; Foreign Interchanges</span>
+        <span>Classification &amp; Foreign Interchanges</span>
       </div>
       <p class="callout-desc">
         {{ layout.railroad_name }} handles direct interchange with foreign connections: <strong>{{ stats.foreign_railroads | join(', ') if stats.foreign_railroads else 'Local Junctions' }}</strong>.
@@ -522,7 +522,7 @@
   <!-- Mermaid Code Drawer (Hidden by default) -->
   <div id="mermaid-view">
     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
-      <span style="font-weight: 800; font-size: 0.85rem; color: #fff;">📊 Mermaid Flowchart Diagram Syntax (graph LR)</span>
+      <span style="font-weight: 800; font-size: 0.85rem; color: #fff;">Mermaid Flowchart Diagram Syntax (graph LR)</span>
       <button class="btn" style="padding: 2px 8px; font-size: 0.72rem;" onclick="copyMermaid()">Copy to Clipboard</button>
     </div>
     <div class="mermaid-code-box" id="mermaid-text">{{ mermaid_code }}</div>
@@ -532,7 +532,7 @@
   <div class="schematic-section">
     <div class="schematic-hdr">
       <div class="schematic-title">
-        <span>🛤️ Condensed Schematic Profile &amp; Track Chart</span>
+        <span>Condensed Schematic Profile &amp; Track Chart</span>
       </div>
       <div style="font-size: 0.75rem; color: var(--text-muted);">
         Scale: West-to-East Sequential Order &bull; Scroll horizontally to inspect full route
@@ -545,7 +545,7 @@
 
   <!-- Station By Station Breakdown -->
   <div class="section-hdr">
-    <h2 class="section-title">🏢 Station Track Roll Call &amp; Industry Capacities</h2>
+    <h2 class="section-title">Station Track Roll Call &amp; Industry Capacities</h2>
     <span style="font-size: 0.8rem; color: var(--text-muted);">
       {{ layout.stations | length }} Stations along the line
     </span>
@@ -561,7 +561,7 @@
         <div style="text-align: right;">
           <div class="stn-mp">{% if stn.milepost is not none %}MP {{ "%.1f"|format(stn.milepost) }}{% else %}#{{ stn.order }}{% endif %}</div>
           {% if stn.train_order_office %}
-          <div style="font-size: 0.68rem; color: #f87171; font-weight: 700;">🚩 Open TO</div>
+          <div style="font-size: 0.68rem; color: #f87171; font-weight: 700;">Open TO</div>
           {% endif %}
         </div>
       </div>
@@ -582,13 +582,13 @@
           <div class="track-main">
             <div class="track-name">{{ trk.name }}</div>
             {% if trk.industry_name %}
-            <div class="track-detail" style="color: #cbd5e1;">🏭 {{ trk.industry_name }}</div>
+            <div class="track-detail" style="color: #cbd5e1;">{{ trk.industry_name }}</div>
             {% endif %}
             {% if trk.connecting_railroads %}
-            <div class="track-detail" style="color: #fef08a;">🔄 Connecting RRs: {{ trk.connecting_railroads | join(', ') }}</div>
+            <div class="track-detail" style="color: #fef08a;">Connecting RRs: {{ trk.connecting_railroads | join(', ') }}</div>
             {% endif %}
             {% if trk.idler_required %}
-            <div class="track-detail" style="color: #fca5a5; font-weight: 700;">⚠️ Idler Flatcar Reach Required</div>
+            <div class="track-detail" style="color: #fca5a5; font-weight: 700;">Idler Flatcar Reach Required</div>
             {% endif %}
             {% if trk.commodities_received or trk.commodities_shipped %}
             <div class="track-detail">
@@ -599,19 +599,19 @@
           </div>
           <div style="text-align: right;">
             {% if t_type == "staging" %}
-            <span class="badge-type badge-staging">🦔 Staging ({{ trk.capacity_cars }}c)</span>
+            <span class="badge-type badge-staging">Staging ({{ trk.capacity_cars }}c)</span>
             {% elif t_type == "car_float" %}
-            <span class="badge-type badge-float">🚢 Float ({{ trk.capacity_cars }}c)</span>
+            <span class="badge-type badge-float">Float ({{ trk.capacity_cars }}c)</span>
             {% elif t_type == "interchange" %}
-            <span class="badge-type badge-interchange">🔄 Interch ({{ trk.capacity_cars }}c)</span>
+            <span class="badge-type badge-interchange">Interch ({{ trk.capacity_cars }}c)</span>
             {% elif t_type == "siding" %}
-            <span class="badge-type badge-siding">⏸️ Siding ({{ trk.capacity_cars }}c)</span>
+            <span class="badge-type badge-siding">Siding ({{ trk.capacity_cars }}c)</span>
             {% elif t_type == "yard" %}
-            <span class="badge-type badge-yard">🏢 Yard ({{ trk.capacity_cars }}c)</span>
+            <span class="badge-type badge-yard">Yard ({{ trk.capacity_cars }}c)</span>
             {% elif t_type == "team" %}
-            <span class="badge-type badge-team">📦 Team ({{ trk.capacity_cars }}c)</span>
+            <span class="badge-type badge-team">Team ({{ trk.capacity_cars }}c)</span>
             {% else %}
-            <span class="badge-type badge-industry">🏭 Spur ({{ trk.capacity_cars }}c)</span>
+            <span class="badge-type badge-industry">Spur ({{ trk.capacity_cars }}c)</span>
             {% endif %}
           </div>
         </li>
@@ -634,7 +634,7 @@
       btn.innerText = '✕ Hide Mermaid';
     } else {
       el.style.display = 'none';
-      btn.innerText = '📊 View Mermaid Code';
+      btn.innerText = 'View Mermaid Code';
     }
   }
 
