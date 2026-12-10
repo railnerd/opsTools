@@ -275,6 +275,8 @@ def test_all_print_templates_share_base_css():
     for html in pages:
         assert html.count(".controls-bar {") == 1
         assert html.count(".btn-print {") == 1
+        assert "forceSafariRepaint" in html
+        assert "afterprint" in html
         assert "{%" not in html and "{{" not in html
 
 

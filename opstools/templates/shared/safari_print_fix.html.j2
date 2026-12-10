@@ -1,0 +1,67 @@
+<script>
+(function () {
+  var needsRepaint = false;
+  var repaintTimer = null;
+
+  function forceSafariRepaint() {
+    if (!needsRepaint) return;
+    needsRepaint = false;
+    var sx = window.scrollX || window.pageXOffset || 0;
+    var sy = window.scrollY || window.pageYOffset || 0;
+    var root = document.documentElement;
+    var body = document.body;
+    if (body) {
+      var prevDisplay = body.style.display;
+      body.style.display = 'none';
+      void body.offsetHeight;
+      body.style.display = prevDisplay;
+    }
+    if (root) {
+      var prevOpacity = root.style.opacity;
+      root.style.opacity = '0.999';
+      void root.offsetHeight;
+      root.style.opacity = prevOpacity;
+    }
+    window.scrollTo(sx, sy);
+  }
+
+  function scheduleRepaint() {
+    if (!needsRepaint) return;
+    if (repaintTimer) clearTimeout(repaintTimer);
+    repaintTimer = setTimeout(function () {
+      repaintTimer = null;
+      if (typeof requestAnimationFrame === 'function') {
+        requestAnimationFrame(forceSafariRepaint);
+      } else {
+        forceSafariRepaint();
+      }
+    }, 60);
+  }
+
+  window.addEventListener('beforeprint', function () {
+    needsRepaint = true;
+  });
+
+  window.addEventListener('afterprint', scheduleRepaint);
+
+  window.addEventListener('focus', function () {
+    if (needsRepaint) scheduleRepaint();
+  });
+
+  if (window.matchMedia) {
+    var mql = window.matchMedia('print');
+    var onMediaChange = function (e) {
+      if (e.matches) {
+        needsRepaint = true;
+      } else {
+        scheduleRepaint();
+      }
+    };
+    if (mql.addEventListener) {
+      mql.addEventListener('change', onMediaChange);
+    } else if (mql.addListener) {
+      mql.addListener(onMediaChange);
+    }
+  }
+})();
+</script>
