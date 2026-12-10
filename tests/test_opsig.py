@@ -5,6 +5,8 @@ from pathlib import Path
 from opstools.models.layout import Layout, Station, Track, TrackType
 from opstools.models.roster import Car
 from opstools.importers.opsig import (
+    OpSigIndustry,
+    load_opsig_file,
     parse_opsig_tsv,
     search_opsig,
     infer_aar_car_type,
@@ -209,3 +211,25 @@ def test_cli_opsig_commands(tmp_path):
     assert perishable_html.exists()
     per_content = perishable_html.read_text(encoding="utf-8")
     assert "PERISHABLE" in per_content or "FREIGHT WAYBILL" in per_content
+
+
+def test_opsig_slotted_dataclass_and_streaming_loader(tmp_path):
+    rec = OpSigIndustry(
+        era="1953",
+        industry_name="Coast Packing",
+        city="Santa Maria",
+        state="CA",
+        railroad="SP",
+        direction="S",
+        commodity="Celery",
+    )
+    assert hasattr(OpSigIndustry, "__slots__")
+    assert not hasattr(rec, "__dict__")
+    assert rec.station_state == "Santa Maria, CA"
+    assert rec.parsed_year == 1953
+
+    tsv_file = tmp_path / "opsig_latin1.txt"
+    tsv_file.write_bytes("1953\tCafé Mill\tGuadalupe\tCA\tSP\tS\tFlour\t\t\t\n".encode("latin-1"))
+    loaded = load_opsig_file(tsv_file)
+    assert len(loaded) == 1
+    assert loaded[0].industry_name == "Café Mill"

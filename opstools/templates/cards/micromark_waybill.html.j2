@@ -473,7 +473,7 @@ let allOriginalCells = null;
 
 function initCells() {
   if (!allOriginalCells) {
-    allOriginalCells = Array.from(document.querySelectorAll('.waybill-cell')).map(c => c.cloneNode(true));
+    allOriginalCells = Array.from(document.querySelectorAll('.waybill-cell'));
   }
 }
 
@@ -497,7 +497,7 @@ function filterWaybills(mode) {
   for (let i = 0; i < matching.length; i += batchSize) {
     const pageDiv = document.createElement('div');
     pageDiv.className = 'print-page';
-    matching.slice(i, i + batchSize).forEach(cell => pageDiv.appendChild(cell.cloneNode(true)));
+    matching.slice(i, i + batchSize).forEach(cell => pageDiv.appendChild(cell));
     container.appendChild(pageDiv);
   }
 

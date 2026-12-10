@@ -425,6 +425,21 @@ def test_favicon_204_and_app_data_cache(base_url, tmp_path):
         third = server.load_app_data()
         assert third is not first
         assert third["layout"].railroad_name == "Cache RR Two Updated"
+
+        # Lazy derived sheets should not be materialized until accessed
+        assert not third.is_materialized("yard_sheet")
+        assert not third.is_materialized("all_sheets")
+        yard = third["yard_sheet"]
+        assert yard is not None
+        assert third.is_materialized("yard_sheet")
     finally:
         server.CONFIGURED_PATHS.update(old_paths)
         server.clear_app_data_cache()
+
+
+def test_renderer_jinja_env_singletons():
+    from opstools.renderers import dispatch_renderer, switch_list_renderer, topology_renderer
+
+    assert dispatch_renderer._get_jinja_env() is dispatch_renderer._get_jinja_env()
+    assert switch_list_renderer.get_switch_env() is switch_list_renderer.get_switch_env()
+    assert topology_renderer.get_topology_env() is topology_renderer.get_topology_env()

@@ -9,15 +9,16 @@ from opstools.models.timetable import (
 )
 
 TEMPLATE_DIR = Path(__file__).resolve().parent.parent / "templates"
+_JINJA_ENV = Environment(
+    loader=FileSystemLoader(str(TEMPLATE_DIR)),
+    autoescape=True,
+    trim_blocks=True,
+    lstrip_blocks=True,
+)
 
 
 def _get_jinja_env() -> Environment:
-    return Environment(
-        loader=FileSystemLoader(str(TEMPLATE_DIR)),
-        autoescape=True,
-        trim_blocks=True,
-        lstrip_blocks=True,
-    )
+    return _JINJA_ENV
 
 
 def render_employee_timetable(timetable: EmployeeTimetable, half_sheet: bool = False) -> str:

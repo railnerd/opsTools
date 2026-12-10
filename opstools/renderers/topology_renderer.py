@@ -12,15 +12,16 @@ from opstools.models.layout import Layout, TrackType
 
 TEMPLATES_ROOT = Path(__file__).resolve().parent.parent / "templates"
 TEMPLATE_DIR = TEMPLATES_ROOT / "topology"
+_JINJA_ENV = Environment(
+    loader=FileSystemLoader([str(TEMPLATES_ROOT), str(TEMPLATE_DIR)]),
+    autoescape=True,
+    trim_blocks=True,
+    lstrip_blocks=True,
+)
 
 
 def get_topology_env() -> Environment:
-    return Environment(
-        loader=FileSystemLoader([str(TEMPLATES_ROOT), str(TEMPLATE_DIR)]),
-        autoescape=True,
-        trim_blocks=True,
-        lstrip_blocks=True,
-    )
+    return _JINJA_ENV
 
 
 def compute_topology_stats(layout: Layout) -> Dict[str, Any]:

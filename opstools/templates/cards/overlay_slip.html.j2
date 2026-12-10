@@ -240,7 +240,7 @@ let allOriginalSlips = null;
 
 function initSlips() {
   if (!allOriginalSlips) {
-    allOriginalSlips = Array.from(document.querySelectorAll('.slip-cell')).map(c => c.cloneNode(true));
+    allOriginalSlips = Array.from(document.querySelectorAll('.slip-cell'));
   }
 }
 
@@ -260,7 +260,7 @@ function filterSlips(typeKey) {
   for (let i = 0; i < matching.length; i += 9) {
     const pageDiv = document.createElement('div');
     pageDiv.className = 'print-page';
-    matching.slice(i, i + 9).forEach(cell => pageDiv.appendChild(cell.cloneNode(true)));
+    matching.slice(i, i + 9).forEach(cell => pageDiv.appendChild(cell));
     container.appendChild(pageDiv);
   }
 

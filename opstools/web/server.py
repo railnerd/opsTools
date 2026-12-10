@@ -93,6 +93,36 @@ _CACHE_LOCK = threading.Lock()
 _APP_DATA_CACHE = {"key": None, "data": None}
 
 
+class _LazyAppData(dict):
+    """Thread-safe dict that computes and caches derived sheets only on first access."""
+
+    def __init__(self, initial, factories):
+        super().__init__(initial)
+        self._factories = dict(factories)
+        self._lock = threading.Lock()
+
+    def __contains__(self, key):
+        return super().__contains__(key) or key in self._factories
+
+    def __getitem__(self, key):
+        if super().__contains__(key):
+            return super().__getitem__(key)
+        if key in self._factories:
+            with self._lock:
+                if not super().__contains__(key):
+                    super().__setitem__(key, self._factories[key]())
+                return super().__getitem__(key)
+        raise KeyError(key)
+
+    def get(self, key, default=None):
+        if key in self:
+            return self[key]
+        return default
+
+    def is_materialized(self, key: str) -> bool:
+        return super().__contains__(key)
+
+
 def clear_app_data_cache() -> None:
     """Clears the cached parsed layout/roster/traffic bundle."""
     with _CACHE_LOCK:
@@ -194,48 +224,52 @@ def load_app_data():
         empty_cars=empty_cars,
         bad_orders=bad_orders,
     )
-    all_sheets = engine.generate_all_switch_lists()
-    primary_sheet = all_sheets[0] if all_sheets else engine.generate_switch_list()
-    yard_sheet = engine.generate_yard_list()
-    if layout.has_car_float:
-        try:
-            float_manifest = engine.generate_car_float_manifest()
-        except Exception:
-            float_manifest = None
-    else:
-        float_manifest = None
-    if layout.has_staging:
-        try:
-            mole_sheet = engine.generate_mole_staging_sheet()
-        except Exception:
-            mole_sheet = None
-    else:
-        mole_sheet = None
-    timetable_engine = TimetableEngine(layout)
+    def _get_all_sheets():
+        return result["all_sheets"]
 
-    result = {
-        "engine": engine,
-        "timetable_engine": timetable_engine,
-        "cars": cars,
-        "layout": layout,
-        "trains": layout.trains,
-        "waybills": waybills,
-        "empty_cars": empty_cars,
-        "bad_orders": bad_orders,
-        "overlay_slips": overlay_slips,
-        "sheet": primary_sheet,
-        "all_sheets": all_sheets,
-        "yard_sheet": yard_sheet,
-        "float_manifest": float_manifest,
-        "mole_sheet": mole_sheet,
-        "home_road": infer_home_road_code(layout.railroad_name),
-        "home_stations": [s.name for s in layout.stations],
-        "paths": {
-            "layout": str(layout_path),
-            "roster": str(roster_path),
-            "traffic": str(traffic_path),
+    def _make_float_manifest():
+        if not layout.has_car_float:
+            return None
+        try:
+            return engine.generate_car_float_manifest()
+        except Exception:
+            return None
+
+    def _make_mole_sheet():
+        if not layout.has_staging:
+            return None
+        try:
+            return engine.generate_mole_staging_sheet()
+        except Exception:
+            return None
+
+    result = _LazyAppData(
+        {
+            "engine": engine,
+            "cars": cars,
+            "layout": layout,
+            "trains": layout.trains,
+            "waybills": waybills,
+            "empty_cars": empty_cars,
+            "bad_orders": bad_orders,
+            "overlay_slips": overlay_slips,
+            "home_road": infer_home_road_code(layout.railroad_name),
+            "home_stations": [s.name for s in layout.stations],
+            "paths": {
+                "layout": str(layout_path),
+                "roster": str(roster_path),
+                "traffic": str(traffic_path),
+            },
         },
-    }
+        factories={
+            "all_sheets": engine.generate_all_switch_lists,
+            "sheet": lambda: (_get_all_sheets()[0] if _get_all_sheets() else engine.generate_switch_list()),
+            "yard_sheet": engine.generate_yard_list,
+            "float_manifest": _make_float_manifest,
+            "mole_sheet": _make_mole_sheet,
+            "timetable_engine": lambda: TimetableEngine(layout),
+        },
+    )
     with _CACHE_LOCK:
         _APP_DATA_CACHE["key"] = cache_key
         _APP_DATA_CACHE["data"] = result
@@ -276,7 +310,14 @@ class OpsHttpHandler(http.server.BaseHTTPRequestHandler):
                 self._handle_export(filename, data)
             elif path in ("/trainmaster", "/tm"):
                 template = env.get_template("trainmaster.html.j2")
-                html = template.render(**data)
+                tm_ctx = {
+                    **data,
+                    "all_sheets": data["all_sheets"],
+                    "yard_sheet": data["yard_sheet"],
+                    "float_manifest": data["float_manifest"],
+                    "mole_sheet": data["mole_sheet"],
+                }
+                html = template.render(**tm_ctx)
                 self._send_html(html)
             elif path == "/conductor":
                 train_name = query.get("train", [None])[0]

@@ -3,8 +3,7 @@ import random
 import re
 import urllib.request
 from pathlib import Path
-from typing import List, Optional, Dict, Any, Tuple
-from pydantic import BaseModel, Field
+from typing import Iterable, List, Optional, Dict, Any, Tuple
 
 from opstools.models.layout import Layout, TrackType
 from opstools.models.roster import Car
@@ -21,21 +20,60 @@ OPSIG_URLS: Dict[str, str] = {
 DEFAULT_CACHE_DIR = Path(".opsig_cache")
 
 
-class OpSigIndustry(BaseModel):
+class OpSigIndustry:
     """
     Represents a single industry record from the OpSIG Industry Database:
     https://www.opsig.org/resources/industryDB
     """
-    era: str = Field("", description="Observation year/era, e.g. '50', '1953', '>50'")
-    industry_name: str = Field(..., description="Company or facility name")
-    city: str = Field(..., description="City name")
-    state: str = Field(..., description="2-letter State/Province code")
-    railroad: str = Field("", description="Serving railroad initials; trailing '*' indicates model RR")
-    direction: str = Field("", description="'S'=ships, 'R'=receives, ''=either/ships")
-    commodity: str = Field(..., description="Principal product(s) shipped or received")
-    stcc: str = Field("", description="Standard Transportation Commodity Code (if available)")
-    reciprocal_switching: str = Field("", description="'yes' or 'no' if known")
-    source: str = Field("", description="Contributor source code")
+    __slots__ = (
+        "era",
+        "industry_name",
+        "city",
+        "state",
+        "railroad",
+        "direction",
+        "commodity",
+        "stcc",
+        "reciprocal_switching",
+        "source",
+    )
+
+    def __init__(
+        self,
+        industry_name: str,
+        city: str,
+        commodity: str,
+        era: str = "",
+        state: str = "",
+        railroad: str = "",
+        direction: str = "",
+        stcc: str = "",
+        reciprocal_switching: str = "",
+        source: str = "",
+    ) -> None:
+        self.era = era
+        self.industry_name = industry_name
+        self.city = city
+        self.state = state
+        self.railroad = railroad
+        self.direction = direction
+        self.commodity = commodity
+        self.stcc = stcc
+        self.reciprocal_switching = reciprocal_switching
+        self.source = source
+
+    def __repr__(self) -> str:
+        return (
+            f"OpSigIndustry(industry_name={self.industry_name!r}, city={self.city!r}, "
+            f"state={self.state!r}, railroad={self.railroad!r}, commodity={self.commodity!r})"
+        )
+
+    def __eq__(self, other: object) -> bool:
+        if not isinstance(other, OpSigIndustry):
+            return NotImplemented
+        return tuple(getattr(self, s) for s in self.__slots__) == tuple(
+            getattr(other, s) for s in self.__slots__
+        )
 
     @property
     def is_model_railroad(self) -> bool:
@@ -72,12 +110,10 @@ class OpSigIndustry(BaseModel):
         return f"{self.city}, {self.state}".strip(", ")
 
 
-def parse_opsig_tsv(text: str) -> List[OpSigIndustry]:
-    """
-    Parses tab-separated text from an OpSIG IndustryDB file into OpSigIndustry records.
-    """
+def _parse_opsig_lines(lines: Iterable[str]) -> List[OpSigIndustry]:
+    """Parses an iterable of tab-separated lines into OpSigIndustry records."""
     records: List[OpSigIndustry] = []
-    for raw_line in text.splitlines():
+    for raw_line in lines:
         line = raw_line.strip("\r\n")
         if not line or line.startswith("#"):
             continue
@@ -115,14 +151,21 @@ def parse_opsig_tsv(text: str) -> List[OpSigIndustry]:
     return records
 
 
+def parse_opsig_tsv(text: str) -> List[OpSigIndustry]:
+    """
+    Parses tab-separated text from an OpSIG IndustryDB file into OpSigIndustry records.
+    """
+    return _parse_opsig_lines(text.splitlines())
+
+
 def load_opsig_file(path: Path) -> List[OpSigIndustry]:
-    """Loads an OpSIG TSV file from disk (handling UTF-8 and Windows-1252/Latin-1 encodings)."""
-    raw_bytes = path.read_bytes()
+    """Streams an OpSIG TSV file line-by-line (handling UTF-8 and Windows-1252/Latin-1 encodings)."""
     try:
-        text = raw_bytes.decode("utf-8")
+        with path.open("r", encoding="utf-8", errors="strict") as f:
+            return _parse_opsig_lines(f)
     except UnicodeDecodeError:
-        text = raw_bytes.decode("latin-1")
-    return parse_opsig_tsv(text)
+        with path.open("r", encoding="latin-1") as f:
+            return _parse_opsig_lines(f)
 
 
 def fetch_opsig_region(region: str = "wst", cache_dir: Path = DEFAULT_CACHE_DIR, force: bool = False) -> Path:

@@ -11,15 +11,16 @@ from opstools.models.switchlist import (
 
 TEMPLATES_ROOT = Path(__file__).resolve().parent.parent / "templates"
 TEMPLATE_DIR = TEMPLATES_ROOT / "switch_lists"
+_JINJA_ENV = Environment(
+    loader=FileSystemLoader([str(TEMPLATES_ROOT), str(TEMPLATE_DIR)]),
+    autoescape=True,
+    trim_blocks=True,
+    lstrip_blocks=True,
+)
 
 
 def get_switch_env() -> Environment:
-    return Environment(
-        loader=FileSystemLoader([str(TEMPLATES_ROOT), str(TEMPLATE_DIR)]),
-        autoescape=True,
-        trim_blocks=True,
-        lstrip_blocks=True,
-    )
+    return _JINJA_ENV
 
 
 def render_switch_list(

@@ -425,20 +425,20 @@ function initCells() {
     if (!allDuplexPairs) {
       const backsByIdx = new Map();
       document.querySelectorAll('.duplex-back').forEach(b => {
-        backsByIdx.set(b.getAttribute('data-wb-idx'), b.cloneNode(true));
+        backsByIdx.set(b.getAttribute('data-wb-idx'), b);
       });
       allDuplexPairs = Array.from(document.querySelectorAll('.duplex-front')).map(f => {
         const idx = f.getAttribute('data-wb-idx');
         const b = backsByIdx.get(idx);
         return {
           perishable: f.getAttribute('data-perishable'),
-          front: f.cloneNode(true),
-          back: b ? b.cloneNode(true) : null,
+          front: f,
+          back: b || null,
         };
       });
     }
   } else if (!allOriginalCells) {
-    allOriginalCells = Array.from(document.querySelectorAll('.waybill-foldover-cell')).map(c => c.cloneNode(true));
+    allOriginalCells = Array.from(document.querySelectorAll('.waybill-foldover-cell'));
   }
 }
 
@@ -471,7 +471,7 @@ function filterWaybills(mode) {
       frontPage.className = 'print-page duplex-page duplex-front-page';
       for (let slot = 0; slot < batchSize; slot++) {
         if (slot < slice.length) {
-          frontPage.appendChild(slice[slot].front.cloneNode(true));
+          frontPage.appendChild(slice[slot].front);
         } else {
           frontPage.appendChild(makeSpacerCell());
         }
@@ -484,7 +484,7 @@ function filterWaybills(mode) {
         for (let col = 3; col >= 0; col--) {
           const slot = row * 4 + col;
           if (slot < slice.length && slice[slot].back) {
-            backPage.appendChild(slice[slot].back.cloneNode(true));
+            backPage.appendChild(slice[slot].back);
           } else {
             backPage.appendChild(makeSpacerCell());
           }
@@ -507,7 +507,7 @@ function filterWaybills(mode) {
   for (let i = 0; i < matching.length; i += batchSize) {
     const pageDiv = document.createElement('div');
     pageDiv.className = 'print-page';
-    matching.slice(i, i + batchSize).forEach(cell => pageDiv.appendChild(cell.cloneNode(true)));
+    matching.slice(i, i + batchSize).forEach(cell => pageDiv.appendChild(cell));
     container.appendChild(pageDiv);
   }
 
