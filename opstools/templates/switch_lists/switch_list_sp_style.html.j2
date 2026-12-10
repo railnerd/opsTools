@@ -81,7 +81,7 @@
     <strong>{{ (sheets[0] if sheets else sheet).form_number }}</strong> &mdash; 
     <span>{{ (sheets | default([sheet])) | length }} Train{{ 's' if (sheets | default([sheet]) | length) != 1 else '' }} ({{ (sheets | default([sheet])) | map(attribute='moves') | map('length') | sum }} Total Moves)</span>
   </div>
-  <button class="btn-print" onclick="window.print()">Print Switch List{{ ' Packet' if (sheets | default([sheet]) | length) > 1 else '' }}</button>
+  <button type="button" class="btn-print" onclick="return opsPrintPage(this);">Print Switch List{{ ' Packet' if (sheets | default([sheet]) | length) > 1 else '' }}</button>
 </div>
 
 {% for sheet in (sheets | default([sheet])) %}

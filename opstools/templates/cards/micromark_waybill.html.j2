@@ -334,7 +334,7 @@
       <button class="btn-filter" id="btn-std" onclick="filterWaybills('std')">White Paper ({{ waybills | rejectattr('is_perishable') | list | length }})</button>
       <button class="btn-filter" id="btn-per" onclick="filterWaybills('per')">Pink Paper ({{ waybills | selectattr('is_perishable') | list | length }})</button>
     </div>
-    <button class="btn-print" onclick="window.print()">Print Waybills (Letter 4x3)</button>
+    <button type="button" class="btn-print" onclick="return opsPrintPage(this);">Print Waybills (Letter 4x3)</button>
   </div>
 </div>
 

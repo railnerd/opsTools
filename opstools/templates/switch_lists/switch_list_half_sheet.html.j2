@@ -188,7 +188,7 @@
     <strong>Timetable Switch List (4.25" x 11" Tall &amp; Narrow)</strong> &mdash; 
     <span>{{ sheets | length }} Train{{ 's' if (sheets | length) != 1 else '' }}</span>
   </div>
-  <button class="btn-print" onclick="window.print()">Print Timetable Switch List</button>
+  <button type="button" class="btn-print" onclick="return opsPrintPage(this);">Print Timetable Switch List</button>
 </div>
 
 {% for page_sheets in (sheets | default([sheet])) | batch(2) %}

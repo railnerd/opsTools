@@ -155,7 +155,7 @@
     <strong>{{ sheet.railroad_name }}</strong> &mdash; 
     <span>Dispatcher's Train Sheet (SP Form 2611) &bull; {{ sheet.date_str }}</span>
   </div>
-  <button class="btn-print" onclick="window.print()">Print Train Sheet</button>
+  <button type="button" class="btn-print" onclick="return opsPrintPage(this);">Print Train Sheet</button>
 </div>
 
 <div class="print-page">

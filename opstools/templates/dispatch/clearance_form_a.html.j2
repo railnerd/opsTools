@@ -153,7 +153,7 @@
       <input type="checkbox" id="toggle-plain-paper" onchange="document.body.classList.toggle('plain-paper', this.checked)">
       Pre-colored Paper (Plain Background)
     </label>
-    <button class="btn-print" onclick="window.print()">Print Clearance Cards</button>
+    <button type="button" class="btn-print" onclick="return opsPrintPage(this);">Print Clearance Cards</button>
   </div>
 </div>
 

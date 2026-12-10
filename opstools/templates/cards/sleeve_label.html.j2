@@ -182,7 +182,7 @@
       <input type="checkbox" id="toggleOutlines" onchange="document.body.classList.toggle('show-print-outlines', this.checked)">
       <span>Print cut outlines (for plain paper)</span>
     </label>
-    <button class="btn-print" onclick="window.print()">Print Labels</button>
+    <button type="button" class="btn-print" onclick="return opsPrintPage(this);">Print Labels</button>
   </div>
 </div>
 

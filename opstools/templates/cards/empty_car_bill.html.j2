@@ -235,7 +235,7 @@
       <input type="checkbox" id="toggle-plain-paper" onchange="document.body.classList.toggle('plain-paper', this.checked)">
       Pre-colored Canary Paper (Plain Background)
     </label>
-    <button class="btn-print" onclick="window.print()">Print Empty Bills (Letter 3x3)</button>
+    <button type="button" class="btn-print" onclick="return opsPrintPage(this);">Print Empty Bills (Letter 3x3)</button>
   </div>
 </div>
 

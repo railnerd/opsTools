@@ -342,9 +342,9 @@
       <button class="btn-filter" id="btn-per" onclick="filterWaybills('per')">Pink Paper ({{ waybills | selectattr('is_perishable') | list | length }})</button>
     </div>
     {% if double_sided %}
-    <button class="btn-print" onclick="window.print()">Print 4-Cycle Duplex (Letter 4x3 — 12/Sheet)</button>
+    <button type="button" class="btn-print" onclick="return opsPrintPage(this);">Print 4-Cycle Duplex (Letter 4x3 — 12/Sheet)</button>
     {% else %}
-    <button class="btn-print" onclick="window.print()">Print 4-Cycle Waybills (Letter — 6/Sheet)</button>
+    <button type="button" class="btn-print" onclick="return opsPrintPage(this);">Print 4-Cycle Waybills (Letter — 6/Sheet)</button>
     {% endif %}
   </div>
 </div>
