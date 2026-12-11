@@ -19,7 +19,7 @@
   .print-page {
     width: 8.5in;
     height: 11.0in;
-    padding: 0.5in 0.25in;
+    padding: 1.0in 0.25in;
     margin: 0 auto 20px auto;
     background: white;
     position: relative;
@@ -36,14 +36,20 @@
     pointer-events: none;
     background-repeat: no-repeat;
     background-size: 100% 100%;
-    background-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 850 1100'><g stroke='%23888' stroke-width='1'><line x1='25' y1='24' x2='25' y2='42'/><line x1='425' y1='24' x2='425' y2='42'/><line x1='825' y1='24' x2='825' y2='42'/><line x1='25' y1='958' x2='25' y2='976'/><line x1='425' y1='958' x2='425' y2='976'/><line x1='825' y1='958' x2='825' y2='976'/><line x1='7' y1='50' x2='19' y2='50'/><line x1='7' y1='350' x2='19' y2='350'/><line x1='7' y1='650' x2='19' y2='650'/><line x1='7' y1='950' x2='19' y2='950'/><line x1='831' y1='50' x2='843' y2='50'/><line x1='831' y1='350' x2='843' y2='350'/><line x1='831' y1='650' x2='843' y2='650'/><line x1='831' y1='950' x2='843' y2='950'/></g></svg>");
+    background-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 850 1100'><g stroke='%23888' stroke-width='1'><line x1='25' y1='74' x2='25' y2='92'/><line x1='425' y1='74' x2='425' y2='92'/><line x1='825' y1='74' x2='825' y2='92'/><line x1='25' y1='1008' x2='25' y2='1026'/><line x1='425' y1='1008' x2='425' y2='1026'/><line x1='825' y1='1008' x2='825' y2='1026'/><line x1='7' y1='100' x2='19' y2='100'/><line x1='7' y1='400' x2='19' y2='400'/><line x1='7' y1='700' x2='19' y2='700'/><line x1='7' y1='1000' x2='19' y2='1000'/><line x1='831' y1='100' x2='843' y2='100'/><line x1='831' y1='400' x2='843' y2='400'/><line x1='831' y1='700' x2='843' y2='700'/><line x1='831' y1='1000' x2='843' y2='1000'/></g></svg>");
   }
   .print-page.duplex-page {
     grid-template-columns: repeat(4, 2.0in);
     grid-template-rows: repeat(3, 3.0in);
   }
-  .print-page.duplex-page::before {
-    background-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 850 1100'><g stroke='%23888' stroke-width='1'><line x1='25' y1='24' x2='25' y2='42'/><line x1='225' y1='24' x2='225' y2='42'/><line x1='425' y1='24' x2='425' y2='42'/><line x1='625' y1='24' x2='625' y2='42'/><line x1='825' y1='24' x2='825' y2='42'/><line x1='25' y1='958' x2='25' y2='976'/><line x1='225' y1='958' x2='225' y2='976'/><line x1='425' y1='958' x2='425' y2='976'/><line x1='625' y1='958' x2='625' y2='976'/><line x1='825' y1='958' x2='825' y2='976'/><line x1='7' y1='50' x2='19' y2='50'/><line x1='7' y1='350' x2='19' y2='350'/><line x1='7' y1='650' x2='19' y2='650'/><line x1='7' y1='950' x2='19' y2='950'/><line x1='831' y1='50' x2='843' y2='50'/><line x1='831' y1='350' x2='843' y2='350'/><line x1='831' y1='650' x2='843' y2='650'/><line x1='831' y1='950' x2='843' y2='950'/></g></svg>");
+  .print-page.duplex-front-page::before {
+    background-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 850 1100'><g stroke='%23888' stroke-width='1'><line x1='25' y1='74' x2='25' y2='92'/><line x1='225' y1='74' x2='225' y2='92'/><line x1='425' y1='74' x2='425' y2='92'/><line x1='625' y1='74' x2='625' y2='92'/><line x1='825' y1='74' x2='825' y2='92'/><line x1='25' y1='1008' x2='25' y2='1026'/><line x1='225' y1='1008' x2='225' y2='1026'/><line x1='425' y1='1008' x2='425' y2='1026'/><line x1='625' y1='1008' x2='625' y2='1026'/><line x1='825' y1='1008' x2='825' y2='1026'/><line x1='7' y1='100' x2='19' y2='100'/><line x1='7' y1='400' x2='19' y2='400'/><line x1='7' y1='700' x2='19' y2='700'/><line x1='7' y1='1000' x2='19' y2='1000'/><line x1='831' y1='100' x2='843' y2='100'/><line x1='831' y1='400' x2='843' y2='400'/><line x1='831' y1='700' x2='843' y2='700'/><line x1='831' y1='1000' x2='843' y2='1000'/></g></svg>");
+  }
+  .print-page.duplex-back-page::before {
+    background-image: none;
+  }
+  .duplex-back-page .waybill-duplex-cell {
+    transform: translate(var(--duplex-back-dx, 0mm), var(--duplex-back-dy, 0mm));
   }
   .waybill-foldover-cell {
     width: 4.0in;
@@ -73,22 +79,22 @@
   }
   /* Center vertical fold line (2.0" wide each side when folded) */
   .waybill-face.face-front {
-    border-right: 1px dashed #888;
+    border-right: 1px dotted #ccc;
   }
   .cycle-quadrant {
     width: 2.0in;
     height: 1.5in;
-    padding: 2px 3.5px;
+    padding: 0.09in 0.12in;
     display: flex;
     flex-direction: column;
-    justify-content: space-between;
+    justify-content: flex-start;
     overflow: hidden;
     color: #000;
-    font-size: 5.8pt;
-    line-height: 1.05;
+    font-size: 7pt;
+    line-height: 1.12;
   }
   .cycle-quadrant.quad-top {
-    border-bottom: 1.5px solid #000;
+    border-bottom: 1px solid #888;
   }
   .cycle-quadrant.quad-bottom {
     transform: rotate(180deg);
@@ -97,24 +103,24 @@
     background: #fcf8c8;
   }
 
-  /* Quadrant Header Strip */
+  /* Minimalist Quadrant Header Strip */
   .quad-header {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    gap: 3px;
-    border-bottom: 1px solid #000;
-    padding-bottom: 1.5px;
-    margin-bottom: 1.5px;
+    gap: 4px;
+    border-bottom: 1px solid #ccc;
+    padding-bottom: 2px;
+    margin-bottom: 3px;
     flex-shrink: 0;
   }
   .cycle-badge {
-    font-size: 7pt;
+    font-size: 8pt;
     font-weight: 900;
     background: #111;
     color: #fff;
-    padding: 1px 4px;
-    min-width: 14px;
+    padding: 1px 5px;
+    min-width: 16px;
     text-align: center;
     border-radius: 2px;
     text-transform: uppercase;
@@ -124,46 +130,38 @@
   .cycle-badge.cycle-4 {
     background: #92400e;
   }
-  .quad-carrier-meta {
+  .quad-meta-inline {
     flex: 1;
     min-width: 0;
     text-align: center;
-    line-height: 1;
-  }
-  .quad-carrier-name {
     font-size: 5.5pt;
-    font-weight: 900;
-    text-transform: uppercase;
+    font-weight: 700;
+    color: #444;
+    font-family: "Courier New", Courier, monospace;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
   }
-  .quad-wb-num {
-    font-size: 5pt;
-    font-weight: 700;
-    color: #222;
-    font-family: "Courier New", Courier, monospace;
-  }
   .quad-aar-pill {
-    font-size: 6.8pt;
+    font-size: 7.5pt;
     font-weight: 900;
-    border: 1px solid #000;
-    padding: 0.5px 3px;
+    border: 1px solid #444;
+    padding: 0.5px 4px;
     white-space: nowrap;
     font-family: "Special Elite", "Courier New", monospace;
   }
 
-  /* Quadrant Movement Rows */
+  /* Minimalist Quadrant Body */
   .quad-body {
     flex: 1;
     display: flex;
     flex-direction: column;
-    justify-content: flex-start;
+    justify-content: space-between;
     min-height: 0;
   }
   .quad-field {
-    border-bottom: 1px solid #888;
-    padding: 1px 0;
+    border-bottom: 1px solid #ccc;
+    padding: 1.5px 0;
     overflow: hidden;
   }
   .quad-field:last-child {
@@ -171,29 +169,31 @@
   }
   .quad-label {
     display: block;
-    font-size: 4pt;
-    font-weight: 900;
+    font-size: 5pt;
+    font-weight: 800;
     text-transform: uppercase;
-    letter-spacing: 0.2px;
-    color: #333;
+    letter-spacing: 0.3px;
+    color: #555;
     line-height: 1;
-    margin-bottom: 0.5px;
+    margin-bottom: 1px;
   }
   .quad-val-dest {
     display: block;
-    font-size: 8.5pt;
-    line-height: 1.05;
+    font-size: 10.5pt;
+    font-weight: 700;
+    line-height: 1.08;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
   }
   .quad-val-line {
-    display: block;
-    font-size: 7.2pt;
-    line-height: 1.06;
-    white-space: nowrap;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    white-space: normal;
     overflow: hidden;
-    text-overflow: ellipsis;
+    font-size: 8.8pt;
+    line-height: 1.1;
   }
   .quad-field.quad-lading {
     flex: 1;
@@ -208,39 +208,8 @@
     -webkit-box-orient: vertical;
     white-space: normal;
     overflow: hidden;
-    font-size: 7.5pt;
-    line-height: 1.08;
-  }
-  .quad-two-col {
-    display: flex;
-    gap: 4px;
-    border-bottom: 1px solid #888;
-    padding: 1px 0;
-  }
-  .quad-two-col > div {
-    flex: 1;
-    min-width: 0;
-    overflow: hidden;
-  }
-
-  /* Fold Hint Footer inside Quadrant */
-  .quad-footer {
-    border-top: 1px dotted #444;
-    padding-top: 1px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    font-size: 4.8pt;
-    color: #333;
-    flex-shrink: 0;
-  }
-  .quad-instr {
-    flex: 1;
-    min-width: 0;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    margin-right: 4px;
+    font-size: 9pt;
+    line-height: 1.12;
   }
 
   /* Pre-colored paper support: remove background tint when printing on pre-colored stock */
@@ -285,47 +254,25 @@
 <div class="cycle-quadrant {{ position_cls }}{% if cycle.is_empty %} cycle-empty{% endif %}">
   <div class="quad-header">
     <span class="cycle-badge cycle-{{ cycle.cycle_number }}">{{ cycle.cycle_number }}</span>
-    <div class="quad-carrier-meta">
-      <div class="quad-carrier-name">
-        {% if cycle.is_empty %}EMPTY CAR MOVE{% else %}{{ style.full_name }}{% endif %}
-      </div>
-      <div class="quad-wb-num">WB {{ wb.waybill_number or "A-74821" }}</div>
-    </div>
+    <span class="quad-meta-inline">
+      WB {{ wb.waybill_number or "A-74821" }} &middot; {% if cycle.is_empty %}EMPTY{% else %}{{ cycle.route }}{% endif %}
+    </span>
     <span class="quad-aar-pill">{{ wb.car_aar_type }}</span>
   </div>
 
   <div class="quad-body">
     <div class="quad-field">
-      <span class="quad-label">TO / DEST:</span>
+      <span class="quad-label">TO</span>
       <span class="typewriter quad-val-dest">{{ cycle.destination_station }}</span>
     </div>
     <div class="quad-field">
-      <span class="quad-label">CONSIGNEE:</span>
-      <span class="typewriter quad-val-line">{{ cycle.consignee }}</span>
-    </div>
-    <div class="quad-field">
-      <span class="quad-label">SPOT / TRACK:</span>
-      <span class="typewriter quad-val-line">{{ cycle.destination_track or "Team / Industry Track" }}</span>
+      <span class="quad-label">CONSIGNEE</span>
+      <span class="typewriter quad-val-line">{{ cycle.consignee }}{% if cycle.destination_track %} &mdash; {{ cycle.destination_track }}{% endif %}</span>
     </div>
     <div class="quad-field quad-lading">
-      <span class="quad-label">LADING:</span>
+      <span class="quad-label">LADING</span>
       <span class="typewriter quad-val-commodity">{{ cycle.commodity }}</span>
     </div>
-    <div class="quad-two-col">
-      <div>
-        <span class="quad-label">FROM:</span>
-        <span class="typewriter quad-val-line">{{ cycle.origin_station }} ({{ cycle.shipper }})</span>
-      </div>
-      <div>
-        <span class="quad-label">VIA:</span>
-        <span class="typewriter quad-val-line">{{ cycle.route }}</span>
-      </div>
-    </div>
-  </div>
-
-  <div class="quad-footer">
-    <span class="quad-instr">{{ cycle.special_instructions or ("Return empty when released." if cycle.is_empty else "Standard AAR movement.") }}</span>
-    <span>{{ "EMPTY" if cycle.is_empty else "LOADED" }} &bull; #{{ cycle.cycle_number }}/4</span>
   </div>
 </div>
 {% endmacro %}
@@ -343,6 +290,16 @@
     {% endif %}
   </div>
   <div style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap;">
+    {% if double_sided %}
+    <label class="paper-toggle" title="Fine-tune back-side horizontal registration for your duplex printer (mm)">
+      Back X (mm):
+      <input type="number" id="duplex-dx" value="0" min="-10" max="10" step="0.5" style="width: 52px; padding: 2px 4px; border-radius: 3px; border: 1px solid #64748b;" onchange="updateDuplexOffset()" oninput="updateDuplexOffset()">
+    </label>
+    <label class="paper-toggle" title="Fine-tune back-side vertical registration for your duplex printer (mm)">
+      Back Y (mm):
+      <input type="number" id="duplex-dy" value="0" min="-10" max="10" step="0.5" style="width: 52px; padding: 2px 4px; border-radius: 3px; border: 1px solid #64748b;" onchange="updateDuplexOffset()" oninput="updateDuplexOffset()">
+    </label>
+    {% endif %}
     <label class="paper-toggle" title="Disables background color tint when printing directly onto pre-colored cardstock">
       <input type="checkbox" id="toggle-plain-paper" onchange="togglePlainPaper(this.checked)">
       Pre-colored Paper (Plain Background)
@@ -527,6 +484,15 @@ function filterWaybills(mode) {
 
 function togglePlainPaper(checked) {
   document.body.classList.toggle('plain-paper', checked);
+}
+
+function updateDuplexOffset() {
+  var dxEl = document.getElementById('duplex-dx');
+  var dyEl = document.getElementById('duplex-dy');
+  var dx = dxEl ? (parseFloat(dxEl.value) || 0) : 0;
+  var dy = dyEl ? (parseFloat(dyEl.value) || 0) : 0;
+  document.documentElement.style.setProperty('--duplex-back-dx', dx + 'mm');
+  document.documentElement.style.setProperty('--duplex-back-dy', dy + 'mm');
 }
 </script>
 

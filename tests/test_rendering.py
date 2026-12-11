@@ -169,6 +169,9 @@ def test_render_micromark_4cycle_waybills():
     assert html.count('<div class="print-page">') == 2
     assert "const batchSize = 6;" in html
     assert "data:image/svg+xml" in html
+    assert "padding: 0.09in 0.12in;" in html
+    assert "font-size: 10.5pt;" in html
+    assert "quad-footer" not in html
     assert "border: 1px dashed #888;\n    position: relative;" not in html
     # Helper & parameter delegation checks
     assert render_micromark_waybills(wbs, cycles=4) == html
@@ -203,6 +206,9 @@ def test_render_micromark_4cycle_duplex_waybills():
     p1 = first_back.index("WB SP-4C-1")
     p0 = first_back.index("WB SP-4C-0")
     assert p3 < p2 < p1 < p0
+    assert "--duplex-back-dx" in html
+    assert "Back X (mm):" in html
+    assert ".print-page.duplex-back-page::before {\n    background-image: none;\n  }" in html
     # Helper & parameter delegation checks
     assert render_micromark_waybills(wbs, cycles=4, double_sided=True) == html
     assert render_prototype_waybills(wbs, size="4cycle-duplex") == html
