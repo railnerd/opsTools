@@ -91,6 +91,8 @@ def test_render_prototype_waybills():
     assert "Form 504 Std" in html
     assert "Santa Maria, CA" in html
     assert "Celery" in html
+    assert "data:image/svg+xml" in html
+    assert "border: 1px dashed #aaa" not in html
 
 
 def test_render_micromark_waybills():
@@ -127,6 +129,8 @@ def test_render_micromark_waybills():
     # 13 waybills batched by 12 per page should produce 2 print pages
     assert html.count('<div class="print-page">') == 2
     assert "const batchSize = 12;" in html
+    assert "data:image/svg+xml" in html
+    assert "border: 1px dashed #aaa" not in html
     # Size parameter delegation on render_prototype_waybills
     assert render_prototype_waybills(wbs, size="micromark") == html
 
@@ -164,6 +168,8 @@ def test_render_micromark_4cycle_waybills():
     # 7 waybills batched by 6 foldovers per page should produce 2 print pages
     assert html.count('<div class="print-page">') == 2
     assert "const batchSize = 6;" in html
+    assert "data:image/svg+xml" in html
+    assert "border: 1px dashed #888;\n    position: relative;" not in html
     # Helper & parameter delegation checks
     assert render_micromark_waybills(wbs, cycles=4) == html
     assert render_prototype_waybills(wbs, size="4cycle") == html

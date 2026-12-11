@@ -6,18 +6,29 @@
 {% include "shared/base_print.css.j2" %}
   @page {
     size: letter portrait;
-    margin: 0.25in 0.5in 0.25in 0.5in;
+    margin: 0;
   }
   .print-page {
-    width: 7.5in;
-    min-height: 10.5in;
+    width: 8.5in;
+    height: 11.0in;
+    padding: 0.25in 0.5in;
     margin: 0 auto 20px auto;
     background: white;
+    position: relative;
     display: grid;
     grid-template-columns: repeat(3, 2.5in);
     grid-template-rows: repeat(3, 3.5in);
     page-break-after: always;
     box-shadow: 0 0 10px rgba(0,0,0,0.1);
+  }
+  .print-page::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background-repeat: no-repeat;
+    background-size: 100% 100%;
+    background-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 850 1100'><g stroke='%23888' stroke-width='1'><line x1='50' y1='8' x2='50' y2='20'/><line x1='300' y1='8' x2='300' y2='20'/><line x1='550' y1='8' x2='550' y2='20'/><line x1='800' y1='8' x2='800' y2='20'/><line x1='50' y1='1080' x2='50' y2='1092'/><line x1='300' y1='1080' x2='300' y2='1092'/><line x1='550' y1='1080' x2='550' y2='1092'/><line x1='800' y1='1080' x2='800' y2='1092'/><line x1='22' y1='25' x2='42' y2='25'/><line x1='22' y1='375' x2='42' y2='375'/><line x1='22' y1='725' x2='42' y2='725'/><line x1='22' y1='1075' x2='42' y2='1075'/><line x1='808' y1='25' x2='828' y2='25'/><line x1='808' y1='375' x2='828' y2='375'/><line x1='808' y1='725' x2='828' y2='725'/><line x1='808' y1='1075' x2='828' y2='1075'/></g></svg>");
   }
   .card-cell,
   .waybill-cell,
@@ -26,7 +37,6 @@
     width: 2.5in;
     height: 3.5in;
     position: relative;
-    border: 1px dashed #aaa;
     padding: 0;
     background: transparent;
     overflow: hidden;
