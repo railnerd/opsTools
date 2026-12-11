@@ -271,6 +271,8 @@ def test_render_bad_orders():
     html = render_bad_orders(bo)
     assert "BAD ORDER" in html
     assert "Bent brake staff" in html
+    assert "repeating-linear-gradient" not in html
+    assert 'class="problem-rule"' in html
 
 
 def test_waybill_weight_block_and_rubber_stamps():

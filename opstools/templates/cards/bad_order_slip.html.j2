@@ -94,17 +94,27 @@
 
   /* 3 ruled lines for handwritten PROBLEM description with bottom single rule */
   .problem-lines {
+    position: relative;
     min-height: 0.66in;
     line-height: 0.22in;
     padding: 0 4px;
-    background-image: repeating-linear-gradient(
-      to bottom,
-      transparent 0,
-      transparent calc(0.22in - 1px),
-      #111 calc(0.22in - 1px),
-      #111 0.22in
-    );
     color: #111;
+  }
+  .problem-rules {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    display: flex;
+    flex-direction: column;
+  }
+  .problem-rule {
+    height: 0.22in;
+    border-bottom: 1px solid #111;
+    box-sizing: border-box;
+  }
+  .problem-text {
+    position: relative;
+    z-index: 1;
   }
 
   /* Inspector-Matched Handwriting Font Variants */
@@ -252,7 +262,14 @@
         </div>
 
         <div class="section-heading">PROBLEM</div>
-        <div class="problem-lines {{ slip.handwriting_class }}">{{ slip.defect }}</div>
+        <div class="problem-lines {{ slip.handwriting_class }}">
+          <div class="problem-rules" aria-hidden="true">
+            <div class="problem-rule"></div>
+            <div class="problem-rule"></div>
+            <div class="problem-rule"></div>
+          </div>
+          <div class="problem-text">{{ slip.defect }}</div>
+        </div>
 
         <div class="fill-line fill-line-double">
           <span class="line-label">Inspector</span>
