@@ -170,7 +170,8 @@ def test_render_micromark_4cycle_waybills():
     assert "const batchSize = 6;" in html
     assert "data:image/svg+xml" in html
     assert "padding: 0.09in 0.12in;" in html
-    assert "font-size: 10.5pt;" in html
+    assert "font-size: 10pt;" in html
+    assert '<span class="quad-label">FROM</span>' in html
     assert "quad-footer" not in html
     assert "border: 1px dashed #888;\n    position: relative;" not in html
     # Helper & parameter delegation checks

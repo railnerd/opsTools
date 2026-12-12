@@ -179,7 +179,7 @@
   }
   .quad-val-dest {
     display: block;
-    font-size: 10.5pt;
+    font-size: 10pt;
     font-weight: 700;
     line-height: 1.08;
     white-space: nowrap;
@@ -192,7 +192,7 @@
     -webkit-box-orient: vertical;
     white-space: normal;
     overflow: hidden;
-    font-size: 8.8pt;
+    font-size: 8.5pt;
     line-height: 1.1;
   }
   .quad-field.quad-lading {
@@ -208,8 +208,16 @@
     -webkit-box-orient: vertical;
     white-space: normal;
     overflow: hidden;
-    font-size: 9pt;
-    line-height: 1.12;
+    font-size: 8.5pt;
+    line-height: 1.1;
+  }
+  .quad-val-from {
+    display: block;
+    font-size: 8pt;
+    line-height: 1.08;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   /* Pre-colored paper support: remove background tint when printing on pre-colored stock */
@@ -272,6 +280,10 @@
     <div class="quad-field quad-lading">
       <span class="quad-label">LADING</span>
       <span class="typewriter quad-val-commodity">{{ cycle.commodity }}</span>
+    </div>
+    <div class="quad-field">
+      <span class="quad-label">FROM</span>
+      <span class="typewriter quad-val-from">{{ cycle.origin_station }}{% if cycle.shipper %} ({{ cycle.shipper }}){% endif %}</span>
     </div>
   </div>
 </div>
