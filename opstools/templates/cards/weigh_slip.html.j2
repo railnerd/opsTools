@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Track Scale Weigh Slips - Form 158</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Special+Elite&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<noscript><link href="https://fonts.googleapis.com/css2?family=Special+Elite&display=swap" rel="stylesheet"></noscript>
+<style>
+{% include "shared/card_grid_3x3.css.j2" %}
+
+  .slip-card {
+    height: 100%;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    background: #f8f5ec;
+    padding: 5px 6px 0 6px;
+    color: #111;
+    font-size: 7.5pt;
+    line-height: 1.15;
+  }
+  .form-meta-top {
+    display: flex;
+    justify-content: space-between;
+    font-family: "Courier New", Courier, monospace;
+    font-size: 6pt;
+    font-weight: bold;
+  }
+  .company-header {
+    text-align: center;
+    font-size: 8pt;
+    font-weight: 900;
+    letter-spacing: 0.4px;
+    text-transform: uppercase;
+    padding-bottom: 2px;
+    border-bottom: 2px solid #111;
+  }
+  .main-slip-title {
+    text-align: center;
+    font-family: "Arial Narrow", Arial, sans-serif;
+    font-size: 12pt;
+    font-weight: 900;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    padding: 3px 0;
+    border-bottom: 2px solid #111;
+  }
+  .top-label-clearance { display: none; }
+  .top-car-id-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    height: 0.34in;
+    border-bottom: 1px solid #111;
+  }
+  .top-car-col-left { border-right: 1px solid #111; padding: 1.5px 3px; }
+  .top-car-col-right { padding: 1.5px 3px; }
+  .top-car-label {
+    font-size: 5pt;
+    font-weight: 800;
+    text-transform: uppercase;
+    display: block;
+    line-height: 1;
+  }
+  .top-car-val {
+    font-size: 9.5pt;
+    font-weight: bold;
+    line-height: 1.15;
+  }
+  body.label-top .top-label-clearance { display: block; }
+  body.label-top .slip-sleeve-clearance { display: none; }
+  body.label-top .slip-card { padding: 5px 6px 5px 6px; }
+  .slip-sleeve-clearance { height: 0.42in; flex-shrink: 0; }
+
+  .fill-line {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    border-bottom: 1px solid #111;
+    padding: 2px 2px;
+  }
+  .line-label {
+    font-size: 6pt;
+    font-weight: 800;
+    text-transform: uppercase;
+    margin-right: 6px;
+  }
+  .weight-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    border: 1.5px solid #111;
+    margin: 4px 0;
+  }
+  .weight-box {
+    padding: 3px 4px;
+    text-align: center;
+    border-right: 1px solid #111;
+  }
+  .weight-box:last-child { border-right: none; }
+  .weight-lbl {
+    display: block;
+    font-size: 5.5pt;
+    font-weight: 800;
+    text-transform: uppercase;
+  }
+  .weight-val {
+    display: block;
+    font-size: 9.5pt;
+    font-weight: bold;
+    margin-top: 2px;
+  }
+  body.plain-paper .slip-card { background: transparent !important; }
+</style>
+</head>
+<body class="{{ 'label-top' if label_position == 'top' else '' }}">
+
+<div class="controls-bar no-print">
+  <div>
+    <strong>SP Form 158 Track Scale Weigh Slips</strong> &mdash;
+    <span>{{ weigh_slips|length }} Tickets</span>
+  </div>
+  <div style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap;">
+    <label class="paper-toggle">
+      <input type="checkbox" onchange="document.body.classList.toggle('plain-paper', this.checked)">
+      Plain Background
+    </label>
+    <button type="button" class="btn-print" onclick="return opsPrintPage(this);">Print Weigh Slips (Letter 3x3)</button>
+  </div>
+</div>
+
+{% for page_slips in weigh_slips | batch(9) %}
+<div class="print-page">
+  {% for slip in page_slips %}
+  <div class="slip-cell">
+    <div class="slip-card">
+      <div>
+        <div class="form-meta-top">
+          <span>Form 158</span>
+          <span>WB {{ slip.waybill_number or "A-74821" }}</span>
+        </div>
+        <div class="company-header">SOUTHERN PACIFIC COMPANY</div>
+        <div class="main-slip-title">TRACK SCALE WEIGHT</div>
+
+        <div class="top-label-clearance">
+          <div class="top-car-id-row">
+            <div class="top-car-col-left">
+              <span class="top-car-label">CAR INITIAL</span>
+              <span class="typewriter top-car-val">{{ slip.reporting_marks }}</span>
+            </div>
+            <div class="top-car-col-right">
+              <span class="top-car-label">CAR NUMBER</span>
+              <span class="typewriter top-car-val">{{ slip.car_number }}</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="fill-line">
+          <span class="line-label">Scale Station</span>
+          <span class="typewriter">{{ slip.scale_station }}</span>
+        </div>
+        <div class="fill-line">
+          <span class="line-label">Date Weighed</span>
+          <span class="typewriter">{{ slip.date or '' }}</span>
+        </div>
+        <div class="fill-line">
+          <span class="line-label">Lading</span>
+          <span class="typewriter">{{ slip.commodity }}</span>
+        </div>
+
+        <div class="weight-grid">
+          <div class="weight-box">
+            <span class="weight-lbl">GROSS (LBS)</span>
+            <span class="typewriter weight-val">{{ "{:,}".format(slip.gross_lbs) if slip.gross_lbs is not none else "____" }}</span>
+          </div>
+          <div class="weight-box">
+            <span class="weight-lbl">TARE (LBS)</span>
+            <span class="typewriter weight-val">{{ "{:,}".format(slip.tare_lbs) if slip.tare_lbs is not none else "____" }}</span>
+          </div>
+          <div class="weight-box">
+            <span class="weight-lbl">NET (LBS)</span>
+            <span class="typewriter weight-val">{{ "{:,}".format(slip.net_lbs) if slip.net_lbs is not none else "____" }}</span>
+          </div>
+        </div>
+
+        <div class="fill-line">
+          <span class="line-label">Weighmaster</span>
+          <span class="typewriter">{{ slip.weighmaster }}</span>
+        </div>
+      </div>
+
+      <div class="slip-sleeve-clearance"></div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% endfor %}
+
+{% include "shared/safari_print_fix.html.j2" %}
+</body>
+</html>

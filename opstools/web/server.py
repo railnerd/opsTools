@@ -14,6 +14,9 @@ from opstools.models.waybill import (
     EmptyCarRecord,
     BadOrderRecord,
     default_overlay_slips,
+    default_mow_waybills,
+    build_weigh_slips,
+    build_caboose_cards,
     RAILROAD_WAYBILL_STYLES,
     infer_home_road_code,
 )
@@ -27,12 +30,16 @@ from opstools.renderers.card_renderer import (
     render_micromark_empty_car_bills,
     render_bad_orders,
     render_overlay_slips,
+    render_weigh_slips,
+    render_caboose_cards,
 )
 from opstools.renderers.switch_list_renderer import (
     render_switch_list,
     render_yard_list,
     render_car_float_manifest,
     render_mole_staging_sheet,
+    render_inventory_sheet,
+    render_pairs_list,
 )
 from opstools.renderers.dispatch_renderer import (
     render_employee_timetable,
@@ -305,6 +312,9 @@ class OpsHttpHandler(http.server.BaseHTTPRequestHandler):
                 t_path = Path(data["paths"]["traffic"])
                 report = validate_files(l_path, r_path, t_path)
                 self._send_json(report.model_dump(mode="json"))
+            elif path == "/api/inventory":
+                audit = data["engine"].generate_inventory_audit()
+                self._send_json(audit.model_dump(mode="json"))
             elif path.startswith("/export/"):
                 filename = path[len("/export/"):]
                 self._handle_export(filename, data)
@@ -414,6 +424,34 @@ class OpsHttpHandler(http.server.BaseHTTPRequestHandler):
                     ]
                 html = render_overlay_slips(slips, label_position=label_pos)
                 self._send_html(html)
+            elif path in ("/print/weigh-slips", "/weigh-slips"):
+                label_pos = query.get("label_position", query.get("label", ["top"]))[0].lower()
+                default_stn = data["layout"].stations[0].name if data["layout"].stations else "Guadalupe"
+                slips = build_weigh_slips(data["waybills"], default_scale_station=default_stn)
+                html = render_weigh_slips(slips, label_position=label_pos)
+                self._send_html(html)
+            elif path in ("/print/caboose-cards", "/caboose-cards"):
+                label_pos = query.get("label_position", query.get("label", ["top"]))[0].lower()
+                home_road = infer_home_road_code(data["layout"].railroad_name) or "SP"
+                home_term = f"{data['layout'].stations[0].name} Yard" if data["layout"].stations else "Guadalupe Yard"
+                cards = build_caboose_cards(data["cars"], data["trains"], home_road=home_road, home_terminal=home_term)
+                html = render_caboose_cards(cards, label_position=label_pos)
+                self._send_html(html)
+            elif path in ("/print/mow-waybills", "/mow-waybills"):
+                label_pos = query.get("label_position", query.get("label", ["top"]))[0].lower()
+                mow_bills = [w for w in data["waybills"] if w.is_mow]
+                if not mow_bills:
+                    home_stn = f"{data['layout'].stations[0].name}, CA" if data["layout"].stations else "Guadalupe, CA"
+                    mow_bills = default_mow_waybills(home_stn)
+                home_road = infer_home_road_code(data["layout"].railroad_name)
+                home_stations = [s.name for s in data["layout"].stations]
+                html = render_prototype_waybills(
+                    mow_bills,
+                    label_position=label_pos,
+                    home_road=home_road,
+                    home_stations=home_stations,
+                )
+                self._send_html(html)
             elif path in ("/print/switchlist", "/switchlist"):
                 is_all = query.get("all", ["false"])[0].lower() in ("true", "1")
                 train_name = query.get("train", [None])[0]
@@ -443,6 +481,14 @@ class OpsHttpHandler(http.server.BaseHTTPRequestHandler):
                 else:
                     yard_sheet = data["yard_sheet"]
                 html = render_yard_list(yard_sheet)
+                self._send_html(html)
+            elif path in ("/print/inventory", "/inventory"):
+                audit = data["engine"].generate_inventory_audit()
+                html = render_inventory_sheet(audit)
+                self._send_html(html)
+            elif path in ("/print/pairs-list", "/pairs-list"):
+                pairs_sheet = data["engine"].generate_pairs_list()
+                html = render_pairs_list(pairs_sheet)
                 self._send_html(html)
             elif path in ("/print/float-manifest", "/float-manifest"):
                 if not data["layout"].has_car_float:
@@ -827,6 +873,9 @@ def run_server(
         print(f"  Empty Car Slips:  http://{display_host}:{port}/print/empty")
         print(f"  Bad Order Slips:  http://{display_host}:{port}/print/bad-orders")
         print(f"  Overlay Slips:    http://{display_host}:{port}/print/overlays")
+        print(f"  Weigh Slips:      http://{display_host}:{port}/print/weigh-slips")
+        print(f"  Caboose Cards:    http://{display_host}:{port}/print/caboose-cards")
+        print(f"  MOW Waybills:     http://{display_host}:{port}/print/mow-waybills")
         print("\nMICRO-MARK POCKET WAYBILLS (2\" x 3\" SINGLE-MOVE):")
         print(f"  Loaded Waybills:  http://{display_host}:{port}/print/waybills-micromark")
         print(f"  Empty Car Slips:  http://{display_host}:{port}/print/empty-micromark")
@@ -836,6 +885,8 @@ def run_server(
         print("\nSCHEDULED OPERATIONS & TIMETABLE:")
         print(f"  Switch Lists:     http://{display_host}:{port}/print/switchlist  /print/switchlist-half")
         print(f"  Yardmaster:       http://{display_host}:{port}/print/yardlist")
+        print(f"  Car Inventory:    http://{display_host}:{port}/print/inventory")
+        print(f"  Pairs List:       http://{display_host}:{port}/print/pairs-list")
         print(f"  Active Staging:   http://{display_host}:{port}/print/mole-sheet")
         print(f"  Marine Car Float: http://{display_host}:{port}/print/float-manifest")
         print(f"  Timetable (ETT):  http://{display_host}:{port}/print/timetable  (Pocket: /print/timetable?half=1)")

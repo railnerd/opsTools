@@ -7,6 +7,8 @@ from opstools.models.switchlist import (
     YardListSheet,
     CarFloatManifest,
     MoleStagingSheet,
+    LayoutInventorySheet,
+    PairsListSheet,
 )
 
 TEMPLATES_ROOT = Path(__file__).resolve().parent.parent / "templates"
@@ -70,4 +72,22 @@ def render_mole_staging_sheet(sheet: MoleStagingSheet) -> str:
     """
     env = get_switch_env()
     template = env.get_template("staging/mole_staging_sheet.html.j2")
+    return template.render(sheet=sheet)
+
+
+def render_inventory_sheet(sheet: LayoutInventorySheet) -> str:
+    """
+    Renders a track-by-track Layout Car Inventory & Capacity Audit sheet (Form 2608).
+    """
+    env = get_switch_env()
+    template = env.get_template("switch_lists/layout_inventory.html.j2")
+    return template.render(sheet=sheet)
+
+
+def render_pairs_list(sheet: PairsListSheet) -> str:
+    """
+    Renders an Agent's Shipper-Consignee Pairs List & Traffic Matrix (Form 2612).
+    """
+    env = get_switch_env()
+    template = env.get_template("switch_lists/pairs_list.html.j2")
     return template.render(sheet=sheet)

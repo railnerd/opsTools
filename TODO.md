@@ -44,10 +44,10 @@ Tracking upcoming enhancements, completed features, prototypical paperwork forms
     - [ ] Rotate the active waybill in each car's varied deck to the next insert (`Deck #1` $\rightarrow$ `Deck #2` $\rightarrow$ `Deck #3` $\rightarrow$ `Deck #4` $\rightarrow$ `Deck #1`).
     - [ ] Keep bad-ordered cars spotted on the Rip Track until cleared and released by a car inspector.
     - [ ] Auto-generate all next-session paperwork (switch lists, staging sheets, manifests) with zero manual re-entry.
-- [ ] **Layout Car Inventory & Audit (`ops inventory`)**:
-  - [ ] Track-by-track roll call of where every freight car is currently spotted on the layout.
-  - [ ] Capacity warning alerts for overfilled industry tracks, cars spotted off-spot, or trains fouling passing sidings.
-  - [ ] Printable yard inventory and turnover sheet for the Guadalupe yardmaster.
+- [x] **Layout Car Inventory & Audit (`ops inventory`)**:
+  - [x] Track-by-track roll call of where every freight car is currently spotted on the layout.
+  - [x] Capacity warning alerts for overfilled industry tracks, cars spotted off-spot, or trains fouling passing sidings.
+  - [x] Printable yard inventory and turnover sheet for the Guadalupe yardmaster.
 
 ---
 
@@ -91,22 +91,22 @@ Tracking upcoming enhancements, completed features, prototypical paperwork forms
 
 Gaps identified against Tony Thompson's [*Waybills, Part 100: a guide*](https://modelingthesp.blogspot.com/2022/11/waybills-part-100-guide.html):
 
-- [ ] **Additional Sleeve Overlay Slips & Special Forms** *(Parts 45, 46, 47, 49, 53, 88, 89, 99)*:
+- [x] **Additional Sleeve Overlay Slips & Special Forms** *(Parts 45, 46, 47, 49, 53, 88, 89, 99)*:
   - [x] Diversion / Reconsignment overlay slips (e.g. PFE reefers diverted en route) (`ops overlays` / `/print/overlays`).
   - [x] Stop-Off form (Stop to Partially Load / Unload at an intermediate industry).
-  - [ ] Temporary / Non-Revenue slip waybills for cars moving ahead of regular billing.
+  - [x] Temporary / Non-Revenue slip waybills for cars moving ahead of regular billing.
   - [x] Preferred Movement / Rush, Hold, Off-Spot, and Clean-Out sleeve overlay slips (`ops overlays` / `/print/overlays`).
-- [ ] **Track Scale Weights, Weight Stamps & Weigh Slips** *(Parts 78, 79, 80, 84)*:
+- [x] **Track Scale Weights, Weight Stamps & Weigh Slips** *(Parts 78, 79, 80, 84)*:
   - [x] Print Gross / Tare / Net weight block on loaded waybills.
-  - [ ] Support "Weigh at First Scale" routing instructions that generate yard-scale switching moves.
-  - [ ] Printable Weigh Slips / Scale Tickets.
+  - [x] Support "Weigh at First Scale" routing instructions that generate yard-scale switching moves.
+  - [x] Printable Weigh Slips / Scale Tickets.
 - [x] **Simulated Rubber Stamps on Waybills** *(Parts 29, 63, 73)*:
   - [x] Optional angled ink-stamp overlays (`PERISHABLE`, `DO NOT HUMP`, `WEIGH`, `DANGEROUS`, `RUSH`, and custom stamps with toolbar toggle).
   - [x] Circular & oval inbound interchange stamps (blue/teal/indigo ink) auto-inferred from interline `route` strings.
-- [ ] **Specialized Cards & Non-Commercial Traffic** *(Parts 23, 31, 38, 43, 48)*:
-  - [ ] Dedicated 2.5" x 3.5" Caboose assignment / pool cards.
-  - [ ] MOW / Company Service non-revenue waybills (ballast, ties, company fuel, outfit cars).
-  - [ ] Multi-car cut waybills for blocks moving together (beets, logs, ballast).
-  - [ ] Multi-compartment tank car and private-owner empty return billing.
-- [ ] **Agent / Session-Prep Reference Sheets** *(Part 17)*:
-  - [ ] Printable Shipper–Consignee "Pairs List" / Traffic Matrix summarizing on-layout industries, commodities, AAR types, and off-layout partners.
+- [x] **Specialized Cards & Non-Commercial Traffic** *(Parts 23, 31, 38, 43, 48)*:
+  - [x] Dedicated 2.5" x 3.5" Caboose assignment / pool cards.
+  - [x] MOW / Company Service non-revenue waybills (ballast, ties, company fuel, outfit cars).
+  - [x] Multi-car cut waybills for blocks moving together (beets, logs, ballast).
+  - [x] Multi-compartment tank car and private-owner empty return billing.
+- [x] **Agent / Session-Prep Reference Sheets** *(Part 17)*:
+  - [x] Printable Shipper–Consignee "Pairs List" / Traffic Matrix summarizing on-layout industries, commodities, AAR types, and off-layout partners.

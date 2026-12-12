@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Caboose Assignment &amp; Pool Cards - Form C-14</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Special+Elite&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<noscript><link href="https://fonts.googleapis.com/css2?family=Special+Elite&display=swap" rel="stylesheet"></noscript>
+<style>
+{% include "shared/card_grid_3x3.css.j2" %}
+
+  .cab-card {
+    height: 100%;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    background: #fef2f2;
+    padding: 5px 6px 0 6px;
+    color: #111;
+    font-size: 7.5pt;
+    line-height: 1.15;
+  }
+  .cab-banner {
+    background: #900C3F;
+    color: #fff;
+    text-align: center;
+    padding: 4px 4px;
+    font-weight: 900;
+    font-size: 10pt;
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+  }
+  .cab-sub {
+    text-align: center;
+    font-size: 6pt;
+    font-weight: 800;
+    letter-spacing: 0.6px;
+    border-bottom: 2px solid #900C3F;
+    padding: 2px 0;
+    text-transform: uppercase;
+  }
+  .top-label-clearance { display: none; }
+  .top-car-id-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    height: 0.36in;
+    border-bottom: 1.5px solid #111;
+  }
+  .top-car-col-left { border-right: 1px solid #111; padding: 1.5px 3px; }
+  .top-car-col-right { padding: 1.5px 3px; }
+  .top-car-label {
+    font-size: 5pt;
+    font-weight: 800;
+    text-transform: uppercase;
+    display: block;
+    line-height: 1;
+  }
+  .top-car-val { font-size: 10pt; font-weight: bold; }
+  body.label-top .top-label-clearance { display: block; }
+  body.label-top .card-sleeve-clearance { display: none; }
+  body.label-top .cab-card { padding: 5px 6px 5px 6px; }
+  .card-sleeve-clearance { height: 0.45in; flex-shrink: 0; }
+
+  .fill-line {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    border-bottom: 1px solid #666;
+    padding: 3px 2px;
+  }
+  .line-label {
+    font-size: 6pt;
+    font-weight: 800;
+    text-transform: uppercase;
+    color: #333;
+    margin-right: 6px;
+  }
+  .notes-box {
+    border: 1px solid #900C3F;
+    background: #fff;
+    padding: 4px;
+    font-size: 6.5pt;
+    margin-top: 4px;
+  }
+  body.plain-paper .cab-card { background: transparent !important; }
+</style>
+</head>
+<body class="{{ 'label-top' if label_position == 'top' else '' }}">
+
+<div class="controls-bar no-print">
+  <div>
+    <strong>Caboose Assignment &amp; Pool Cards (Form C-14)</strong> &mdash;
+    <span>{{ cabooses|length }} Cards</span>
+  </div>
+  <div style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap;">
+    <label class="paper-toggle">
+      <input type="checkbox" onchange="document.body.classList.toggle('plain-paper', this.checked)">
+      Plain Background
+    </label>
+    <button type="button" class="btn-print" onclick="return opsPrintPage(this);">Print Caboose Cards (Letter 3x3)</button>
+  </div>
+</div>
+
+{% for page_cabs in cabooses | batch(9) %}
+<div class="print-page">
+  {% for cab in page_cabs %}
+  <div class="card-cell">
+    <div class="cab-card">
+      <div>
+        <div class="cab-banner">CABOOSE ASSIGNMENT</div>
+        <div class="cab-sub">Form C-14 &bull; {{ cab.pool_status }}</div>
+
+        <div class="top-label-clearance">
+          <div class="top-car-id-row">
+            <div class="top-car-col-left">
+              <span class="top-car-label">CAR INITIAL</span>
+              <span class="typewriter top-car-val">{{ cab.reporting_marks }}</span>
+            </div>
+            <div class="top-car-col-right">
+              <span class="top-car-label">CABOOSE NO.</span>
+              <span class="typewriter top-car-val">{{ cab.car_number }}</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="fill-line">
+          <span class="line-label">Class / Type</span>
+          <span class="typewriter">{{ cab.car_class }}</span>
+        </div>
+        <div class="fill-line">
+          <span class="line-label">Assigned Train</span>
+          <span class="typewriter"><strong>{{ cab.assigned_train }}</strong></span>
+        </div>
+        <div class="fill-line">
+          <span class="line-label">Conductor</span>
+          <span class="typewriter">{{ cab.conductor or 'Pool Crew' }}</span>
+        </div>
+        <div class="fill-line">
+          <span class="line-label">Home Terminal</span>
+          <span class="typewriter">{{ cab.home_terminal }}</span>
+        </div>
+
+        {% if cab.notes %}
+        <div class="notes-box">
+          <strong>Crews / Servicing:</strong> {{ cab.notes }}
+        </div>
+        {% endif %}
+      </div>
+
+      <div class="card-sleeve-clearance"></div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% endfor %}
+
+{% include "shared/safari_print_fix.html.j2" %}
+</body>
+</html>

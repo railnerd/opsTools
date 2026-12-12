@@ -299,8 +299,16 @@
 
       <!-- Agent's Spotting & Disposition Instructions (Expanded Box) -->
       <div class="agent-instructions-block">
-        <div class="agent-instr-header">AGENT'S SPOTTING &amp; DISPOSITION ORDER</div>
+        <div class="agent-instr-header">
+          {% if bill.is_private_owner %}PRIVATE-OWNER EMPTY RETURN{% else %}AGENT'S SPOTTING &amp; DISPOSITION ORDER{% endif %}
+        </div>
         <div class="typewriter agent-spot-text">
+          {% if bill.private_owner %}
+            <strong>OWNER:</strong> {{ bill.private_owner }}<br>
+          {% endif %}
+          {% if bill.return_via_route %}
+            <strong>REVERSE ROUTE:</strong> {{ bill.return_via_route }}<br>
+          {% endif %}
           {% if bill.is_for_loading %}
             {% if bill.destination_track and bill.instructions %}
               <strong>SPOT:</strong> {{ bill.destination_track }} &mdash; {{ bill.instructions }}

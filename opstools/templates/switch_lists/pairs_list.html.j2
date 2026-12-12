@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>{{ sheet.form_number }} - {{ sheet.railroad }}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Special+Elite&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<noscript><link href="https://fonts.googleapis.com/css2?family=Special+Elite&display=swap" rel="stylesheet"></noscript>
+<style>
+{% include "shared/report_page.css.j2" %}
+
+  table.pairs-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 7.5pt;
+    margin-top: 8px;
+  }
+  table.pairs-table th {
+    background: #e8e8e8;
+    border: 1px solid #000;
+    padding: 4px 5px;
+    text-transform: uppercase;
+    font-size: 6.5pt;
+    font-weight: 800;
+    text-align: left;
+  }
+  table.pairs-table td {
+    border: 1px solid #444;
+    padding: 4px 5px;
+    vertical-align: top;
+    line-height: 1.25;
+  }
+  .dir-badge {
+    display: inline-block;
+    padding: 1px 4px;
+    font-size: 6pt;
+    font-weight: 800;
+    border-radius: 2px;
+    text-transform: uppercase;
+  }
+  .dir-INBOUND { background: #1d4ed8; color: #fff; }
+  .dir-OUTBOUND { background: #15803d; color: #fff; }
+  .dir-LOCAL { background: #7c3aed; color: #fff; }
+</style>
+</head>
+<body>
+
+<div class="controls-bar no-print">
+  <div>
+    <strong>{{ sheet.form_number }}</strong> &mdash;
+    <span>{{ sheet.total_pairs }} Pairs / {{ sheet.total_waybills }} Active Waybills</span>
+  </div>
+  <button type="button" class="btn-print" onclick="return opsPrintPage(this);">Print Pairs List (Form 2612)</button>
+</div>
+
+<div class="page">
+  <div class="header">
+    <div class="railroad">{{ sheet.railroad }}</div>
+    <div class="division">{{ sheet.division }}</div>
+    <div class="form-title">{{ sheet.form_number }}</div>
+  </div>
+
+  <div class="meta-grid">
+    <div class="meta-cell">
+      <span class="meta-label">Session Date</span>
+      <span class="meta-val">{{ sheet.date }}</span>
+    </div>
+    <div class="meta-cell">
+      <span class="meta-label">Distinct Traffic Pairs</span>
+      <span class="meta-val">{{ sheet.total_pairs }}</span>
+    </div>
+    <div class="meta-cell">
+      <span class="meta-label">Total Active Waybills</span>
+      <span class="meta-val">{{ sheet.total_waybills }}</span>
+    </div>
+    <div class="meta-cell">
+      <span class="meta-label">Reference Purpose</span>
+      <span class="meta-val">Agent / Session Prep</span>
+    </div>
+  </div>
+
+  <table class="pairs-table">
+    <thead>
+      <tr>
+        <th style="width: 65px; text-align: center;">Flow</th>
+        <th>Origin / Shipper</th>
+        <th>Destination / Consignee</th>
+        <th>Commodity / Lading</th>
+        <th style="width: 40px; text-align: center;">AAR</th>
+        <th style="width: 115px;">Route</th>
+        <th style="width: 35px; text-align: center;">Qty</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in sheet.pairs %}
+      <tr>
+        <td style="text-align: center;"><span class="dir-badge dir-{{ row.direction }}">{{ row.direction }}</span></td>
+        <td>
+          <strong>{{ row.origin_station }}</strong><br>
+          <span class="typewriter" style="font-size: 7pt;">{{ row.shipper }}</span>
+        </td>
+        <td>
+          <strong>{{ row.destination_station }}</strong><br>
+          <span class="typewriter" style="font-size: 7pt;">{{ row.consignee }}{% if row.destination_track %} ({{ row.destination_track }}){% endif %}</span>
+        </td>
+        <td>{{ row.commodity }}</td>
+        <td style="text-align: center; font-weight: bold;">{{ row.aar_type }}</td>
+        <td class="typewriter" style="font-size: 7pt;">{{ row.route }}</td>
+        <td style="text-align: center; font-weight: bold;">{{ row.frequency }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+{% include "shared/safari_print_fix.html.j2" %}
+</body>
+</html>

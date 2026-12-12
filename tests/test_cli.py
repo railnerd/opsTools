@@ -837,4 +837,23 @@ def test_cli_overlay_slips_render(tmp_path):
     assert "HOLD CAR ORDER" not in html_div
 
 
+def test_cli_inventory_weigh_caboose_pairs_and_mow(tmp_path):
+    for subcmd, out_name, marker in [
+        (["inventory"], "inv.html", "FORM 2608"),
+        (["weigh-slips"], "weigh.html", "TRACK SCALE WEIGHT"),
+        (["caboose-cards"], "cab.html", "CABOOSE ASSIGNMENT"),
+        (["pairs-list"], "pairs.html", "FORM 2612"),
+        (["waybills", "--mow"], "mow.html", "COMPANY SERVICE WAYBILL"),
+    ]:
+        out_path = tmp_path / out_name
+        res = subprocess.run(
+            [sys.executable, "-m", "opstools.cli", *subcmd, "--output", str(out_path)],
+            capture_output=True,
+            text=True,
+        )
+        assert res.returncode == 0, f"{subcmd} failed: {res.stderr}"
+        assert out_path.exists()
+        assert marker in out_path.read_text(encoding="utf-8")
+
+
 

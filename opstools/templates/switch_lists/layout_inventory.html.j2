@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>{{ sheet.form_number }} - {{ sheet.railroad }}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Special+Elite&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<noscript><link href="https://fonts.googleapis.com/css2?family=Special+Elite&display=swap" rel="stylesheet"></noscript>
+<style>
+{% include "shared/report_page.css.j2" %}
+
+  .section-title {
+    font-size: 7.5pt;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 4px;
+    margin-top: 8px;
+    color: #222;
+  }
+
+  .alert-box {
+    border: 1.5px solid #b91c1c;
+    background: #fef2f2;
+    padding: 6px 8px;
+    margin-bottom: 10px;
+    font-size: 7.5pt;
+  }
+  .alert-item {
+    margin: 2px 0;
+    color: #7f1d1d;
+  }
+  .alert-badge {
+    display: inline-block;
+    padding: 1px 4px;
+    font-size: 6pt;
+    font-weight: 800;
+    border-radius: 2px;
+    text-transform: uppercase;
+    margin-right: 4px;
+  }
+  .alert-CRITICAL { background: #b91c1c; color: #fff; }
+  .alert-WARNING { background: #d97706; color: #fff; }
+
+  table.audit-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 7.5pt;
+    margin-bottom: 10px;
+  }
+  table.audit-table th {
+    background: #e8e8e8;
+    border: 1px solid #000;
+    padding: 4px 5px;
+    text-transform: uppercase;
+    font-size: 6.5pt;
+    font-weight: 800;
+    text-align: left;
+  }
+  table.audit-table td {
+    border: 1px solid #444;
+    padding: 4px 5px;
+    vertical-align: top;
+    line-height: 1.25;
+  }
+  tr.row-over {
+    background: #fff5f5;
+  }
+  .car-pill {
+    display: inline-block;
+    border: 1px solid #888;
+    background: #f8fafc;
+    padding: 1px 4px;
+    margin: 1px 3px 1px 0;
+    font-size: 7pt;
+    font-family: "Special Elite", "Courier New", monospace;
+  }
+  .car-pill.status-BAD { border-color: #b91c1c; background: #fee2e2; color: #7f1d1d; }
+  .car-pill.status-OFF-SPOT { border-color: #d97706; background: #fef3c7; color: #78350f; }
+
+  .signature-row {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 10px;
+    font-size: 8pt;
+    font-weight: bold;
+    border-top: 1px solid #000;
+    padding-top: 6px;
+  }
+  .sig-line {
+    display: inline-block;
+    border-bottom: 1px solid #000;
+    width: 150px;
+    height: 12px;
+  }
+</style>
+</head>
+<body>
+
+<div class="controls-bar no-print">
+  <div>
+    <strong>{{ sheet.form_number }}</strong> &mdash;
+    <span>{{ sheet.total_spotted_cars }} Spotted / {{ sheet.total_roster_cars }} Roster ({{ sheet.alerts | length }} Alerts)</span>
+  </div>
+  <button type="button" class="btn-print" onclick="return opsPrintPage(this);">Print Inventory &amp; Audit</button>
+</div>
+
+<div class="page">
+  <div class="header">
+    <div class="railroad">{{ sheet.railroad }}</div>
+    <div class="division">{{ sheet.division }}</div>
+    <div class="form-title">{{ sheet.form_number }}</div>
+  </div>
+
+  <div class="meta-grid">
+    <div class="meta-cell">
+      <span class="meta-label">Session Date</span>
+      <span class="meta-val">{{ sheet.date }}</span>
+    </div>
+    <div class="meta-cell">
+      <span class="meta-label">Tracks Audited</span>
+      <span class="meta-val">{{ sheet.total_tracks }}</span>
+    </div>
+    <div class="meta-cell">
+      <span class="meta-label">Cars Spotted / Roster</span>
+      <span class="meta-val">{{ sheet.total_spotted_cars }} / {{ sheet.total_roster_cars }}</span>
+    </div>
+    <div class="meta-cell">
+      <span class="meta-label">Capacity Alerts</span>
+      <span class="meta-val">{{ sheet.alerts | length }}</span>
+    </div>
+  </div>
+
+  {% if sheet.alerts %}
+  <div class="section-title">Yardmaster &amp; Capacity Alerts</div>
+  <div class="alert-box">
+    {% for a in sheet.alerts %}
+    <div class="alert-item">
+      <span class="alert-badge alert-{{ a.severity }}">{{ a.alert_type }}</span>
+      <strong>{{ a.station }} ({{ a.track_name }}):</strong> {{ a.message }}
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <div class="section-title">Track-by-Track Car Roll Call</div>
+  <table class="audit-table">
+    <thead>
+      <tr>
+        <th style="width: 105px;">Station</th>
+        <th style="width: 135px;">Track</th>
+        <th style="width: 65px; text-align: center;">Type</th>
+        <th style="width: 60px; text-align: center;">Load / Cap</th>
+        <th>Spotted Cars &amp; Status</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for trk in sheet.tracks %}
+      <tr class="{{ 'row-over' if trk.is_over_capacity else '' }}">
+        <td style="font-weight: bold;">{{ trk.station }}</td>
+        <td><strong>{{ trk.track_name }}</strong></td>
+        <td style="text-align: center; text-transform: uppercase; font-size: 6.5pt;">{{ trk.track_type }}</td>
+        <td style="text-align: center; font-weight: bold; color: {{ '#b91c1c' if trk.is_over_capacity else '#111' }};">
+          {{ trk.car_count }} / {{ trk.capacity_cars }}
+        </td>
+        <td>
+          {% if trk.cars %}
+            {% for car in trk.cars %}
+            <span class="car-pill status-{{ car.status.split(' ')[0] }}">
+              <strong>{{ car.car_initials }} {{ car.car_number }}</strong> ({{ car.car_kind }}) &mdash; {{ car.contents }}{% if car.status != 'SPOTTED' %} [{{ car.status }}]{% endif %}
+            </span>
+            {% endfor %}
+          {% else %}
+            <span style="color: #777; font-style: italic;">Track Clear</span>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  {% if sheet.unassigned_cars %}
+  <div class="section-title">Unassigned / Yard Pool Roster Cars ({{ sheet.unassigned_cars | length }})</div>
+  <div style="border: 1px solid #999; padding: 5px 6px; font-size: 7pt;">
+    {% for car in sheet.unassigned_cars %}
+    <span class="car-pill"><strong>{{ car.car_initials }} {{ car.car_number }}</strong> ({{ car.car_kind }})</span>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <div class="signature-row">
+    <div>Audit Time: <span class="sig-line" style="width: 100px;"></span></div>
+    <div>Yardmaster / Agent: <span class="sig-line"></span></div>
+  </div>
+</div>
+
+{% include "shared/safari_print_fix.html.j2" %}
+</body>
+</html>

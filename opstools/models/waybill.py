@@ -186,6 +186,17 @@ class WaybillRecord(BaseModel):
     interchange_stamps: List[str] = Field(default_factory=list, description="Optional explicit interchange/junction stamp texts, e.g. ['STOCKTON / SP / OCT 14 1953']")
     special_instructions: Optional[str] = Field(None, description="e.g. Standard Ice at all icing stations, Do not hump")
     cycles: Optional[List[WaybillCycle]] = Field(None, description="Optional explicit 4-cycle movements for 4-cycle waybills")
+    is_company_service: bool = Field(False, description="True for MOW / Company Service non-revenue waybills")
+    car_count: int = Field(1, description="Number of cars in a multi-car cut waybill (e.g. beets, logs, ballast)")
+    cut_cars: List[str] = Field(default_factory=list, description="Explicit car numbers in a multi-car cut block")
+    compartments: List[str] = Field(default_factory=list, description="Multi-compartment tank car contents breakdown")
+
+    @property
+    def is_mow(self) -> bool:
+        if self.is_company_service:
+            return True
+        text = f"{self.shipper} {self.consignee} {self.commodity}".lower()
+        return any(k in text for k in ("mow", "maintenance of way", "company service", "company fuel", "outfit car", "ballast"))
 
     @property
     def weight_summary(self) -> Dict[str, Optional[str]]:
@@ -227,6 +238,8 @@ class WaybillRecord(BaseModel):
             _add(s)
 
         combined_text = f"{self.commodity} {self.special_instructions or ''}".lower()
+        if self.is_mow:
+            _add("COMPANY SERVICE")
         if self.is_perishable:
             _add("PERISHABLE")
         if self.weigh_at:
@@ -529,7 +542,16 @@ class EmptyCarRecord(BaseModel):
     billing_station: str = Field(..., description="Station issuing the empty slip")
     date: Optional[str] = Field(DEFAULT_ISSUE_DATE, description="Date issued")
     purpose: Optional[str] = Field(None, description="'loading' or 'home' (auto-inferred if omitted)")
+    private_owner: Optional[str] = Field(None, description="Private car line or owner name (e.g. Union Tank Car Co., GATX)")
+    return_via_route: Optional[str] = Field(None, description="Reverse/home return routing for private-owner cars")
     instructions: str = Field("Return empty via Reverse Route or direct to home rails under Car Service Rules.")
+
+    @property
+    def is_private_owner(self) -> bool:
+        if self.private_owner:
+            return True
+        marks = (self.reporting_marks or "").strip().upper()
+        return marks.endswith("X") or marks in {"PFE", "SFRD", "FGE", "WFE", "BREX", "MDT"}
 
     @property
     def is_for_loading(self) -> bool:
@@ -609,6 +631,7 @@ class OverlaySlipType(str, Enum):
     OFF_SPOT = "off_spot"
     STOP_OFF = "stop_off"
     CLEAN_OUT = "clean_out"
+    TEMP_WAYBILL = "temp_waybill"
 
 
 _OVERLAY_STYLES: Dict[OverlaySlipType, Dict[str, str]] = {
@@ -651,6 +674,14 @@ _OVERLAY_STYLES: Dict[OverlaySlipType, Dict[str, str]] = {
         "bg_color": "#ffedd5",
         "paper_label": "Peach Stock",
         "accent_color": "#9a3412",
+    },
+    OverlaySlipType.TEMP_WAYBILL: {
+        "title": "TEMPORARY WAYBILL",
+        "subtitle": "NON-REVENUE / CAR MOVING AHEAD OF REGULAR BILLING",
+        "form_no": "Form 172",
+        "bg_color": "#f3f4f6",
+        "paper_label": "Manila / Buff Stock",
+        "accent_color": "#374151",
     },
 }
 
@@ -725,5 +756,207 @@ def default_overlay_slips(station: str = "Guadalupe") -> List[OverlaySlipRecord]
             reason="Remove dunnage and sweep floor",
             authorized_by="E. H. Miller",
             instructions="Release as Class A boxcar when swept clean.",
+        ),
+        OverlaySlipRecord(
+            slip_type=OverlaySlipType.TEMP_WAYBILL,
+            reporting_marks="SP",
+            car_number="94821",
+            station=station,
+            new_destination="San Luis Obispo, CA",
+            new_consignee="Freight Agent (Regular Billing Follows)",
+            new_route="SP Coast Line",
+            reason="Car moving ahead of revenue waybill #A-74901",
+            authorized_by="C. D. Agent",
+            instructions="Deliver only upon surrender of regular revenue waybill.",
+        ),
+    ]
+
+
+class WeighSlipRecord(BaseModel):
+    """
+    Track Scale Weigh Slip / Scale Ticket (SP Form 158, 2.5" x 3.5").
+    """
+    reporting_marks: str = Field(..., description="Car initial")
+    car_number: str = Field(..., description="Car road number")
+    aar_type: str = Field("XM", description="AAR mechanical designation")
+    scale_station: str = Field("Guadalupe", description="Track scale station")
+    waybill_number: Optional[str] = Field("A-74821", description="Associated waybill serial number")
+    commodity: str = Field("Freight", description="Lading description")
+    gross_lbs: Optional[int] = Field(None, description="Scale gross weight in lbs")
+    tare_lbs: Optional[int] = Field(None, description="Marked tare weight in lbs")
+    net_lbs: Optional[int] = Field(None, description="Computed net weight in lbs")
+    date: Optional[str] = Field(DEFAULT_ISSUE_DATE, description="Weigh date")
+    weighmaster: str = Field("H. G. Scales, Weighmaster", description="Weighmaster signature")
+
+
+def build_weigh_slips(
+    waybills: List[WaybillRecord],
+    default_scale_station: str = "Guadalupe",
+) -> List[WeighSlipRecord]:
+    """Builds weigh slips from waybills requesting track scale weighing, with sample fallbacks."""
+    slips: List[WeighSlipRecord] = []
+    for wb in waybills:
+        needs_weigh = bool(wb.weigh_at) or "weigh" in (wb.special_instructions or "").lower()
+        if not needs_weigh:
+            continue
+        ws = wb.weight_summary
+        tare_val = int(ws["tare"].replace(",", "")) if ws.get("tare") else 44000
+        gross_val = int(ws["gross"].replace(",", "")) if ws.get("gross") else (tare_val + (wb.weight_lbs or 42000))
+        net_val = max(0, gross_val - tare_val)
+        slips.append(
+            WeighSlipRecord(
+                reporting_marks=wb.car_reporting_marks or "SP",
+                car_number=wb.car_number or "94821",
+                aar_type=wb.car_aar_type,
+                scale_station=wb.weigh_at or default_scale_station,
+                waybill_number=wb.waybill_number,
+                commodity=wb.commodity,
+                gross_lbs=gross_val,
+                tare_lbs=tare_val,
+                net_lbs=net_val,
+                date=wb.date or DEFAULT_ISSUE_DATE,
+            )
+        )
+    if not slips:
+        slips = [
+            WeighSlipRecord(
+                reporting_marks="SP",
+                car_number="154302",
+                aar_type="HM",
+                scale_station=default_scale_station,
+                waybill_number="A-74880",
+                commodity="Crushed Limestone",
+                gross_lbs=146000,
+                tare_lbs=44000,
+                net_lbs=102000,
+            ),
+            WeighSlipRecord(
+                reporting_marks="SP",
+                car_number="350814",
+                aar_type="GS",
+                scale_station=default_scale_station,
+                waybill_number="A-74885",
+                commodity="Sugar Beets",
+                gross_lbs=132400,
+                tare_lbs=44000,
+                net_lbs=88400,
+            ),
+        ]
+    return slips
+
+
+class CabooseCardRecord(BaseModel):
+    """
+    2.5" x 3.5" Caboose Assignment / Pool Card (SP Form C-14).
+    """
+    reporting_marks: str = Field("SP", description="Caboose reporting marks")
+    car_number: str = Field(..., description="Caboose number, e.g. 1024")
+    aar_type: str = Field("NE", description="AAR caboose code")
+    car_class: str = Field("C-30-1 Steel Cupola", description="Caboose class or description")
+    home_terminal: str = Field("Guadalupe Yard", description="Assigned home terminal")
+    assigned_train: str = Field("Pool Service", description="Assigned train symbol or pool")
+    conductor: Optional[str] = Field("J. D. Thompson", description="Assigned conductor")
+    pool_status: str = Field("ASSIGNED", description="ASSIGNED or POOL SERVICE")
+    notes: Optional[str] = Field("Keep markers, flags, and torpedoes stocked.", description="Crew / servicing notes")
+
+
+def build_caboose_cards(
+    cars: List[Any],
+    trains: Optional[List[Any]] = None,
+    home_road: str = "SP",
+    home_terminal: str = "Guadalupe Yard",
+) -> List[CabooseCardRecord]:
+    """Builds 2.5" x 3.5" caboose assignment/pool cards from roster NE cars and train assignments."""
+    train_by_cab: Dict[str, Any] = {}
+    for t in (trains or []):
+        if getattr(t, "caboose", None):
+            train_by_cab[t.caboose.strip().upper()] = t
+
+    cards: List[CabooseCardRecord] = []
+    seen = set()
+    for c in cars:
+        if (getattr(c, "aar_type", "") or "").upper() != "NE":
+            continue
+        desig = f"{c.reporting_marks} {c.car_number}".strip().upper()
+        seen.add(desig)
+        trn = train_by_cab.get(desig)
+        cards.append(
+            CabooseCardRecord(
+                reporting_marks=c.reporting_marks,
+                car_number=c.car_number,
+                aar_type=c.aar_type,
+                car_class=c.car_type_desc or "Bay Window / Cupola Caboose",
+                home_terminal=c.home_division or home_terminal,
+                assigned_train=trn.name if trn else "Pool Service",
+                conductor=trn.conductor if trn else "Extra Board",
+                pool_status="ASSIGNED" if trn else "POOL SERVICE",
+                notes=c.notes or "Keep markers, flags, and torpedoes stocked.",
+            )
+        )
+    for cab_key, trn in train_by_cab.items():
+        if cab_key in seen:
+            continue
+        parts = cab_key.split()
+        marks = parts[0] if len(parts) > 1 else home_road
+        num = parts[-1]
+        cards.append(
+            CabooseCardRecord(
+                reporting_marks=marks,
+                car_number=num,
+                home_terminal=home_terminal,
+                assigned_train=trn.name,
+                conductor=trn.conductor,
+                pool_status="ASSIGNED",
+            )
+        )
+    if not cards:
+        cards.append(
+            CabooseCardRecord(
+                reporting_marks=home_road,
+                car_number="1024",
+                home_terminal=home_terminal,
+                assigned_train="SP Local 501",
+                conductor="J. D. Thompson",
+                pool_status="ASSIGNED",
+            )
+        )
+    return cards
+
+
+def default_mow_waybills(home_station: str = "Guadalupe, CA") -> List[WaybillRecord]:
+    """Returns starter MOW / Company Service non-revenue waybills."""
+    return [
+        WaybillRecord(
+            waybill_number="MOW-101",
+            origin_station=home_station,
+            shipper="MOW Roadmaster — Stores",
+            destination_station="Santa Maria, CA",
+            destination_track="MOW Siding",
+            consignee="Section Gang #4",
+            route="SP Coast Line (Company Service)",
+            commodity="Crushed Rock Ballast",
+            car_reporting_marks="SPMW",
+            car_number="4120",
+            car_aar_type="HM",
+            is_company_service=True,
+            car_count=3,
+            cut_cars=["SPMW 4120", "SPMW 4121", "SPMW 4122"],
+            special_instructions="COMPANY SERVICE — NON-REVENUE. Spot for section ballast dump.",
+        ),
+        WaybillRecord(
+            waybill_number="MOW-102",
+            origin_station=home_station,
+            shipper="Fuel & Water Dept.",
+            destination_station="San Luis Obispo, CA",
+            destination_track="Engine House Fuel Track",
+            consignee="Roundhouse Foreman",
+            route="SP Coast Line (Company Service)",
+            commodity="Company Bunker C Fuel & Lube Oil",
+            car_reporting_marks="SPMW",
+            car_number="884",
+            car_aar_type="TM",
+            is_company_service=True,
+            compartments=["Comp A: Bunker C Fuel (6,000 gal)", "Comp B: Journal Oil (2,000 gal)", "Comp C: Valve Oil (2,000 gal)"],
+            special_instructions="COMPANY SERVICE — NON-REVENUE. Multi-compartment tender.",
         ),
     ]

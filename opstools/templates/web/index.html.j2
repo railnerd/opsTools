@@ -1095,6 +1095,22 @@
         <a href="/print/overlays?type=off_spot" target="_blank" class="btn-action btn-alt" style="flex: 1; font-size: 0.78rem; background: #5b21b6;">Off-Spot</a>
       </div>
     </div>
+
+    <div class="action-card">
+      <div>
+        <div class="action-header">
+          <h3>Weigh Slips, Cabooses &amp; MOW</h3>
+        </div>
+        <p class="action-desc">
+          Track scale weigh tickets (Form 158), caboose assignment/pool cards (Form C-14), and MOW / Company Service non-revenue waybills.
+        </p>
+      </div>
+      <div style="display: flex; gap: 0.45rem; flex-wrap: wrap;">
+        <a href="/print/weigh-slips" target="_blank" class="btn-action btn-alt" style="flex: 1; font-size: 0.78rem; background: #475569;">Weigh Slips</a>
+        <a href="/print/caboose-cards" target="_blank" class="btn-action btn-alt" style="flex: 1; font-size: 0.78rem; background: #900C3F;">Caboose Cards</a>
+        <a href="/print/mow-waybills" target="_blank" class="btn-action btn-alt" style="flex: 1; font-size: 0.78rem; background: #78350f;">MOW Bills</a>
+      </div>
+    </div>
   </div>
 
   <!-- 2. Micro-Mark Pocket Waybills (2" x 3" Single-Move) -->
@@ -1213,6 +1229,30 @@
         </p>
       </div>
       <a href="/print/yardlist" target="_blank" class="btn-action" style="background: #34495e;">Print Yardmaster Sheet (Form 2605)</a>
+    </div>
+
+    <div class="action-card">
+      <div>
+        <div class="action-header">
+          <h3>Layout Car Inventory &amp; Audit</h3>
+        </div>
+        <p class="action-desc">
+          Track-by-track roll call of spotted cars with over-capacity, off-spot, and passing-siding fouling alerts (Form 2608).
+        </p>
+      </div>
+      <a href="/print/inventory" target="_blank" class="btn-action" style="background: #0f766e;">Print Inventory &amp; Audit (Form 2608)</a>
+    </div>
+
+    <div class="action-card">
+      <div>
+        <div class="action-header">
+          <h3>Agent's Pairs List &amp; Traffic Matrix</h3>
+        </div>
+        <p class="action-desc">
+          Session-prep matrix summarizing all shipper–consignee pairs, commodities, AAR car types, routes, and frequencies (Form 2612).
+        </p>
+      </div>
+      <a href="/print/pairs-list" target="_blank" class="btn-action" style="background: #1e40af;">Print Pairs List (Form 2612)</a>
     </div>
 
     {% if layout.has_staging %}

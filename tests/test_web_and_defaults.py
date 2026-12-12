@@ -64,6 +64,13 @@ def base_url():
         ("/print/empty?size=micromark", "repeat(4, 2.0in)"),
         ("/print/overlays", "DIVERSION / RECONSIGNMENT"),
         ("/print/overlays?type=hold", "HOLD CAR ORDER"),
+        ("/print/overlays?type=temp_waybill", "TEMPORARY WAYBILL"),
+        ("/print/weigh-slips", "TRACK SCALE WEIGHT"),
+        ("/print/caboose-cards", "CABOOSE ASSIGNMENT"),
+        ("/print/mow-waybills", "COMPANY SERVICE WAYBILL"),
+        ("/print/inventory", "FORM 2608"),
+        ("/print/pairs-list", "FORM 2612"),
+        ("/api/inventory", '"total_tracks"'),
         ("/", "Sleeve Overlay Slips"),
         ("/print/labels", '<body class="label-top">'),
         ("/print/labels?label=bottom", '<body class="">'),
@@ -194,6 +201,7 @@ def test_all_print_templates_share_base_css():
     from opstools.models.waybill import BadOrderRecord, EmptyCarRecord, WaybillRecord
     from opstools.renderers.card_renderer import (
         render_bad_orders,
+        render_caboose_cards,
         render_empty_car_bills,
         render_micromark_4cycle_waybills,
         render_micromark_empty_car_bills,
@@ -201,6 +209,7 @@ def test_all_print_templates_share_base_css():
         render_prototype_waybills,
         render_sleeve_backers,
         render_sleeve_labels,
+        render_weigh_slips,
     )
     from opstools.renderers.dispatch_renderer import (
         render_dispatcher_train_sheet,
@@ -210,10 +219,14 @@ def test_all_print_templates_share_base_css():
     )
     from opstools.renderers.switch_list_renderer import (
         render_car_float_manifest,
+        render_inventory_sheet,
         render_mole_staging_sheet,
+        render_pairs_list,
         render_switch_list,
         render_yard_list,
     )
+    from opstools.models.waybill import build_weigh_slips, build_caboose_cards
+    from opstools.engine.ops_engine import OpsEngine
 
     cars = [Car(reporting_marks="SP", car_number="94821", aar_type="XM", length=40)]
     wb = [
@@ -251,6 +264,7 @@ def test_all_print_templates_share_base_css():
     mole_sheet = MoleStagingSheet(staging_terminal="Guadalupe Mole", mole_operator="Yardmaster")
 
     tt_engine = TimetableEngine(_layout())
+    ops_engine = OpsEngine(_layout(), cars=cars, waybills=wb, empty_cars=empty, bad_orders=bo)
     pages = [
         render_sleeve_backers(cars),
         render_sleeve_labels(cars),
@@ -261,11 +275,15 @@ def test_all_print_templates_share_base_css():
         render_empty_car_bills(empty),
         render_micromark_empty_car_bills(empty),
         render_bad_orders(bo),
+        render_weigh_slips(build_weigh_slips(wb)),
+        render_caboose_cards(build_caboose_cards(cars)),
         render_switch_list(sw_sheet, half_sheet=False),
         render_switch_list(sw_sheet, half_sheet=True),
         render_yard_list(yard_sheet),
         render_car_float_manifest(float_manifest),
         render_mole_staging_sheet(mole_sheet),
+        render_inventory_sheet(ops_engine.generate_inventory_audit()),
+        render_pairs_list(ops_engine.generate_pairs_list()),
         render_employee_timetable(tt_engine.generate_employee_timetable()),
         render_dispatcher_train_sheet(tt_engine.generate_dispatcher_train_sheet()),
         render_train_orders_form19(tt_engine.generate_form19_order_sheet()),

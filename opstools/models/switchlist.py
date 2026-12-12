@@ -158,3 +158,68 @@ class MoleStagingSheet(BaseModel):
             "Outbound sleeve packet banded and placed in staging train box.",
         ]
     )
+
+
+class InventoryCarEntry(BaseModel):
+    car_initials: str = Field(..., description="Car reporting marks")
+    car_number: str = Field(..., description="Car road number")
+    car_kind: str = Field("XM", description="AAR mechanical designation")
+    status: str = Field("SPOTTED", description="SPOTTED, BAD ORDER, OFF-SPOT, or IN_TRANSIT")
+    contents: str = Field("MT", description="Lading or MT (Empty)")
+    waybill_ref: Optional[str] = Field(None, description="Waybill number or slip reference")
+    destination: Optional[str] = Field(None, description="Destination or industry")
+
+
+class InventoryTrackAudit(BaseModel):
+    station: str = Field(..., description="Station name")
+    track_name: str = Field(..., description="Track name")
+    track_type: str = Field("industry", description="Track type")
+    capacity_cars: int = Field(3, description="Track capacity in standard cars")
+    car_count: int = Field(0, description="Number of cars currently on track")
+    utilization_pct: int = Field(0, description="Percentage of capacity utilized")
+    is_over_capacity: bool = Field(False, description="True if car_count > capacity_cars")
+    cars: List[InventoryCarEntry] = Field(default_factory=list)
+
+
+class InventoryAlert(BaseModel):
+    severity: str = Field("WARNING", description="CRITICAL or WARNING")
+    alert_type: str = Field(..., description="OVER_CAPACITY, OFF_SPOT, or SIDING_FOULING")
+    station: str = Field(..., description="Station name")
+    track_name: str = Field(..., description="Track name")
+    message: str = Field(..., description="Human-readable alert description")
+
+
+class LayoutInventorySheet(BaseModel):
+    railroad: str = Field("SOUTHERN PACIFIC COMPANY", description="Operating railroad")
+    division: str = Field("COAST DIVISION", description="Operating division")
+    form_number: str = Field("FORM 2608 - LAYOUT CAR INVENTORY & TRACK AUDIT", description="Form title")
+    date: str = Field(DEFAULT_SESSION_DATE, description="Session date")
+    total_roster_cars: int = Field(0, description="Total cars on roster")
+    total_spotted_cars: int = Field(0, description="Cars mapped to layout tracks")
+    total_tracks: int = Field(0, description="Total tracks audited")
+    tracks: List[InventoryTrackAudit] = Field(default_factory=list)
+    alerts: List[InventoryAlert] = Field(default_factory=list)
+    unassigned_cars: List[InventoryCarEntry] = Field(default_factory=list)
+
+
+class TrafficPairRow(BaseModel):
+    direction: str = Field("INBOUND", description="INBOUND, OUTBOUND, or LOCAL")
+    origin_station: str = Field(..., description="Origin station")
+    shipper: str = Field(..., description="Origin shipper / industry")
+    destination_station: str = Field(..., description="Destination station")
+    consignee: str = Field(..., description="Consignee / industry")
+    destination_track: Optional[str] = Field(None, description="Destination spur / track")
+    commodity: str = Field(..., description="Lading / commodity")
+    aar_type: str = Field("XM", description="AAR car type")
+    route: str = Field(..., description="Routing instructions")
+    frequency: int = Field(1, description="Number of active waybills for this pair")
+
+
+class PairsListSheet(BaseModel):
+    railroad: str = Field("SOUTHERN PACIFIC COMPANY", description="Operating railroad")
+    division: str = Field("COAST DIVISION", description="Operating division")
+    form_number: str = Field("FORM 2612 - AGENT'S SHIPPER-CONSIGNEE PAIRS LIST & TRAFFIC MATRIX", description="Form title")
+    date: str = Field(DEFAULT_SESSION_DATE, description="Session date")
+    total_pairs: int = Field(0, description="Distinct shipper-consignee pairs")
+    total_waybills: int = Field(0, description="Total active waybills")
+    pairs: List[TrafficPairRow] = Field(default_factory=list)

@@ -15,6 +15,12 @@ from opstools.models.switchlist import (
     MoleCarCut,
     MoleStagingTrack,
     MoleStagingSheet,
+    InventoryCarEntry,
+    InventoryTrackAudit,
+    InventoryAlert,
+    LayoutInventorySheet,
+    TrafficPairRow,
+    PairsListSheet,
 )
 
 
@@ -142,6 +148,13 @@ class OpsEngine:
                     remarks = wb.special_instructions
                 contents = wb.commodity
 
+            cut_n = max(wb.car_count, len(wb.cut_cars))
+            if cut_n > 1:
+                cut_note = f"CUT OF {cut_n} CARS"
+                if wb.cut_cars:
+                    cut_note += f" ({', '.join(wb.cut_cars[:4])})"
+                remarks = f"{remarks} | {cut_note}" if remarks else cut_note
+
             moves.append(
                 SwitchMove(
                     sequence=seq,
@@ -158,6 +171,26 @@ class OpsEngine:
                 )
             )
             seq += 1
+
+            # Optional "Weigh at First Scale" yard-scale move
+            if wb.weigh_at or "weigh" in (wb.special_instructions or "").lower():
+                scale_stn = wb.weigh_at or station_loc
+                moves.append(
+                    SwitchMove(
+                        sequence=seq,
+                        action=MoveAction.MOVE,
+                        car_initials=car_init,
+                        car_number=car_num,
+                        car_kind=car_kind,
+                        station=scale_stn,
+                        track=f"{scale_stn} Track Scale",
+                        spot="Weigh Car",
+                        destination=dest,
+                        contents=contents,
+                        remarks="WEIGH AT FIRST SCALE — Record Gross/Tare/Net on Form 158.",
+                    )
+                )
+                seq += 1
 
         # 3. Process empty car distributions
         for ec in self.empty_cars:
@@ -777,3 +810,237 @@ class OpsEngine:
         if key in self.cars:
             return self.cars[key].aar_type
         return "XM"
+
+    def generate_inventory_audit(self, date: Optional[str] = None) -> LayoutInventorySheet:
+        """
+        Generates a track-by-track car inventory roll call and capacity/fouling audit
+        across all layout stations and tracks.
+        """
+        track_cars: Dict[tuple, List[InventoryCarEntry]] = {}
+        for stn in self.layout.stations:
+            for trk in stn.tracks:
+                track_cars[(stn.name.lower(), trk.name.lower())] = []
+
+        mapped_cars = set()
+
+        def _spot_car(
+            stn: Optional[Station],
+            trk: Optional[Track],
+            entry: InventoryCarEntry,
+        ) -> bool:
+            if not stn or not trk:
+                return False
+            key = (stn.name.lower(), trk.name.lower())
+            if key in track_cars:
+                track_cars[key].append(entry)
+                mapped_cars.add(f"{entry.car_initials} {entry.car_number}")
+                return True
+            return False
+
+        # 1. Bad Orders -> set-out station rip/specified track
+        for bo in self.bad_orders:
+            stn = self._is_on_layout(bo.station_set_out) or (self.layout.stations[0] if self.layout.stations else None)
+            trk = self._find_on_layout_track(stn, bo.track) if stn else None
+            _spot_car(
+                stn,
+                trk,
+                InventoryCarEntry(
+                    car_initials=bo.reporting_marks,
+                    car_number=bo.car_number,
+                    car_kind=self._find_car_kind(bo.reporting_marks, bo.car_number),
+                    status="BAD ORDER",
+                    contents="BAD ORDER",
+                    waybill_ref="Form 156",
+                    destination=f"Repair ({bo.defect})",
+                ),
+            )
+
+        # 2. Loaded Waybills -> origin shipper track (outbound) or destination track (inbound/local)
+        for wb in self.waybills:
+            car_init = wb.car_reporting_marks or "SP"
+            car_num = wb.car_number or "10001"
+            origin_stn = self._is_on_layout(wb.origin_station)
+            dest_stn = self._is_on_layout(wb.destination_station)
+            if origin_stn and not dest_stn:
+                stn = origin_stn
+                trk = self._find_on_layout_track(stn, wb.shipper)
+                dest_label = wb.destination_station
+            else:
+                stn = dest_stn or (self.layout.stations[0] if self.layout.stations else None)
+                trk = self._find_on_layout_track(stn, wb.destination_track or wb.consignee) if stn else None
+                dest_label = wb.consignee
+            _spot_car(
+                stn,
+                trk,
+                InventoryCarEntry(
+                    car_initials=car_init,
+                    car_number=car_num,
+                    car_kind=wb.car_aar_type,
+                    status="SPOTTED",
+                    contents=wb.commodity,
+                    waybill_ref=f"WB {wb.waybill_number or 'A-74821'}",
+                    destination=dest_label,
+                ),
+            )
+
+        # 3. Empty Car Bills -> destination station & track
+        for ec in self.empty_cars:
+            stn = self._is_on_layout(ec.destination_station) or (self.layout.stations[0] if self.layout.stations else None)
+            trk = self._find_on_layout_track(stn, ec.destination_track) if stn else None
+            _spot_car(
+                stn,
+                trk,
+                InventoryCarEntry(
+                    car_initials=ec.reporting_marks,
+                    car_number=ec.car_number,
+                    car_kind=ec.aar_type,
+                    status="SPOTTED",
+                    contents="MT (Empty)",
+                    waybill_ref="Form 151",
+                    destination=f"{ec.home_road} Home Route",
+                ),
+            )
+
+        # Build track audits and capacity/fouling alerts
+        audits: List[InventoryTrackAudit] = []
+        alerts: List[InventoryAlert] = []
+        total_spotted = 0
+
+        for stn in self.layout.stations:
+            for trk in stn.tracks:
+                entries = track_cars.get((stn.name.lower(), trk.name.lower()), [])
+                cap = max(1, trk.capacity_cars)
+                count = len(entries)
+                total_spotted += count
+                over = count > trk.capacity_cars
+                util_pct = int(round((count / cap) * 100))
+
+                if over:
+                    for idx in range(trk.capacity_cars, count):
+                        if entries[idx].status == "SPOTTED":
+                            entries[idx].status = "OFF-SPOT"
+                    alerts.append(
+                        InventoryAlert(
+                            severity="CRITICAL",
+                            alert_type="OVER_CAPACITY",
+                            station=stn.name,
+                            track_name=trk.name,
+                            message=(
+                                f"{stn.name} — {trk.name} has {count} cars "
+                                f"(capacity {trk.capacity_cars}); {count - trk.capacity_cars} car(s) OFF-SPOT."
+                            ),
+                        )
+                    )
+                    alerts.append(
+                        InventoryAlert(
+                            severity="WARNING",
+                            alert_type="OFF_SPOT",
+                            station=stn.name,
+                            track_name=trk.name,
+                            message=f"{count - trk.capacity_cars} car(s) held off-spot awaiting room at {trk.name}.",
+                        )
+                    )
+
+                if trk.track_type == TrackType.SIDING and count > 0:
+                    alerts.append(
+                        InventoryAlert(
+                            severity="WARNING",
+                            alert_type="SIDING_FOULING",
+                            station=stn.name,
+                            track_name=trk.name,
+                            message=(
+                                f"Passing siding {trk.name} at {stn.name} occupied by {count} car(s) — "
+                                f"fouling main line meets."
+                            ),
+                        )
+                    )
+
+                audits.append(
+                    InventoryTrackAudit(
+                        station=stn.name,
+                        track_name=trk.name,
+                        track_type=trk.track_type.value if hasattr(trk.track_type, "value") else str(trk.track_type),
+                        capacity_cars=trk.capacity_cars,
+                        car_count=count,
+                        utilization_pct=util_pct,
+                        is_over_capacity=over,
+                        cars=entries,
+                    )
+                )
+
+        unassigned: List[InventoryCarEntry] = []
+        for desig, car in self.cars.items():
+            if desig not in mapped_cars:
+                unassigned.append(
+                    InventoryCarEntry(
+                        car_initials=car.reporting_marks,
+                        car_number=car.car_number,
+                        car_kind=car.aar_type,
+                        status="UNASSIGNED",
+                        contents="MT (Idle)",
+                        waybill_ref=None,
+                        destination=car.home_division or "Yard Pool",
+                    )
+                )
+
+        return LayoutInventorySheet(
+            railroad=self.layout.railroad_name.upper(),
+            division=self.layout.division_name.upper(),
+            date=date or self.layout.session_date,
+            total_roster_cars=len(self.cars),
+            total_spotted_cars=total_spotted,
+            total_tracks=len(audits),
+            tracks=audits,
+            alerts=alerts,
+            unassigned_cars=unassigned,
+        )
+
+    def generate_pairs_list(self, date: Optional[str] = None) -> PairsListSheet:
+        """
+        Generates an Agent's Shipper-Consignee Pairs List & Traffic Matrix (Form 2612)
+        summarizing all active waybill origin/destination pairs, commodities, AAR types, and routes.
+        """
+        grouped: Dict[tuple, TrafficPairRow] = {}
+        for wb in self.waybills:
+            origin_stn = self._is_on_layout(wb.origin_station)
+            dest_stn = self._is_on_layout(wb.destination_station)
+            if origin_stn and dest_stn:
+                direction = "LOCAL"
+            elif origin_stn and not dest_stn:
+                direction = "OUTBOUND"
+            else:
+                direction = "INBOUND"
+            key = (
+                direction,
+                wb.origin_station,
+                wb.shipper,
+                wb.destination_station,
+                wb.consignee,
+                wb.commodity,
+                wb.car_aar_type,
+            )
+            if key in grouped:
+                grouped[key].frequency += 1
+            else:
+                grouped[key] = TrafficPairRow(
+                    direction=direction,
+                    origin_station=wb.origin_station,
+                    shipper=wb.shipper,
+                    destination_station=wb.destination_station,
+                    consignee=wb.consignee,
+                    destination_track=wb.destination_track,
+                    commodity=wb.commodity,
+                    aar_type=wb.car_aar_type,
+                    route=wb.route,
+                    frequency=1,
+                )
+
+        rows = sorted(grouped.values(), key=lambda r: (r.direction, r.destination_station, r.origin_station, r.commodity))
+        return PairsListSheet(
+            railroad=self.layout.railroad_name.upper(),
+            division=self.layout.division_name.upper(),
+            date=date or self.layout.session_date,
+            total_pairs=len(rows),
+            total_waybills=len(self.waybills),
+            pairs=rows,
+        )

@@ -12,6 +12,9 @@ from opstools.models.waybill import (
     EmptyCarRecord,
     BadOrderRecord,
     default_overlay_slips,
+    default_mow_waybills,
+    build_weigh_slips,
+    build_caboose_cards,
     infer_home_road_code,
 )
 from opstools.renderers.card_renderer import (
@@ -24,12 +27,16 @@ from opstools.renderers.card_renderer import (
     render_micromark_empty_car_bills,
     render_bad_orders,
     render_overlay_slips,
+    render_weigh_slips,
+    render_caboose_cards,
 )
 from opstools.renderers.switch_list_renderer import (
     render_switch_list,
     render_yard_list,
     render_car_float_manifest,
     render_mole_staging_sheet,
+    render_inventory_sheet,
+    render_pairs_list,
 )
 from opstools.renderers.dispatch_renderer import (
     render_employee_timetable,
@@ -254,6 +261,11 @@ def cmd_waybills(args):
     )
     layout = load_layout_file(layout_path) if layout_path.exists() else None
     waybills = load_waybills_file(traffic_path)
+    if getattr(args, "mow", False):
+        mow_bills = [w for w in waybills if w.is_mow]
+        waybills = mow_bills if mow_bills else default_mow_waybills(
+            f"{layout.stations[0].name}, CA" if (layout and layout.stations) else "Guadalupe, CA"
+        )
 
     is_double_sided = (
         getattr(args, "double_sided", False)
@@ -376,6 +388,47 @@ def cmd_overlay_slips(args):
     print(f"Successfully rendered {len(slips)} sleeve overlay slips to: {out}")
 
 
+def cmd_weigh_slips(args):
+    layout = _get_layout(args)
+    _, _, traffic_path = resolve_layout_files(layout_dir=getattr(args, "layout_dir", None), traffic_file=args.traffic)
+    waybills = load_waybills_file(traffic_path)
+    default_stn = layout.stations[0].name if (layout and layout.stations) else "Guadalupe"
+    slips = build_weigh_slips(waybills, default_scale_station=default_stn)
+    html = render_weigh_slips(slips, label_position=getattr(args, "label_position", "top"))
+    out = _resolve_out(args, "weigh_slips.html", layout=layout)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(html, encoding="utf-8")
+    print(f"Successfully rendered {len(slips)} track scale weigh slips to: {out}")
+
+
+def cmd_caboose_cards(args):
+    layout_path, roster_path, _ = resolve_layout_files(
+        layout_dir=getattr(args, "layout_dir", None),
+        layout_file=args.layout,
+        roster_file=args.roster,
+    )
+    layout = load_layout_file(layout_path) if layout_path.exists() else None
+    cars = load_roster_file(roster_path) if roster_path.exists() else []
+    home_road = infer_home_road_code(layout.railroad_name) if layout else "SP"
+    home_term = f"{layout.stations[0].name} Yard" if (layout and layout.stations) else "Guadalupe Yard"
+    cards = build_caboose_cards(cars, layout.trains if layout else [], home_road=home_road or "SP", home_terminal=home_term)
+    html = render_caboose_cards(cards, label_position=getattr(args, "label_position", "top"))
+    out = _resolve_out(args, "caboose_cards.html", layout=layout)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(html, encoding="utf-8")
+    print(f"Successfully rendered {len(cards)} caboose assignment cards to: {out}")
+
+
+def cmd_pairs_list(args):
+    layout, engine = _load_ops_engine(args)
+    sheet = engine.generate_pairs_list(date=getattr(args, "date", None))
+    html = render_pairs_list(sheet)
+    out = _resolve_out(args, "pairs_list.html", layout=layout)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(html, encoding="utf-8")
+    print(f"Successfully generated shipper-consignee pairs list ({sheet.total_pairs} pairs, {sheet.total_waybills} waybills) to: {out}")
+
+
 def cmd_switchlist(args):
     layout, engine = _load_ops_engine(args)
 
@@ -413,6 +466,22 @@ def cmd_yardlist(args):
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(html, encoding="utf-8")
     print(f"Successfully generated yardmaster classification sheet ({len(sheet.classifications)} cuts) to: {out}")
+
+
+def cmd_inventory(args):
+    layout, engine = _load_ops_engine(args)
+    sheet = engine.generate_inventory_audit(date=getattr(args, "date", None))
+    html = render_inventory_sheet(sheet)
+    out = _resolve_out(args, "inventory_audit.html", layout=layout)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(html, encoding="utf-8")
+    print(
+        f"Layout Inventory Audit ({sheet.total_spotted_cars} spotted / "
+        f"{sheet.total_roster_cars} roster across {sheet.total_tracks} tracks, "
+        f"{len(sheet.alerts)} alerts) -> {out}"
+    )
+    for alert in sheet.alerts:
+        print(f"  [{alert.severity}] {alert.alert_type}: {alert.message}")
 
 
 def cmd_float_manifest(args):
@@ -931,6 +1000,7 @@ def build_parser():
     p_wb.add_argument("--double-sided", "--duplex", "-d", dest="double_sided", action="store_true", help="Format 4-cycle Micro-Mark waybills for double-sided (duplex, flip on long edge) printing (12 cards per sheet, front & mirrored back pages)")
     p_wb.add_argument("--label-position", choices=["bottom", "top"], default="top", help="Sleeve label clearance position for 2.5x3.5 sleeve waybills: 'top' (default, later style) or 'bottom' (classic)")
     p_wb.add_argument("--filter", choices=["all", "standard", "perishable"], default="all", help="Filter waybills by paper type: standard (white paper) or perishable (pink paper)")
+    p_wb.add_argument("--mow", action="store_true", help="Render MOW / Company Service non-revenue waybills")
     p_wb.add_argument("--separate-perishable", action="store_true", help="Separate waybills into two print files: _standard.html (white paper) and _perishable.html (pink paper)")
     p_wb.add_argument("--perishable-output", help="Optional path to save rendered perishable reefer waybills (defaults to <output_stem>_perishable.html when separating)")
     p_wb.add_argument("--output", "-o", default=None, help="Output HTML path (default: <out-dir>/prototype_waybills.html, micromark_waybills.html, micromark_4cycle_waybills.html, or micromark_4cycle_duplex_waybills.html)")
@@ -1009,6 +1079,50 @@ def build_parser():
     p_staging.add_argument("--date", default=None, help="Operating session date (default: layout session_date)")
     p_staging.add_argument("--output", "-o", default=None, help="Output HTML path (default: <out-dir>/active_staging_sheet.html)")
     p_staging.set_defaults(func=cmd_mole_sheet)
+
+    # inventory / audit
+    p_inv = subparsers.add_parser(
+        "inventory",
+        parents=[p_layout_opts],
+        aliases=["audit"],
+        help="Track-by-track car inventory roll call and capacity/fouling audit (Form 2608)",
+    )
+    p_inv.add_argument("--date", default=None, help="Operating session date (default: layout session_date)")
+    p_inv.add_argument("--output", "-o", default=None, help="Output HTML path (default: <out-dir>/inventory_audit.html)")
+    p_inv.set_defaults(func=cmd_inventory)
+
+    # weigh-slips / scale-tickets
+    p_ws = subparsers.add_parser(
+        "weigh-slips",
+        parents=[p_layout_opts],
+        aliases=["scale-tickets", "weigh"],
+        help="Render Track Scale Weigh Slips / Scale Tickets (Form 158, 2.5x3.5)",
+    )
+    p_ws.add_argument("--label-position", choices=["bottom", "top"], default="top", help="Sleeve label clearance position: 'top' (default) or 'bottom'")
+    p_ws.add_argument("--output", "-o", default=None, help="Output HTML path (default: <out-dir>/weigh_slips.html)")
+    p_ws.set_defaults(func=cmd_weigh_slips)
+
+    # caboose-cards / cabooses
+    p_cab = subparsers.add_parser(
+        "caboose-cards",
+        parents=[p_layout_opts],
+        aliases=["cabooses"],
+        help="Render 2.5x3.5 Caboose Assignment & Pool Cards (Form C-14)",
+    )
+    p_cab.add_argument("--label-position", choices=["bottom", "top"], default="top", help="Sleeve label clearance position: 'top' (default) or 'bottom'")
+    p_cab.add_argument("--output", "-o", default=None, help="Output HTML path (default: <out-dir>/caboose_cards.html)")
+    p_cab.set_defaults(func=cmd_caboose_cards)
+
+    # pairs-list / traffic-matrix
+    p_pairs = subparsers.add_parser(
+        "pairs-list",
+        parents=[p_layout_opts],
+        aliases=["traffic-matrix"],
+        help="Generate Agent's Shipper-Consignee Pairs List & Traffic Matrix (Form 2612)",
+    )
+    p_pairs.add_argument("--date", default=None, help="Operating session date (default: layout session_date)")
+    p_pairs.add_argument("--output", "-o", default=None, help="Output HTML path (default: <out-dir>/pairs_list.html)")
+    p_pairs.set_defaults(func=cmd_pairs_list)
 
     # timetable / ett
     p_tt = subparsers.add_parser(

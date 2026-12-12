@@ -442,7 +442,7 @@
   {% for wb in page_wbs %}
   {% set style = wb.road_style %}
   <div class="waybill-cell" data-perishable="{{ 'true' if wb.is_perishable else 'false' }}">
-    <div class="waybill-card {{ style.font_class }}" style="background: {{ style.paper_tint }};">
+    <div class="waybill-card {{ style.font_class }}" style="background: {{ '#f5efe0' if wb.is_mow else style.paper_tint }};">
       {% for st in wb.effective_stamps %}
       <div class="wb-stamp {{ st.color_class }} stamp-slot-{{ loop.index0 }}" style="transform: translate({{ st.dx_px }}px, {{ st.dy_px }}px) rotate({{ st.angle }}); opacity: {{ st.opacity }};">{{ st.text }}</div>
       {% endfor %}
@@ -462,8 +462,10 @@
             <span>{{ style.carrier_name }}</span>
             <span>{{ style.road_code }}</span>
           </div>
-          <div class="wb-title">{{ style.title_override }}</div>
-          <div class="wb-subtitle">TO BE USED FOR SINGLE CONSIGNMENTS, CARLOAD AND LESS CARLOAD</div>
+          <div class="wb-title">{{ "COMPANY SERVICE WAYBILL" if wb.is_mow else style.title_override }}</div>
+          <div class="wb-subtitle">
+            {% if wb.is_mow %}NON-REVENUE MOW / COMPANY MATERIAL MOVEMENT{% else %}TO BE USED FOR SINGLE CONSIGNMENTS, CARLOAD AND LESS CARLOAD{% endif %}
+          </div>
         </div>
 
         <!-- Later Style (Below Heading) Clear-Label Target Boxes -->
@@ -562,6 +564,16 @@
             (Regarding Icing, Ventilation, Etc.)<br>
             &amp; EXCEPTIONS
           </div>
+          {% if wb.car_count > 1 or wb.cut_cars %}
+          <div class="typewriter val-instr" style="font-weight: bold; margin-top: 2px;">
+            MULTI-CAR CUT ({{ [wb.car_count, wb.cut_cars|length]|max }} CARS){% if wb.cut_cars %}: {{ wb.cut_cars|join(", ") }}{% endif %}
+          </div>
+          {% endif %}
+          {% if wb.compartments %}
+          <div class="typewriter val-instr" style="margin-top: 2px;">
+            COMPARTMENTS: {{ wb.compartments|join(" / ") }}
+          </div>
+          {% endif %}
           {% if wb.special_instructions %}
           <div class="typewriter val-instr">{{ wb.special_instructions }}</div>
           {% endif %}

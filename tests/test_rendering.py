@@ -431,13 +431,14 @@ def test_waybill_interchange_stamps_inbound_only():
 
 def test_render_overlay_slips():
     slips = default_overlay_slips("Guadalupe")
-    assert len(slips) == 5
+    assert len(slips) == 6
     html = render_overlay_slips(slips)
     assert "DIVERSION / RECONSIGNMENT" in html
     assert "HOLD CAR ORDER" in html
     assert "OFF-SPOT NOTICE" in html
     assert "STOP-OFF PRIVILEGE" in html
     assert "CLEAN-OUT &amp; CONDITION" in html or "CLEAN-OUT & CONDITION" in html
+    assert "TEMPORARY WAYBILL" in html
     assert "Kansas City, MO" in html
     assert "Pre-colored Paper (Plain Background)" in html
 
@@ -689,3 +690,200 @@ def test_render_mole_staging_sheet():
     assert "SP 94821" in html
     assert "Active Staging Session Turnover Checklist" in html
     assert "The Mole" in html
+
+
+def test_inventory_audit_and_render():
+    from opstools.models.layout import Layout, Station, Track, TrackType
+    from opstools.models.roster import Car
+    from opstools.models.waybill import WaybillRecord, EmptyCarRecord, BadOrderRecord
+    from opstools.engine.ops_engine import OpsEngine
+    from opstools.renderers.switch_list_renderer import render_inventory_sheet
+
+    layout = Layout(
+        railroad_name="Southern Pacific",
+        stations=[
+            Station(
+                name="Guadalupe",
+                order=1,
+                tracks=[
+                    Track(name="Packing House Spur", track_type=TrackType.INDUSTRY, capacity_cars=1),
+                    Track(name="Passing Siding", track_type=TrackType.SIDING, capacity_cars=5),
+                    Track(name="Rip Track", track_type=TrackType.YARD, capacity_cars=3),
+                ],
+            )
+        ],
+    )
+    cars = [
+        Car(reporting_marks="PFE", car_number="41982", aar_type="RS"),
+        Car(reporting_marks="PFE", car_number="41983", aar_type="RS"),
+        Car(reporting_marks="SP", car_number="53180", aar_type="XM"),
+        Car(reporting_marks="SP", car_number="99999", aar_type="XM"),
+    ]
+    waybills = [
+        WaybillRecord(
+            origin_station="Los Angeles, CA",
+            shipper="Grower",
+            destination_station="Guadalupe, CA",
+            destination_track="Packing House Spur",
+            consignee="Packing Co",
+            route="SP",
+            commodity="Empty Crates",
+            car_reporting_marks="PFE",
+            car_number="41982",
+            car_aar_type="RS",
+        ),
+        WaybillRecord(
+            origin_station="Los Angeles, CA",
+            shipper="Grower",
+            destination_station="Guadalupe, CA",
+            destination_track="Packing House Spur",
+            consignee="Packing Co",
+            route="SP",
+            commodity="Ice",
+            car_reporting_marks="PFE",
+            car_number="41983",
+            car_aar_type="RS",
+        ),
+    ]
+    empty_cars = [
+        EmptyCarRecord(
+            reporting_marks="SP",
+            car_number="53180",
+            aar_type="XM",
+            home_road="SP",
+            home_junction="Oakland",
+            destination_station="Guadalupe",
+            destination_track="Passing Siding",
+            billing_station="Santa Maria",
+        )
+    ]
+    engine = OpsEngine(layout, cars=cars, waybills=waybills, empty_cars=empty_cars)
+    audit = engine.generate_inventory_audit()
+    assert audit.total_roster_cars == 4
+    assert audit.total_spotted_cars == 3
+    assert len(audit.unassigned_cars) == 1
+    alert_types = {a.alert_type for a in audit.alerts}
+    assert "OVER_CAPACITY" in alert_types
+    assert "OFF_SPOT" in alert_types
+    assert "SIDING_FOULING" in alert_types
+
+    html = render_inventory_sheet(audit)
+    assert "FORM 2608" in html
+    assert "Packing House Spur" in html
+    assert "OFF-SPOT" in html
+    assert "SIDING_FOULING" in html
+
+
+def test_weigh_at_first_scale_and_weigh_slips():
+    from opstools.models.layout import Layout, Station, Track, TrackType
+    from opstools.models.waybill import WaybillRecord, build_weigh_slips
+    from opstools.models.switchlist import MoveAction
+    from opstools.engine.ops_engine import OpsEngine
+    from opstools.renderers.card_renderer import render_weigh_slips
+
+    layout = Layout(
+        stations=[
+            Station(
+                name="Guadalupe",
+                order=1,
+                tracks=[Track(name="Team Track", track_type=TrackType.TEAM, capacity_cars=4)],
+            )
+        ]
+    )
+    wb = WaybillRecord(
+        waybill_number="A-901",
+        origin_station="Los Angeles, CA",
+        shipper="Quarry",
+        destination_station="Guadalupe, CA",
+        consignee="Concrete Co",
+        route="SP",
+        commodity="Crushed Rock",
+        car_reporting_marks="SP",
+        car_number="154302",
+        car_aar_type="HM",
+        weigh_at="Guadalupe",
+        weight_lbs=98000,
+    )
+    engine = OpsEngine(layout, waybills=[wb])
+    sheet = engine.generate_switch_list()
+    weigh_moves = [m for m in sheet.moves if m.action == MoveAction.MOVE and "Track Scale" in m.track]
+    assert len(weigh_moves) == 1
+    assert "WEIGH AT FIRST SCALE" in (weigh_moves[0].remarks or "")
+
+    slips = build_weigh_slips([wb])
+    assert len(slips) == 1
+    html = render_weigh_slips(slips)
+    assert "TRACK SCALE WEIGHT" in html
+    assert "154302" in html
+    assert "98,000" in html
+
+
+def test_caboose_mow_cut_tank_private_empty_and_pairs_list():
+    from opstools.models.layout import Layout, Station, Track, TrackType, Train
+    from opstools.models.roster import Car
+    from opstools.models.waybill import (
+        WaybillRecord,
+        EmptyCarRecord,
+        OverlaySlipType,
+        default_overlay_slips,
+        default_mow_waybills,
+        build_caboose_cards,
+    )
+    from opstools.engine.ops_engine import OpsEngine
+    from opstools.renderers.card_renderer import (
+        render_caboose_cards,
+        render_prototype_waybills,
+        render_empty_car_bills,
+        render_overlay_slips,
+    )
+    from opstools.renderers.switch_list_renderer import render_pairs_list
+
+    # 1. Temp Waybill overlay slip
+    slips = default_overlay_slips()
+    assert any(s.slip_type == OverlaySlipType.TEMP_WAYBILL for s in slips)
+    ov_html = render_overlay_slips(slips)
+    assert "TEMPORARY WAYBILL" in ov_html
+
+    # 2. Caboose cards
+    cabooses = [Car(reporting_marks="SP", car_number="1024", aar_type="NE", car_type_desc="C-30-1 Steel Cupola")]
+    trains = [Train(name="SP Local 501", caboose="SP 1024", conductor="J. D. Thompson")]
+    cab_cards = build_caboose_cards(cabooses, trains)
+    cab_html = render_caboose_cards(cab_cards)
+    assert "CABOOSE ASSIGNMENT" in cab_html
+    assert "SP Local 501" in cab_html
+    assert "1024" in cab_html
+
+    # 3. MOW, Multi-Car Cut, and Multi-Compartment Tank waybills
+    mow_wbs = default_mow_waybills()
+    assert all(w.is_mow for w in mow_wbs)
+    wb_html = render_prototype_waybills(mow_wbs)
+    assert "COMPANY SERVICE WAYBILL" in wb_html
+    assert "MULTI-CAR CUT (3 CARS)" in wb_html
+    assert "COMPARTMENTS:" in wb_html
+
+    # 4. Private-owner empty return
+    priv_mt = EmptyCarRecord(
+        reporting_marks="GATX",
+        car_number="84120",
+        aar_type="TM",
+        home_road="GATX",
+        home_junction="El Segundo",
+        destination_station="Richmond, CA",
+        billing_station="Guadalupe",
+        private_owner="General American Tank Car Corp.",
+        return_via_route="SP - OAKLAND - ATSF",
+    )
+    assert priv_mt.is_private_owner
+    mt_html = render_empty_car_bills([priv_mt])
+    assert "PRIVATE-OWNER EMPTY RETURN" in mt_html
+    assert "General American Tank Car Corp." in mt_html
+    assert "SP - OAKLAND - ATSF" in mt_html
+
+    # 5. Pairs List / Traffic Matrix
+    layout = Layout(stations=[Station(name="Guadalupe", order=1, tracks=[Track(name="MOW Siding", track_type=TrackType.INDUSTRY)])])
+    engine = OpsEngine(layout, waybills=mow_wbs)
+    pairs_sheet = engine.generate_pairs_list()
+    assert pairs_sheet.total_pairs == 2
+    pairs_html = render_pairs_list(pairs_sheet)
+    assert "FORM 2612" in pairs_html
+    assert "Crushed Rock Ballast" in pairs_html

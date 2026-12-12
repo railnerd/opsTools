@@ -8,6 +8,8 @@ from opstools.models.waybill import (
     EmptyCarRecord,
     BadOrderRecord,
     OverlaySlipRecord,
+    WeighSlipRecord,
+    CabooseCardRecord,
     build_four_cycle_waybills,
 )
 
@@ -161,3 +163,33 @@ def render_overlay_slips(overlay_slips: List[OverlaySlipRecord], label_position:
     env = get_jinja_env()
     template = env.get_template("overlay_slip.html.j2")
     return template.render(overlay_slips=overlay_slips, label_position=_norm_label_pos(label_position))
+
+
+def render_weigh_slips(
+    weigh_slips: List[WeighSlipRecord],
+    label_position: str = "top",
+) -> str:
+    """
+    Renders 2.5" x 3.5" Track Scale Weigh Slips / Scale Tickets (Form 158, 9 per sheet).
+    """
+    env = get_jinja_env()
+    template = env.get_template("weigh_slip.html.j2")
+    return template.render(
+        weigh_slips=weigh_slips,
+        label_position=_norm_label_pos(label_position),
+    )
+
+
+def render_caboose_cards(
+    cabooses: List[CabooseCardRecord],
+    label_position: str = "top",
+) -> str:
+    """
+    Renders 2.5" x 3.5" Caboose Assignment / Pool Cards (Form C-14, 9 per sheet).
+    """
+    env = get_jinja_env()
+    template = env.get_template("caboose_card.html.j2")
+    return template.render(
+        cabooses=cabooses,
+        label_position=_norm_label_pos(label_position),
+    )
