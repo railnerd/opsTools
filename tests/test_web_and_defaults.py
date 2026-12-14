@@ -68,6 +68,7 @@ def base_url():
         ("/print/weigh-slips", "TRACK SCALE WEIGHT"),
         ("/print/caboose-cards", "CABOOSE ASSIGNMENT"),
         ("/print/mow-waybills", "COMPANY SERVICE WAYBILL"),
+        ("/print/duplex-calibration", "OPSTOOLS DUPLEX &amp; SCALE CALIBRATION"),
         ("/print/inventory", "FORM 2608"),
         ("/print/pairs-list", "FORM 2612"),
         ("/api/inventory", '"total_tracks"'),
@@ -207,6 +208,7 @@ def test_all_print_templates_share_base_css():
     from opstools.renderers.card_renderer import (
         render_bad_orders,
         render_caboose_cards,
+        render_duplex_calibration,
         render_empty_car_bills,
         render_micromark_4cycle_waybills,
         render_micromark_empty_car_bills,
@@ -282,6 +284,7 @@ def test_all_print_templates_share_base_css():
         render_bad_orders(bo),
         render_weigh_slips(build_weigh_slips(wb)),
         render_caboose_cards(build_caboose_cards(cars)),
+        render_duplex_calibration(),
         render_switch_list(sw_sheet, half_sheet=False),
         render_switch_list(sw_sheet, half_sheet=True),
         render_yard_list(yard_sheet),

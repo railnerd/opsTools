@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Duplex Alignment &amp; Scale Calibration Sheet (Letter)</title>
+<style>
+{% set body_font = '"Helvetica Neue", Helvetica, Arial, sans-serif' %}
+{% set controls_max_width = "8.5in" %}
+{% set controls_bg = "#1e293b" %}
+{% include "shared/base_print.css.j2" %}
+  @page {
+    size: letter portrait;
+    margin: 0;
+  }
+  .print-page {
+    width: 8.5in;
+    height: 11.0in;
+    margin: 0 auto 20px auto;
+    background: white;
+    position: relative;
+    overflow: hidden;
+    page-break-after: always;
+    box-shadow: 0 0 10px rgba(0,0,0,0.1);
+  }
+  .cal-svg {
+    width: 8.5in;
+    height: 11.0in;
+    display: block;
+  }
+  .back-cal-layer {
+    width: 8.5in;
+    height: 11.0in;
+    transform: translate(var(--duplex-back-dx, 0mm), var(--duplex-back-dy, 0mm));
+  }
+  @media print {
+    .print-page {
+      margin: 0;
+      box-shadow: none;
+      page-break-after: always;
+    }
+  }
+</style>
+</head>
+<body>
+
+<div class="controls-bar no-print">
+  <div>
+    <strong>Duplex Alignment &amp; Scale Calibration Sheet (8.5" &times; 11")</strong>
+    <span style="font-size: 11px; color: #cbd5e1; display: block;">Print 2-Sided (Flip on Long Edge &bull; 100% / Actual Size) &mdash; Saved offsets apply automatically to 4-Cycle Duplex Waybills</span>
+  </div>
+  <div style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap;">
+    <label class="paper-toggle" title="Fine-tune back-side horizontal registration (mm)">
+      Back X (mm):
+      <input type="number" id="duplex-dx" value="0" min="-10" max="10" step="0.5" style="width: 54px; padding: 2px 4px; border-radius: 3px; border: 1px solid #64748b;" onchange="updateDuplexOffset()" oninput="updateDuplexOffset()">
+    </label>
+    <label class="paper-toggle" title="Fine-tune back-side vertical registration (mm)">
+      Back Y (mm):
+      <input type="number" id="duplex-dy" value="0" min="-10" max="10" step="0.5" style="width: 54px; padding: 2px 4px; border-radius: 3px; border: 1px solid #64748b;" onchange="updateDuplexOffset()" oninput="updateDuplexOffset()">
+    </label>
+    <button type="button" class="btn-print" onclick="return opsPrintPage(this);">Print Calibration Sheet (2-Sided, Flip on Long Edge)</button>
+  </div>
+</div>
+
+<!-- PAGE 1: FRONT (BLACK TARGETS + 4x3 CROP TICKS + SCALE RULERS) -->
+<div class="print-page duplex-front-page">
+  <svg class="cal-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 850 1100">
+    <!-- Exact 4x3 Micro-Mark outer grey crop ticks -->
+    <g stroke="#888" stroke-width="1">
+      <line x1="25" y1="74" x2="25" y2="92"/><line x1="225" y1="74" x2="225" y2="92"/><line x1="425" y1="74" x2="425" y2="92"/><line x1="625" y1="74" x2="625" y2="92"/><line x1="825" y1="74" x2="825" y2="92"/>
+      <line x1="25" y1="1008" x2="25" y2="1026"/><line x1="225" y1="1008" x2="225" y2="1026"/><line x1="425" y1="1008" x2="425" y2="1026"/><line x1="625" y1="1008" x2="625" y2="1026"/><line x1="825" y1="1008" x2="825" y2="1026"/>
+      <line x1="7" y1="100" x2="19" y2="100"/><line x1="7" y1="400" x2="19" y2="400"/><line x1="7" y1="700" x2="19" y2="700"/><line x1="7" y1="1000" x2="19" y2="1000"/>
+      <line x1="831" y1="100" x2="843" y2="100"/><line x1="831" y1="400" x2="843" y2="400"/><line x1="831" y1="700" x2="843" y2="700"/><line x1="831" y1="1000" x2="843" y2="1000"/>
+    </g>
+
+    <!-- Title & Instructions Box -->
+    <rect x="210" y="120" width="430" height="125" fill="#f8fafc" stroke="#111" stroke-width="1.2"/>
+    <text x="425" y="144" text-anchor="middle" font-size="13" font-weight="bold" fill="#111">OPSTOOLS DUPLEX &amp; SCALE CALIBRATION (FRONT)</text>
+    <text x="225" y="166" font-size="9.5" fill="#222">1. Print 2-sided (Flip on Long Edge) at 100% / Actual Size.</text>
+    <text x="225" y="184" font-size="9.5" fill="#222">2. Verify rulers below measure exactly 4.00 in, 3.00 in, and 100 mm.</text>
+    <text x="225" y="202" font-size="9.5" fill="#222">3. Hold sheet to light: align RED back crosshairs to BLACK front centers.</text>
+    <text x="225" y="220" font-size="9.5" fill="#222">4. Enter Back X / Y (mm) above; OpsTools saves them automatically.</text>
+    <text x="225" y="236" font-size="8.5" fill="#555">Each tick mark on the crosshair arms = 2 mm (outer ring = 10 mm).</text>
+
+    <!-- Scale Verification Rulers -->
+    <g stroke="#111" stroke-width="1.2" fill="#111" font-size="9" font-weight="bold">
+      <!-- 4.00 in horizontal bar (400 units) -->
+      <line x1="225" y1="315" x2="625" y2="315"/>
+      <line x1="225" y1="305" x2="225" y2="325"/>
+      <line x1="325" y1="309" x2="325" y2="321"/>
+      <line x1="425" y1="307" x2="425" y2="323"/>
+      <line x1="525" y1="309" x2="525" y2="321"/>
+      <line x1="625" y1="305" x2="625" y2="325"/>
+      <text x="425" y="302" text-anchor="middle" stroke="none">4.00 INCHES (CHECK 100% SCALE)</text>
+
+      <!-- 100 mm horizontal bar (393.7 units) -->
+      <line x1="228.15" y1="365" x2="621.85" y2="365"/>
+      <line x1="228.15" y1="355" x2="228.15" y2="375"/>
+      <line x1="425" y1="358" x2="425" y2="372"/>
+      <line x1="621.85" y1="355" x2="621.85" y2="375"/>
+      <text x="425" y="352" text-anchor="middle" stroke="none">100 MM</text>
+
+      <!-- 3.00 in vertical bar (300 units) -->
+      <line x1="125" y1="400" x2="125" y2="700"/>
+      <line x1="115" y1="400" x2="135" y2="400"/>
+      <line x1="118" y1="500" x2="132" y2="500"/>
+      <line x1="118" y1="600" x2="132" y2="600"/>
+      <line x1="115" y1="700" x2="135" y2="700"/>
+      <text x="142" y="553" stroke="none">3.00 IN</text>
+    </g>
+
+    <!-- Five Black Registration Crosshairs with 2mm tick rings -->
+    {% for cx, cy, lbl in [(125, 200, 'TOP-LEFT'), (725, 200, 'TOP-RIGHT'), (425, 550, 'CENTER'), (125, 900, 'BOTTOM-LEFT'), (725, 900, 'BOTTOM-RIGHT')] %}
+    <g stroke="#111" fill="none">
+      <circle cx="{{ cx }}" cy="{{ cy }}" r="39.37" stroke-width="0.7" stroke-dasharray="3 2"/>
+      <circle cx="{{ cx }}" cy="{{ cy }}" r="19.68" stroke-width="0.6" stroke="#666"/>
+      <line x1="{{ cx - 48 }}" y1="{{ cy }}" x2="{{ cx + 48 }}" y2="{{ cy }}" stroke-width="1"/>
+      <line x1="{{ cx }}" y1="{{ cy - 48 }}" x2="{{ cx }}" y2="{{ cy + 48 }}" stroke-width="1"/>
+      {% for mm_tick in [-39.37, -31.50, -23.62, -15.75, -7.87, 7.87, 15.75, 23.62, 31.50, 39.37] %}
+      <line x1="{{ cx + mm_tick }}" y1="{{ cy - 4 }}" x2="{{ cx + mm_tick }}" y2="{{ cy + 4 }}" stroke-width="0.8"/>
+      <line x1="{{ cx - 4 }}" y1="{{ cy + mm_tick }}" x2="{{ cx + 4 }}" y2="{{ cy + mm_tick }}" stroke-width="0.8"/>
+      {% endfor %}
+    </g>
+    <text x="{{ cx }}" y="{{ cy - 54 }}" text-anchor="middle" font-size="8.5" font-weight="bold" fill="#111">{{ lbl }}</text>
+    <text x="{{ cx + 52 }}" y="{{ cy + 3 }}" font-size="7.5" fill="#444">+X</text>
+    <text x="{{ cx - 52 }}" y="{{ cy + 3 }}" text-anchor="end" font-size="7.5" fill="#444">-X</text>
+    <text x="{{ cx }}" y="{{ cy + 60 }}" text-anchor="middle" font-size="7.5" fill="#444">+Y</text>
+    {% endfor %}
+  </svg>
+</div>
+
+<!-- PAGE 2: BACK (RED TARGETS SHIFTED BY --duplex-back-dx / --duplex-back-dy) -->
+<div class="print-page duplex-back-page">
+  <div class="back-cal-layer">
+    <svg class="cal-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 850 1100">
+      <text x="425" y="144" text-anchor="middle" font-size="12" font-weight="bold" fill="#dc2626">BACK SIDE ALIGNMENT TARGETS (RED)</text>
+      <text x="425" y="162" text-anchor="middle" font-size="9" fill="#dc2626">Align red crosshairs directly over black front crosshairs using Back X / Back Y (mm).</text>
+
+      {% for cx, cy, lbl in [(125, 200, 'BACK TL'), (725, 200, 'BACK TR'), (425, 550, 'BACK CENTER'), (125, 900, 'BACK BL'), (725, 900, 'BACK BR')] %}
+      <g stroke="#dc2626" fill="none">
+        <circle cx="{{ cx }}" cy="{{ cy }}" r="12" stroke-width="1.2"/>
+        <line x1="{{ cx - 36 }}" y1="{{ cy }}" x2="{{ cx + 36 }}" y2="{{ cy }}" stroke-width="1.4"/>
+        <line x1="{{ cx }}" y1="{{ cy - 36 }}" x2="{{ cx }}" y2="{{ cy + 36 }}" stroke-width="1.4"/>
+      </g>
+      <text x="{{ cx }}" y="{{ cy + 50 }}" text-anchor="middle" font-size="8" font-weight="bold" fill="#dc2626">{{ lbl }}</text>
+      {% endfor %}
+    </svg>
+  </div>
+</div>
+
+<script>
+function updateDuplexOffset() {
+  var dxEl = document.getElementById('duplex-dx');
+  var dyEl = document.getElementById('duplex-dy');
+  var dx = dxEl ? (parseFloat(dxEl.value) || 0) : 0;
+  var dy = dyEl ? (parseFloat(dyEl.value) || 0) : 0;
+  document.documentElement.style.setProperty('--duplex-back-dx', dx + 'mm');
+  document.documentElement.style.setProperty('--duplex-back-dy', dy + 'mm');
+}
+</script>
+
+{% include "shared/safari_print_fix.html.j2" %}
+</body>
+</html>

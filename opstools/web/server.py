@@ -32,6 +32,7 @@ from opstools.renderers.card_renderer import (
     render_overlay_slips,
     render_weigh_slips,
     render_caboose_cards,
+    render_duplex_calibration,
 )
 from opstools.renderers.switch_list_renderer import (
     render_switch_list,
@@ -451,6 +452,9 @@ class OpsHttpHandler(http.server.BaseHTTPRequestHandler):
                     home_road=home_road,
                     home_stations=home_stations,
                 )
+                self._send_html(html)
+            elif path in ("/print/duplex-calibration", "/duplex-calibration", "/print/calibration", "/calibration"):
+                html = render_duplex_calibration()
                 self._send_html(html)
             elif path in ("/print/switchlist", "/switchlist"):
                 is_all = query.get("all", ["false"])[0].lower() in ("true", "1")
@@ -882,6 +886,7 @@ def run_server(
         print("\nMICRO-MARK 4-CYCLE WAYBILLS (2\" x 3\" POCKETS):")
         print(f"  4-Cycle Foldover: http://{display_host}:{port}/print/waybills-4cycle")
         print(f"  4-Cycle Duplex:   http://{display_host}:{port}/print/waybills-4cycle-duplex")
+        print(f"  Calibration:      http://{display_host}:{port}/print/duplex-calibration")
         print("\nSCHEDULED OPERATIONS & TIMETABLE:")
         print(f"  Switch Lists:     http://{display_host}:{port}/print/switchlist  /print/switchlist-half")
         print(f"  Yardmaster:       http://{display_host}:{port}/print/yardlist")

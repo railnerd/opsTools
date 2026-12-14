@@ -193,3 +193,12 @@ def render_caboose_cards(
         cabooses=cabooses,
         label_position=_norm_label_pos(label_position),
     )
+
+
+def render_duplex_calibration() -> str:
+    """
+    Renders the 2-page Front/Back Duplex Alignment & Scale Calibration Sheet.
+    """
+    env = get_jinja_env()
+    template = env.get_template("duplex_calibration.html.j2")
+    return template.render()

@@ -843,6 +843,7 @@ def test_cli_inventory_weigh_caboose_pairs_and_mow(tmp_path):
         (["weigh-slips"], "weigh.html", "TRACK SCALE WEIGHT"),
         (["caboose-cards"], "cab.html", "CABOOSE ASSIGNMENT"),
         (["pairs-list"], "pairs.html", "FORM 2612"),
+        (["calibration"], "cal.html", "DUPLEX"),
         (["waybills", "--mow"], "mow.html", "COMPANY SERVICE WAYBILL"),
     ]:
         out_path = tmp_path / out_name

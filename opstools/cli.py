@@ -29,6 +29,7 @@ from opstools.renderers.card_renderer import (
     render_overlay_slips,
     render_weigh_slips,
     render_caboose_cards,
+    render_duplex_calibration,
 )
 from opstools.renderers.switch_list_renderer import (
     render_switch_list,
@@ -427,6 +428,15 @@ def cmd_pairs_list(args):
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(html, encoding="utf-8")
     print(f"Successfully generated shipper-consignee pairs list ({sheet.total_pairs} pairs, {sheet.total_waybills} waybills) to: {out}")
+
+
+def cmd_calibration(args):
+    layout = _get_layout(args)
+    html = render_duplex_calibration()
+    out = _resolve_out(args, "duplex_calibration.html", layout=layout)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(html, encoding="utf-8")
+    print(f"Successfully rendered duplex alignment & scale calibration sheet to: {out}")
 
 
 def cmd_switchlist(args):
@@ -1123,6 +1133,16 @@ def build_parser():
     p_pairs.add_argument("--date", default=None, help="Operating session date (default: layout session_date)")
     p_pairs.add_argument("--output", "-o", default=None, help="Output HTML path (default: <out-dir>/pairs_list.html)")
     p_pairs.set_defaults(func=cmd_pairs_list)
+
+    # calibration / duplex-calibration
+    p_cal = subparsers.add_parser(
+        "calibration",
+        parents=[p_layout_opts],
+        aliases=["duplex-calibration"],
+        help="Render 2-page Duplex Alignment & Scale Calibration Sheet (Letter)",
+    )
+    p_cal.add_argument("--output", "-o", default=None, help="Output HTML path (default: <out-dir>/duplex_calibration.html)")
+    p_cal.set_defaults(func=cmd_calibration)
 
     # timetable / ett
     p_tt = subparsers.add_parser(
