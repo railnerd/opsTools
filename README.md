@@ -102,7 +102,7 @@ Generated paperwork automatically saves into `<layout_dir>/output/`, completely 
 - **Custom Filename (`--output` / `-o`)**: Provide a filename like `-o local501.html` (saved inside the active output directory) or an explicit path like `-o /tmp/test.html`.
 - **Source Repository Safety**: If commands are run inside the opsTools source repository without a custom layout directory or output flag, output safely defaults to `~/.opstools/output/` rather than polluting git.
 
-> 📖 **See [TUTORIAL.md](docs/TUTORIAL.md)** for a complete step-by-step guide on configuring **on-layout** and **off-layout** industries, **interchanges**, **off-layout staging**, and the **OpSIG Industry Database** (and [CAR_FLOATS.md](docs/CAR_FLOATS.md) for marine car float operations).
+> 📖 **See [TUTORIAL.md](docs/TUTORIAL.md)** for the full reference guide on configuring **on-layout** and **off-layout** industries, **interchanges**, **off-layout staging**, and the **OpSIG Industry Database** — or start with **[SHELF_LAYOUT_TUTORIAL.md](docs/SHELF_LAYOUT_TUTORIAL.md)** for a focused **1' × 8' small shelf switching layout** walkthrough (and [CAR_FLOATS.md](docs/CAR_FLOATS.md) for marine car float operations).
 
 
 ---
