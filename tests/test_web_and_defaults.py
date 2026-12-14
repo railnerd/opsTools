@@ -72,6 +72,11 @@ def base_url():
         ("/print/pairs-list", "FORM 2612"),
         ("/api/inventory", '"total_tracks"'),
         ("/", "Sleeve Overlay Slips"),
+        ("/", "dashboard-filter-bar"),
+        ("/", "setDashboardView"),
+        ("/", 'data-section-group="sleeves"'),
+        ("/", 'data-section-group="micromark"'),
+        ("/", 'data-section-group="paperwork"'),
         ("/print/labels", '<body class="label-top">'),
         ("/print/labels?label=bottom", '<body class="">'),
         ("/print/labels?label=top", '<body class="label-top">'),
@@ -294,6 +299,7 @@ def test_all_print_templates_share_base_css():
         assert html.count(".controls-bar {") == 1
         assert html.count(".btn-print {") == 1
         assert "function opsPrintPage" in html
+        assert "opstools.pref." in html
         assert 'onclick="window.print()"' not in html
         assert "{%" not in html and "{{" not in html
 

@@ -18,4 +18,87 @@ function opsPrintPage(btn) {
   }
   return false;
 }
+
+(function initOpsPrintPrefs() {
+  function getPref(key) {
+    try { return window.localStorage ? window.localStorage.getItem(key) : null; } catch (e) { return null; }
+  }
+  function setPref(key, val) {
+    try { if (window.localStorage) window.localStorage.setItem(key, val); } catch (e) {}
+  }
+
+  function applyPrefs() {
+    var search = window.location.search || '';
+    var hasExplicitLabel = /[?&](label|label_position)=/i.test(search);
+    var labelSelect = document.getElementById('labelPositionSelect');
+    if (labelSelect) {
+      if (!hasExplicitLabel) {
+        var savedLabel = getPref('opstools.pref.labelPosition');
+        if (savedLabel === 'top' || savedLabel === 'bottom') {
+          labelSelect.value = savedLabel;
+          document.body.classList.toggle('label-top', savedLabel === 'top');
+        }
+      }
+      labelSelect.addEventListener('change', function () {
+        setPref('opstools.pref.labelPosition', labelSelect.value);
+      });
+    }
+
+    var plainToggle = document.getElementById('toggle-plain-paper');
+    if (plainToggle) {
+      var savedPlain = getPref('opstools.pref.plainPaper');
+      if (savedPlain === 'true' || savedPlain === 'false') {
+        plainToggle.checked = (savedPlain === 'true');
+        document.body.classList.toggle('plain-paper', plainToggle.checked);
+      }
+      plainToggle.addEventListener('change', function () {
+        setPref('opstools.pref.plainPaper', plainToggle.checked ? 'true' : 'false');
+      });
+    }
+
+    var stampsToggle = document.getElementById('toggle-stamps');
+    if (stampsToggle) {
+      var savedStamps = getPref('opstools.pref.showStamps');
+      if (savedStamps === 'true' || savedStamps === 'false') {
+        stampsToggle.checked = (savedStamps === 'true');
+        document.body.classList.toggle('hide-stamps', !stampsToggle.checked);
+      }
+      stampsToggle.addEventListener('change', function () {
+        setPref('opstools.pref.showStamps', stampsToggle.checked ? 'true' : 'false');
+      });
+    }
+
+    var dxEl = document.getElementById('duplex-dx');
+    var dyEl = document.getElementById('duplex-dy');
+    if (dxEl || dyEl) {
+      var savedDx = getPref('opstools.pref.duplexDx');
+      var savedDy = getPref('opstools.pref.duplexDy');
+      if (dxEl && savedDx !== null && savedDx !== '') {
+        dxEl.value = savedDx;
+      }
+      if (dyEl && savedDy !== null && savedDy !== '') {
+        dyEl.value = savedDy;
+      }
+      if (typeof updateDuplexOffset === 'function') {
+        updateDuplexOffset();
+      }
+      if (dxEl) {
+        var saveDx = function () { setPref('opstools.pref.duplexDx', dxEl.value); };
+        dxEl.addEventListener('input', saveDx);
+        dxEl.addEventListener('change', saveDx);
+      }
+      if (dyEl) {
+        var saveDy = function () { setPref('opstools.pref.duplexDy', dyEl.value); };
+        dyEl.addEventListener('input', saveDy);
+        dyEl.addEventListener('change', saveDy);
+      }
+    }
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', applyPrefs);
+  } else {
+    applyPrefs();
+  }
+})();
 </script>

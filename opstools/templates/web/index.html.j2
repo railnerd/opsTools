@@ -618,6 +618,58 @@
     padding: 0.6rem;
     border-bottom: 1px solid var(--border);
   }
+  .dashboard-filter-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-bottom: 1.5rem;
+    padding: 0.75rem 1rem;
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+  }
+  .view-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    align-items: center;
+  }
+  .view-pill {
+    border: 1px solid #cbd5e1;
+    background: #f8fafc;
+    color: #334155;
+    padding: 0.45rem 0.85rem;
+    border-radius: 6px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .view-pill:hover {
+    background: #e2e8f0;
+  }
+  .view-pill.active {
+    background: #1e293b;
+    color: #fff;
+    border-color: #1e293b;
+  }
+  .btn-reset-prefs {
+    border: 1px solid #cbd5e1;
+    background: #fff;
+    color: #475569;
+    padding: 0.4rem 0.75rem;
+    border-radius: 6px;
+    font-size: 0.8rem;
+    cursor: pointer;
+  }
+  .btn-reset-prefs:hover {
+    background: #f1f5f9;
+    color: #0f172a;
+  }
+  .dashboard-section.hidden {
+    display: none;
+  }
 </style>
 </head>
 <body>
@@ -668,6 +720,17 @@
     </div>
   </div>
 
+  <div class="dashboard-filter-bar">
+    <div class="view-pills">
+      <button type="button" class="view-pill active" data-view="all" onclick="setDashboardView('all')">All Sections</button>
+      <button type="button" class="view-pill" data-view="sleeves" onclick="setDashboardView('sleeves')">Baseball Sleeves (2.5" &times; 3.5")</button>
+      <button type="button" class="view-pill" data-view="micromark" onclick="setDashboardView('micromark')">Micro-Mark (2" &times; 3")</button>
+      <button type="button" class="view-pill" data-view="paperwork" onclick="setDashboardView('paperwork')">Operations &amp; Dispatch</button>
+    </div>
+    <button type="button" class="btn-reset-prefs" id="btnResetPrefs" onclick="resetPrintPrefs()">Reset Print Defaults</button>
+  </div>
+
+  <div class="dashboard-section" data-section-group="sleeves">
   <!-- Virtual Baseball Sleeve Preview -->
   <div class="preview-section">
     <div class="section-title">
@@ -1113,6 +1176,9 @@
     </div>
   </div>
 
+  </div><!-- /sleeves -->
+
+  <div class="dashboard-section" data-section-group="micromark">
   <!-- 2. Micro-Mark Pocket Waybills (2" x 3" Single-Move) -->
   <div class="section-title">
     <span>Micro-Mark Pocket Waybills (2" x 3" Single-Move)</span>
@@ -1193,6 +1259,9 @@
     </div>
   </div>
 
+  </div><!-- /micromark -->
+
+  <div class="dashboard-section" data-section-group="paperwork">
   <!-- 4. Scheduled Operations & Train Crew Documents -->
   <div class="section-title">
     <span>Scheduled Operations &amp; Train Crew Documents</span>
@@ -1376,6 +1445,8 @@
     </div>
   </div>
 
+  </div><!-- /paperwork -->
+
   <!-- Roster Snapshot -->
   <div class="section-title">
     <span>Rolling Stock Roster</span>
@@ -1407,6 +1478,68 @@
     </tbody>
   </table>
 </main>
+
+<script>
+function setDashboardView(view) {
+  var chosen = view || 'all';
+  document.querySelectorAll('.dashboard-section').forEach(function (sec) {
+    var grp = sec.getAttribute('data-section-group');
+    sec.classList.toggle('hidden', chosen !== 'all' && grp !== chosen);
+  });
+  document.querySelectorAll('.view-pill').forEach(function (btn) {
+    btn.classList.toggle('active', btn.getAttribute('data-view') === chosen);
+  });
+  try {
+    if (window.localStorage) window.localStorage.setItem('opstools.pref.dashboardView', chosen);
+  } catch (e) {}
+}
+
+function resetPrintPrefs() {
+  var keys = [
+    'opstools.pref.labelPosition',
+    'opstools.pref.plainPaper',
+    'opstools.pref.showStamps',
+    'opstools.pref.duplexDx',
+    'opstools.pref.duplexDy',
+    'opstools.pref.dashboardView'
+  ];
+  try {
+    if (window.localStorage) {
+      keys.forEach(function (k) { window.localStorage.removeItem(k); });
+    }
+  } catch (e) {}
+  setDashboardView('all');
+  var simSel = document.getElementById('simLabelPos');
+  if (simSel) {
+    simSel.value = 'top';
+    document.getElementById('simSleevesContainer').classList.remove('sim-label-bottom');
+  }
+  var btn = document.getElementById('btnResetPrefs');
+  if (btn) {
+    btn.textContent = 'Defaults Restored';
+    setTimeout(function () { btn.textContent = 'Reset Print Defaults'; }, 1500);
+  }
+}
+
+(function initDashboardPrefs() {
+  try {
+    if (!window.localStorage) return;
+    var savedView = window.localStorage.getItem('opstools.pref.dashboardView');
+    if (savedView) setDashboardView(savedView);
+    var savedLabel = window.localStorage.getItem('opstools.pref.labelPosition');
+    var simSel = document.getElementById('simLabelPos');
+    if (simSel) {
+      if (savedLabel === 'top' || savedLabel === 'bottom') {
+        simSel.value = savedLabel;
+        document.getElementById('simSleevesContainer').classList.toggle('sim-label-bottom', savedLabel === 'bottom');
+      }
+      simSel.addEventListener('change', function () {
+        try { window.localStorage.setItem('opstools.pref.labelPosition', simSel.value); } catch (e) {}
+      });
+    }
+  } catch (e) {}
+})();
+</script>
 
 </body>
 </html>
