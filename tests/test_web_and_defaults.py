@@ -37,7 +37,7 @@ def base_url():
         ("/", "Prototypical Waybill (Standard)"),
         ("/", "Prototypical Waybill (Perishable)"),
         ("/", "PERISHABLE WAYBILL"),
-        ("/", 'Baseball Card Sleeve System (2.5" x 3.5")'),
+        ("/", 'Gaming Card Sized Waybills (2.5" x 3.5")'),
         ("/", 'Micro-Mark Pocket Waybills (2" x 3" Single-Move)'),
         ("/", 'Micro-Mark Single Cycle Waybills (2" x 3")'),
         ("/", 'Micro-Mark 4-Cycle Waybills (2" x 3" Pockets)'),

@@ -6,8 +6,8 @@ Tracking upcoming enhancements, completed features, prototypical paperwork forms
 
 ## Completed Milestones
 
-### Car Card & Waybill Systems (Baseball Sleeves & Micro-Mark Pockets)
-- [x] **Tony Thompson 2.5" x 3.5" Baseball Card Sleeve System**:
+### Car Card & Waybill Systems (Gaming Card Sized & Micro-Mark Pockets)
+- [x] **Tony Thompson 2.5" x 3.5" Gaming Card Sized Waybills & Sleeves**:
   - [x] Sleeve Backer Cards (`ops cards backer`, 9 per sheet, 3x3 grid) and Avery Presta 94200 / 5160 Bottom Labels (`ops cards label`, 30 per sheet).
   - [x] AAR Loaded Freight Waybills with multi-railroad accounting codes and White/Pink paper separation (`ops waybills --separate-perishable`).
   - [x] SP Form 151 Empty Car Bills on canary stock (`ops empty-bills`) and SP Form 156 Bad Order Slips on coral/salmon stock (`ops bad-orders`).
@@ -16,7 +16,7 @@ Tracking upcoming enhancements, completed features, prototypical paperwork forms
   - [x] Micro-Mark 4-Cycle Foldover Waybills (`ops waybills --four-cycle`, 6 per sheet, 4.0" x 3.0" unfolded folding to 2.0" x 3.0").
   - [x] Micro-Mark 4-Cycle Double-Sided Duplex Waybills (`ops waybills --four-cycle --double-sided` / `--duplex`, 12 per sheet, Cycles 1–2 on front and horizontally mirrored Cycles 3–4 on back for Flip on Long Edge printing).
 - [x] **Segregated Web Dashboard & CLI Banner Sections**:
-  - [x] Separate web dashboard grids and CLI server startup groups for Baseball Card Sleeve (2.5" x 3.5"), Micro-Mark Single-Move (2" x 3"), Micro-Mark 4-Cycle (Foldover vs. Duplex), Scheduled Operations, and Blank Dispatching Pads.
+  - [x] Separate web dashboard grids and CLI server startup groups for Gaming Card Sized Waybills (2.5" x 3.5"), Micro-Mark Single-Move (2" x 3"), Micro-Mark 4-Cycle (Foldover vs. Duplex), Scheduled Operations, and Blank Dispatching Pads.
 
 ### Layout Topology, Marine Car Floats & Active Staging
 - [x] **Layout Topology & Schematic Track Chart (`ops topology` / `/topology`)**:

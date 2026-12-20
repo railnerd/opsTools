@@ -870,7 +870,7 @@ def run_server(
         print(f"  TrainMaster:      http://{display_host}:{port}/trainmaster")
         print(f"  Mobile Conductor: http://{display_host}:{port}/conductor")
         print(f"  Layout Topology:  http://{display_host}:{port}/topology  (SVG: /topology?format=svg)")
-        print("\nBASEBALL SLEEVE SYSTEM (2.5\" x 3.5\"):")
+        print("\nGAMING CARD SIZED WAYBILLS (2.5\" x 3.5\"):")
         print(f"  Sleeve Backers:   http://{display_host}:{port}/print/backers")
         print(f"  Sleeve Labels:    http://{display_host}:{port}/print/labels")
         print(f"  Loaded Waybills:  http://{display_host}:{port}/print/waybills")

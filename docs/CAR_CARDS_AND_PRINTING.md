@@ -8,12 +8,12 @@ OpsTools supports two physical car-card systems. Pick whichever fits your fascia
 
 ## 1. Which Card System Should You Use?
 
-### Option A: Tony Thompson Baseball Card Sleeves (`2.5" × 3.5"`)
+### Option A: Gaming Card Sized Waybills (`2.5" × 3.5"` Sleeves, Tony Thompson Style)
 - Uses standard clear trading-card sleeves (**Ultra-PRO** or **BCW** penny sleeves / deck protectors).
 - Each car gets a permanent **Sleeve Backer** (`9/sheet`) plus an adhesive **Sleeve Label** (**Avery Presta 94200 / 5160**, `30/sheet`) on the outside of the sleeve.
 - Active waybills (`9/sheet`) slip inside the sleeve in front of the backer in **varied decks of 3–5 shipments** per car.
 - **Label Placement**: Defaults to **Top / Below Heading** (`CAR INITIAL | CAR NUMBER` + `AAR CLASS | LENGTH/CAPY`) so overlay slips and waybills leave the car ID unobstructed. Classic **Bottom** placement (`SP 94821 [XM]`) is also selectable in the toolbar.
-- Use the **Virtual Baseball Card Sleeve Simulator** at the top of the Web Dashboard (`/`) to check alignment before printing.
+- Use the **Virtual Gaming Card Sleeve Simulator** at the top of the Web Dashboard (`/`) to check alignment before printing.
 
 ### Option B: Micro-Mark Car Card Pockets (`2.0" × 3.0"`)
 - Sized for **Micro-Mark** `2" × 3"` car card pockets (`12/sheet` on 4×3 Letter grid):

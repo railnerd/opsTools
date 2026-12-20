@@ -65,7 +65,7 @@ Route: "SP Direct"              Junction: "Portland/Eugene"       (Ex East Stagi
 3. **What the Conductor Sees on the Switch List (`ops switchlist`)**:
    - The switch list tells the local crew:
      `Set out SP 94821 at Santa Maria Team Track (Ex Guadalupe - East Staging)`
-   - The Ultra-PRO baseball card sleeve holds the authentic SP prototype waybill showing *Eugene, OR &rarr; Santa Maria, CA*.
+   - The Ultra-PRO gaming card sleeve holds the authentic SP prototype waybill showing *Eugene, OR &rarr; Santa Maria, CA*.
 
 ---
 
@@ -110,7 +110,7 @@ In December 1978, legendary model railroad designer **John Armstrong** published
 
 Armstrong coined the term **"The Mole"** for the human staging yardmaster stationed behind the scenes (often under benchwork or behind a backdrop). Because staging tracks had to be reused across the session:
 1. When an inbound train terminates in staging, the Mole uncouples the engine, turns the power on a hidden turntable or fiddle cassette, and services the locomotive.
-2. The Mole performs **sleeve turnover**: pulling the active waybill out of each car's clear baseball card sleeve and sliding it to the back of the deck to reveal the next destination.
+2. The Mole performs **sleeve turnover**: pulling the active waybill out of each car's clear gaming card sleeve and sliding it to the back of the deck to reveal the next destination.
 3. The Mole sets out defective cars to a staging rip track and cuts in new blocks.
 4. The Mole blocks the cars in prototypical head-end to caboose station order and re-dispatches the train as a brand new outbound run!
 
@@ -188,7 +188,7 @@ stations:
 
 | Document | Purpose | Staging Referenced? |
 | :--- | :--- | :--- |
-| **Prototype Waybill** | Authentic shipping contract inserted into baseball card sleeve. | **NO.** Shows real shippers, consignees, cities, and railroads. |
+| **Prototype Waybill** | Authentic shipping contract inserted into gaming card sleeve. | **NO.** Shows real shippers, consignees, cities, and railroads. |
 | **Conductor Switch List** (`ops switchlist`) | Switching instructions for the on-layout train crew. | **Operational Gateway only** (`Ex East Staging` or `To Interchange`). |
 | **Master Staging Board** (`ops staging-board`) | Master occupancy chart for traditional multi-track staging. | **YES.** Shows physical staging tracks 1..N and staged train consists. |
 | **Active Staging Sheet** (`ops active-staging`) | Work orders and turnover checklist for "The Mole". | **YES.** Shows staging track turnover, block cuts, and sleeve cycling. |

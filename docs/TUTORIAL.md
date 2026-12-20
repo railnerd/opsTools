@@ -428,7 +428,7 @@ ops opsig generate-waybills \
   --output output/opsig_waybills.html
 ```
 
-- `--output output/opsig_waybills.html` renders a ready-to-print 3x3 sheet of 9 prototype waybills sized for your 2.5" x 3.5" baseball card sleeves.
+- `--output output/opsig_waybills.html` renders a ready-to-print 3x3 sheet of 9 prototype waybills sized for your 2.5" x 3.5" gaming card sleeves.
 - `--yaml-out my_layout/opsig_traffic.yaml` saves the generated waybills as a standard traffic YAML file so you can edit them or feed them straight into `ops switchlist`!
 
 ---
@@ -449,7 +449,7 @@ ops switchlist \
 
 ## 8. Physical Supplies, Sleeve Labels & Car Card Assembly
 
-`opsTools` uses a modern baseball card sleeve system that eliminates folded paper pockets, stapling, and tape:
+`opsTools` uses a modern gaming card sleeve system (2.5" x 3.5") that eliminates folded paper pockets, stapling, and tape:
 
 ```text
 +-----------------------------------+
@@ -528,7 +528,7 @@ ops switchlist \
 
 ## 9. Multi-Waybill Cycles & Waybill Stacking per Car
 
-One of the great advantages of Tony Thompson's baseball card sleeve system is that clear plastic sleeves comfortably hold **3 to 5 paper waybills** stacked together. This enables rich, session-to-session traffic turnover without needing complex card boxes or re-filing between operating sessions.
+One of the great advantages of Tony Thompson's gaming card sleeve system is that clear plastic sleeves comfortably hold **3 to 5 paper waybills** stacked together. This enables rich, session-to-session traffic turnover without needing complex card boxes or re-filing between operating sessions.
 
 ```text
 +------------------------------------+

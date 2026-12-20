@@ -27,7 +27,7 @@ ops init --sample --csv my_sample_railroad
 ## Car Cards, Waybills & Special Slips
 
 ```bash
-# 2.5" x 3.5" Baseball Card Sleeve System
+# 2.5" x 3.5" Gaming Card Sized Waybills & Sleeves
 ops cards backer                             # 9 backers per sheet
 ops cards label                              # 30 Avery Presta 94200 / 5160 labels per sheet
 ops cards label --label-position bottom      # Classic bottom label placement

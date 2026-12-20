@@ -1,5 +1,5 @@
 # Sample Model Railroad Freight Car Roster
-# Designed for Tony Thompson Baseball Card Sleeves (2.5" x 3.5")
+# Designed for Gaming Card Sized Waybills & Sleeves (2.5" x 3.5")
 cars:
   - reporting_marks: "SP"
     car_number: "94821"

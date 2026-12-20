@@ -966,7 +966,7 @@ def cmd_serve(args):
 def build_parser():
     parser = argparse.ArgumentParser(
         prog="ops",
-        description="Model Railroad Operations Tools (Tony Thompson Baseball Card Sleeves & Switch Lists)",
+        description="Model Railroad Operations Tools (Gaming Card Sized Waybills & Switch Lists)",
     )
     subparsers = parser.add_subparsers(dest="command", help="Sub-commands")
 

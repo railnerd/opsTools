@@ -163,7 +163,7 @@ class WaybillCycle(BaseModel):
 class WaybillRecord(BaseModel):
     """
     Loaded freight waybill matching prototype AAR Standard Form.
-    Sized to fit inside standard 2.5" x 3.5" baseball card sleeves.
+    Sized to fit inside standard 2.5" x 3.5" gaming card sleeves.
     """
     waybill_number: Optional[str] = Field("A-74821", description="Waybill serial number")
     date: Optional[str] = Field(DEFAULT_WAYBILL_DATE, description="Waybill date")
@@ -689,7 +689,7 @@ _OVERLAY_STYLES: Dict[OverlaySlipType, Dict[str, str]] = {
 class OverlaySlipRecord(BaseModel):
     """
     Special-action sleeve overlay slip (2.5" x 3.5") placed in front of an active waybill
-    inside a Tony Thompson baseball-card sleeve (Diversion, Hold, Off-Spot, Stop-Off, Clean-Out).
+    inside a Tony Thompson gaming-card sleeve (Diversion, Hold, Off-Spot, Stop-Off, Clean-Out).
     """
     slip_type: OverlaySlipType = Field(..., description="Overlay category")
     reporting_marks: Optional[str] = Field(None, description="Optional car reporting marks")

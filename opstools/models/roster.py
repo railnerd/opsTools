@@ -49,7 +49,7 @@ AAR_COLOR_CODES: Dict[str, str] = {
 
 class Car(BaseModel):
     """
-    Rolling stock car representation for Tony Thompson baseball-card sleeves.
+    Rolling stock car representation for Tony Thompson gaming-card-sized sleeves.
     """
     reporting_marks: str = Field(..., description="Initials, e.g. SP, PFE, ATSF, UP")
     car_number: str = Field(..., description="Road number, e.g. 94821")

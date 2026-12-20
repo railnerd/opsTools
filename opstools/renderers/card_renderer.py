@@ -33,7 +33,7 @@ def _norm_label_pos(label_position: str) -> str:
 
 def render_sleeve_backers(cars: List[Car], label_position: str = "top") -> str:
     """
-    Renders 2.5" x 3.5" cardstock backer inserts for baseball card sleeves.
+    Renders 2.5" x 3.5" cardstock backer inserts for gaming card sleeves.
     Prints 9 cards per 8.5" x 11" page (3x3 grid) with cut guidelines.
     """
     env = get_jinja_env()
@@ -61,7 +61,7 @@ def render_prototype_waybills(
 ) -> str:
     """
     Renders prototype AAR freight waybills.
-    By default sized for 2.5" x 3.5" baseball card sleeves (3x3 grid, 9 per sheet).
+    By default sized for 2.5" x 3.5" gaming card sleeves (3x3 grid, 9 per sheet).
     If size is 'micromark' / '2x3' / 'mm', renders 2" x 3" Micro-Mark sized waybills (4x3 grid, 12 per sheet).
     If size is 'micromark-4cycle' / '4cycle' / '4-cycle' / '2x3-4cycle' or cycles == 4,
     renders 4-cycle foldover Micro-Mark waybills (6 per sheet), or 12/sheet duplex if double_sided=True.
@@ -122,7 +122,7 @@ def render_empty_car_bills(
 ) -> str:
     """
     Renders empty car / home route bills on yellow/manila stock.
-    By default sized for 2.5" x 3.5" baseball card sleeves (3x3 grid, 9 per sheet).
+    By default sized for 2.5" x 3.5" gaming card sleeves (3x3 grid, 9 per sheet).
     If size is 'micromark' / '2x3' / 'mm', renders 2" x 3" Micro-Mark sized bills (4x3 grid, 12 per sheet).
     """
     if size and size.lower() in ("micromark", "2x3", "mm"):
