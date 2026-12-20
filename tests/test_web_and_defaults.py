@@ -472,3 +472,16 @@ def test_renderer_jinja_env_singletons():
     assert dispatch_renderer._get_jinja_env() is dispatch_renderer._get_jinja_env()
     assert switch_list_renderer.get_switch_env() is switch_list_renderer.get_switch_env()
     assert topology_renderer.get_topology_env() is topology_renderer.get_topology_env()
+
+
+def test_conductor_and_trainmaster_do_not_deadlock_on_cold_cache(base_url):
+    server.clear_app_data_cache()
+    with urllib.request.urlopen(base_url + "/conductor", timeout=5) as resp:
+        assert resp.status == 200
+        cond_html = resp.read().decode("utf-8")
+        assert "Mobile Conductor" in cond_html
+
+    with urllib.request.urlopen(base_url + "/trainmaster", timeout=5) as resp:
+        assert resp.status == 200
+        tm_html = resp.read().decode("utf-8")
+        assert "TrainMaster Dashboard" in tm_html

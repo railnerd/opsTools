@@ -20,6 +20,12 @@ dependencies = [
 dev = [
     "pytest>=7.0",
 ]
+pdf = [
+    "playwright>=1.40",
+]
+pdf-weasyprint = [
+    "weasyprint>=60.0",
+]
 
 [project.scripts]
 ops = "opstools.cli:main"

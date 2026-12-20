@@ -59,3 +59,17 @@ Home duplex printers often shift the back side by 1–4 mm when flipping a sheet
 3. Verify the printed `4.00 IN`, `3.00 IN`, and `100 MM` rulers.
 4. Hold the sheet up to a light: compare the **red** back-side crosshairs against the **black** front-side crosshairs (each tick on the crosshair arms = **2 mm**).
 5. Enter the needed **Back X (mm)** and **Back Y (mm)** correction in the toolbar. Your offsets are saved automatically and applied to every `/print/waybills-4cycle-duplex` print job.
+
+---
+
+## Direct Headless PDF Export (`--pdf` & `ops packet`)
+
+Prefer saving ready-to-print PDFs directly from the command line without opening a browser print dialog? Pass `--pdf` (or an `-o file.pdf` path) to any printable `ops` command:
+
+```bash
+ops switchlist --all --pdf
+ops waybills --separate-perishable --pdf
+ops packet --section all
+```
+
+By default, `opsTools` uses your installed **Google Chrome, Chromium, Microsoft Edge, or Brave** in headless mode with zero extra Python packages required. You can also install Playwright (`pip install 'opstools[pdf]' && playwright install chromium`) or WeasyPrint (`pip install 'opstools[pdf-weasyprint]'`) and select `--pdf-engine chrome|playwright|weasyprint`.

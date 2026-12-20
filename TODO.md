@@ -78,9 +78,9 @@ Tracking upcoming enhancements, completed features, prototypical paperwork forms
   - [ ] Add an optional high-density micro-QR code (0.35" square) on the Avery Presta 94200 label adjacent to the AAR classification badge.
   - [ ] Direct smartphone camera scanning at the layout: jumps straight to that car's active waybill or spots it in the Mobile Conductor view (`/conductor?car=SP-94821`).
   - [ ] Toggle in CLI (`ops cards label --qr`) and Web UI.
-- [ ] **Direct Headless PDF Generation (`--pdf`)**:
-  - [ ] Add an optional `--pdf` CLI flag to render PDFs directly using a headless engine (e.g. `playwright` or `weasyprint`) without needing a manual browser print dialog.
-  - [ ] Batch export multi-page packets (switch lists, manifests, waybill sheets) directly to disk.
+- [x] **Direct Headless PDF Generation (`--pdf`)**:
+  - [x] Add an optional `--pdf` CLI flag to render PDFs directly using a headless engine (e.g. `playwright` or `weasyprint`) without needing a manual browser print dialog.
+  - [x] Batch export multi-page packets (switch lists, manifests, waybill sheets) directly to disk.
 - [ ] **JMRI OperationsPro Two-Way Sync**:
   - [ ] Bidirectional reading of JMRI XML/CSV layout locations, tracks, trains, and rolling stock rosters.
   - [ ] Export `opsTools` traffic and switch lists back to JMRI, or import existing JMRI layouts with zero manual reconfiguration.

@@ -107,7 +107,7 @@ class _LazyAppData(dict):
     def __init__(self, initial, factories):
         super().__init__(initial)
         self._factories = dict(factories)
-        self._lock = threading.Lock()
+        self._lock = threading.RLock()
 
     def __contains__(self, key):
         return super().__contains__(key) or key in self._factories
@@ -232,8 +232,9 @@ def load_app_data():
         empty_cars=empty_cars,
         bad_orders=bad_orders,
     )
-    def _get_all_sheets():
-        return result["all_sheets"]
+    def _make_sheet():
+        sheets = result["all_sheets"]
+        return sheets[0] if sheets else engine.generate_switch_list()
 
     def _make_float_manifest():
         if not layout.has_car_float:
@@ -271,7 +272,7 @@ def load_app_data():
         },
         factories={
             "all_sheets": engine.generate_all_switch_lists,
-            "sheet": lambda: (_get_all_sheets()[0] if _get_all_sheets() else engine.generate_switch_list()),
+            "sheet": _make_sheet,
             "yard_sheet": engine.generate_yard_list,
             "float_manifest": _make_float_manifest,
             "mole_sheet": _make_mole_sheet,

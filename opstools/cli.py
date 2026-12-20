@@ -47,6 +47,12 @@ from opstools.renderers.dispatch_renderer import (
     render_track_warrant,
 )
 from opstools.renderers.topology_renderer import render_layout_topology
+from opstools.renderers.pdf_renderer import (
+    render_html_to_pdf,
+    export_html_batch_to_pdfs,
+    PDFBackendError,
+    SUPPORTED_PDF_ENGINES,
+)
 from opstools.engine.ops_engine import OpsEngine
 from opstools.engine.timetable_engine import TimetableEngine
 from opstools.importers.opsig import (
@@ -112,6 +118,35 @@ def _resolve_out(args, default_filename: str, layout: Optional[Layout] = None) -
         layout_dir_arg=getattr(args, "layout_dir", None),
         layout=layout,
     )
+
+
+def _write_output(html: str, out: Path, args) -> Path:
+    """Write rendered HTML to disk, or render directly to PDF when --pdf / .pdf is requested."""
+    wants_pdf = getattr(args, "pdf", False) or out.suffix.lower() == ".pdf"
+    if not wants_pdf:
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(html, encoding="utf-8")
+        return out
+
+    if out.suffix.lower() == ".pdf":
+        pdf_path = out
+    elif getattr(args, "output", None):
+        # Explicit .html output path paired with --pdf: write both HTML and sibling PDF
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(html, encoding="utf-8")
+        pdf_path = out.with_suffix(".pdf")
+    else:
+        pdf_path = out.with_suffix(".pdf")
+
+    try:
+        return render_html_to_pdf(
+            html,
+            pdf_path,
+            engine=getattr(args, "pdf_engine", "auto"),
+        )
+    except PDFBackendError as exc:
+        print(f"Error: {exc}", file=sys.stderr)
+        sys.exit(1)
 
 
 def load_yaml(path: Path):
@@ -237,9 +272,8 @@ def cmd_cards_backer(args):
     label_pos = getattr(args, "label_position", "top")
     html = render_sleeve_backers(cars, label_position=label_pos)
     out = _resolve_out(args, "sleeve_backers.html", layout=layout)
-    out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(html, encoding="utf-8")
-    print(f"Successfully rendered {len(cars)} sleeve backers to: {out}")
+    written = _write_output(html, out, args)
+    print(f"Successfully rendered {len(cars)} sleeve backers to: {written}")
 
 
 def cmd_cards_label(args):
@@ -249,9 +283,8 @@ def cmd_cards_label(args):
     label_pos = getattr(args, "label_position", "top")
     html = render_sleeve_labels(cars, label_position=label_pos)
     out = _resolve_out(args, "sleeve_labels.html", layout=layout)
-    out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(html, encoding="utf-8")
-    print(f"Successfully rendered {len(cars)} sleeve labels ({label_pos}) to: {out}")
+    written = _write_output(html, out, args)
+    print(f"Successfully rendered {len(cars)} sleeve labels ({label_pos}) to: {written}")
 
 
 def cmd_waybills(args):
@@ -310,7 +343,6 @@ def cmd_waybills(args):
     if getattr(args, "separate_perishable", False) or per_out_arg:
         std_wbs = [w for w in waybills if not w.is_perishable]
         per_wbs = [w for w in waybills if w.is_perishable]
-        out.parent.mkdir(parents=True, exist_ok=True)
         if per_out_arg:
             out_std = out
             out_per = resolve_output_file(
@@ -321,12 +353,12 @@ def cmd_waybills(args):
                 layout=layout,
             )
         else:
-            out_std = out.with_name(f"{out.stem}_standard.html")
-            out_per = out.with_name(f"{out.stem}_perishable.html")
-        out_std.write_text(render_fn(std_wbs), encoding="utf-8")
-        out_per.write_text(render_fn(per_wbs), encoding="utf-8")
-        print(f"Rendered {len(std_wbs)} standard {size_label}freight waybills (White Paper) to: {out_std}")
-        print(f"Rendered {len(per_wbs)} perishable {size_label}reefer waybills (Pink Paper) to: {out_per}")
+            out_std = out.with_name(f"{out.stem}_standard{out.suffix}")
+            out_per = out.with_name(f"{out.stem}_perishable{out.suffix}")
+        written_std = _write_output(render_fn(std_wbs), out_std, args)
+        written_per = _write_output(render_fn(per_wbs), out_per, args)
+        print(f"Rendered {len(std_wbs)} standard {size_label}freight waybills (White Paper) to: {written_std}")
+        print(f"Rendered {len(per_wbs)} perishable {size_label}reefer waybills (Pink Paper) to: {written_per}")
         return
 
     wb_filter = getattr(args, "filter", "all")
@@ -336,10 +368,9 @@ def cmd_waybills(args):
         waybills = [w for w in waybills if w.is_perishable]
 
     html = render_fn(waybills)
-    out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(html, encoding="utf-8")
+    written = _write_output(html, out, args)
     desc = f" ({wb_filter.upper()} only)" if wb_filter != "all" else ""
-    print(f"Successfully rendered {len(waybills)} {size_label}waybills{desc} to: {out}")
+    print(f"Successfully rendered {len(waybills)} {size_label}waybills{desc} to: {written}")
 
 
 def cmd_empty_bills(args):
@@ -356,9 +387,8 @@ def cmd_empty_bills(args):
         html = render_empty_car_bills(empty_cars, label_position=label_pos)
     size_label = 'Micro-Mark (2"x3") ' if is_micromark else ""
     out = _resolve_out(args, default_filename, layout=layout)
-    out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(html, encoding="utf-8")
-    print(f"Successfully rendered {len(empty_cars)} {size_label}empty car bills to: {out}")
+    written = _write_output(html, out, args)
+    print(f"Successfully rendered {len(empty_cars)} {size_label}empty car bills to: {written}")
 
 
 def cmd_bad_orders(args):
@@ -367,9 +397,8 @@ def cmd_bad_orders(args):
     bad_orders = load_traffic_bundle(traffic_path)["bad_orders"]
     html = render_bad_orders(bad_orders, label_position=getattr(args, "label_position", "top"))
     out = _resolve_out(args, "bad_order_slips.html", layout=layout)
-    out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(html, encoding="utf-8")
-    print(f"Successfully rendered {len(bad_orders)} bad order slips to: {out}")
+    written = _write_output(html, out, args)
+    print(f"Successfully rendered {len(bad_orders)} bad order slips to: {written}")
 
 
 def cmd_overlay_slips(args):
@@ -384,9 +413,8 @@ def cmd_overlay_slips(args):
         slips = [s for s in slips if (s.slip_type.value if hasattr(s.slip_type, "value") else s.slip_type) == slip_filter]
     html = render_overlay_slips(slips, label_position=getattr(args, "label_position", "top"))
     out = _resolve_out(args, "overlay_slips.html", layout=layout)
-    out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(html, encoding="utf-8")
-    print(f"Successfully rendered {len(slips)} sleeve overlay slips to: {out}")
+    written = _write_output(html, out, args)
+    print(f"Successfully rendered {len(slips)} sleeve overlay slips to: {written}")
 
 
 def cmd_weigh_slips(args):
@@ -397,9 +425,8 @@ def cmd_weigh_slips(args):
     slips = build_weigh_slips(waybills, default_scale_station=default_stn)
     html = render_weigh_slips(slips, label_position=getattr(args, "label_position", "top"))
     out = _resolve_out(args, "weigh_slips.html", layout=layout)
-    out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(html, encoding="utf-8")
-    print(f"Successfully rendered {len(slips)} track scale weigh slips to: {out}")
+    written = _write_output(html, out, args)
+    print(f"Successfully rendered {len(slips)} track scale weigh slips to: {written}")
 
 
 def cmd_caboose_cards(args):
@@ -415,9 +442,8 @@ def cmd_caboose_cards(args):
     cards = build_caboose_cards(cars, layout.trains if layout else [], home_road=home_road or "SP", home_terminal=home_term)
     html = render_caboose_cards(cards, label_position=getattr(args, "label_position", "top"))
     out = _resolve_out(args, "caboose_cards.html", layout=layout)
-    out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(html, encoding="utf-8")
-    print(f"Successfully rendered {len(cards)} caboose assignment cards to: {out}")
+    written = _write_output(html, out, args)
+    print(f"Successfully rendered {len(cards)} caboose assignment cards to: {written}")
 
 
 def cmd_pairs_list(args):
@@ -425,32 +451,29 @@ def cmd_pairs_list(args):
     sheet = engine.generate_pairs_list(date=getattr(args, "date", None))
     html = render_pairs_list(sheet)
     out = _resolve_out(args, "pairs_list.html", layout=layout)
-    out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(html, encoding="utf-8")
-    print(f"Successfully generated shipper-consignee pairs list ({sheet.total_pairs} pairs, {sheet.total_waybills} waybills) to: {out}")
+    written = _write_output(html, out, args)
+    print(f"Successfully generated shipper-consignee pairs list ({sheet.total_pairs} pairs, {sheet.total_waybills} waybills) to: {written}")
 
 
 def cmd_calibration(args):
     layout = _get_layout(args)
     html = render_duplex_calibration()
     out = _resolve_out(args, "duplex_calibration.html", layout=layout)
-    out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(html, encoding="utf-8")
-    print(f"Successfully rendered duplex alignment & scale calibration sheet to: {out}")
+    written = _write_output(html, out, args)
+    print(f"Successfully rendered duplex alignment & scale calibration sheet to: {written}")
 
 
 def cmd_switchlist(args):
     layout, engine = _load_ops_engine(args)
 
     out = _resolve_out(args, "switch_list.html", layout=layout)
-    out.parent.mkdir(parents=True, exist_ok=True)
 
     if getattr(args, "all", False):
         sheets = engine.generate_all_switch_lists()
         html = render_switch_list(sheets, half_sheet=args.half_sheet)
-        out.write_text(html, encoding="utf-8")
+        written = _write_output(html, out, args)
         total_moves = sum(len(s.moves) for s in sheets)
-        print(f"Successfully generated switch list packet ({len(sheets)} trains, {total_moves} moves) to: {out}")
+        print(f"Successfully generated switch list packet ({len(sheets)} trains, {total_moves} moves) to: {written}")
     else:
         sheet = engine.generate_switch_list(
             train_id=args.train,
@@ -458,8 +481,8 @@ def cmd_switchlist(args):
             conductor=args.conductor,
         )
         html = render_switch_list(sheet, half_sheet=args.half_sheet)
-        out.write_text(html, encoding="utf-8")
-        print(f"Successfully generated switch list ({len(sheet.moves)} moves) to: {out}")
+        written = _write_output(html, out, args)
+        print(f"Successfully generated switch list ({len(sheet.moves)} moves) to: {written}")
 
 
 def cmd_yardlist(args):
@@ -473,9 +496,8 @@ def cmd_yardlist(args):
 
     html = render_yard_list(sheet)
     out = _resolve_out(args, "yard_list.html", layout=layout)
-    out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(html, encoding="utf-8")
-    print(f"Successfully generated yardmaster classification sheet ({len(sheet.classifications)} cuts) to: {out}")
+    written = _write_output(html, out, args)
+    print(f"Successfully generated yardmaster classification sheet ({len(sheet.classifications)} cuts) to: {written}")
 
 
 def cmd_inventory(args):
@@ -483,12 +505,11 @@ def cmd_inventory(args):
     sheet = engine.generate_inventory_audit(date=getattr(args, "date", None))
     html = render_inventory_sheet(sheet)
     out = _resolve_out(args, "inventory_audit.html", layout=layout)
-    out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(html, encoding="utf-8")
+    written = _write_output(html, out, args)
     print(
         f"Layout Inventory Audit ({sheet.total_spotted_cars} spotted / "
         f"{sheet.total_roster_cars} roster across {sheet.total_tracks} tracks, "
-        f"{len(sheet.alerts)} alerts) -> {out}"
+        f"{len(sheet.alerts)} alerts) -> {written}"
     )
     for alert in sheet.alerts:
         print(f"  [{alert.severity}] {alert.alert_type}: {alert.message}")
@@ -502,13 +523,12 @@ def cmd_float_manifest(args):
         sys.exit(1)
 
     out = _resolve_out(args, "car_float_manifest.html", layout=layout)
-    out.parent.mkdir(parents=True, exist_ok=True)
 
     if getattr(args, "all", False):
         manifests = engine.generate_all_car_float_manifests(date=getattr(args, "date", None))
         html = render_car_float_manifest(manifests)
-        out.write_text(html, encoding="utf-8")
-        print(f"Successfully generated Car Float Packet ({len(manifests)} marine transfers) to: {out}")
+        written = _write_output(html, out, args)
+        print(f"Successfully generated Car Float Packet ({len(manifests)} marine transfers) to: {written}")
         return
 
     transfer_query = getattr(args, "transfer", None) or getattr(args, "voyage", None)
@@ -523,9 +543,9 @@ def cmd_float_manifest(args):
     )
 
     html = render_car_float_manifest(manifest)
-    out.write_text(html, encoding="utf-8")
+    written = _write_output(html, out, args)
     transfer_label = f" [Transfer #{manifest.transfer_id}]" if manifest.transfer_id else ""
-    print(f"Successfully generated Car Float Manifest ({manifest.float_name} @ {manifest.apron_track}{transfer_label}) to: {out}")
+    print(f"Successfully generated Car Float Manifest ({manifest.float_name} @ {manifest.apron_track}{transfer_label}) to: {written}")
 
 
 def cmd_mole_sheet(args):
@@ -543,9 +563,8 @@ def cmd_mole_sheet(args):
 
     html = render_mole_staging_sheet(sheet)
     out = _resolve_out(args, "active_staging_sheet.html", layout=layout)
-    out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(html, encoding="utf-8")
-    print(f"Successfully generated Active Staging Sheet ({len(sheet.tracks)} staging tracks) to: {out}")
+    written = _write_output(html, out, args)
+    print(f"Successfully generated Active Staging Sheet ({len(sheet.tracks)} staging tracks) to: {written}")
 
 
 def cmd_timetable(args):
@@ -559,10 +578,9 @@ def cmd_timetable(args):
     half = getattr(args, "half_sheet", False)
     html = render_employee_timetable(tt, half_sheet=half)
     out = _resolve_out(args, "employee_timetable.html", layout=layout)
-    out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(html, encoding="utf-8")
+    written = _write_output(html, out, args)
     fmt = "Half-Sheet (4.25x11)" if half else "Full-Sheet"
-    print(f"Successfully generated Employee Timetable No. {tt.timetable_number} ({fmt}) to: {out}")
+    print(f"Successfully generated Employee Timetable No. {tt.timetable_number} ({fmt}) to: {written}")
 
 
 def cmd_train_sheet(args):
@@ -574,9 +592,8 @@ def cmd_train_sheet(args):
     sheet = engine.generate_dispatcher_train_sheet(date_str=date_str, dispatcher=dispatcher)
     html = render_dispatcher_train_sheet(sheet)
     out = _resolve_out(args, "dispatcher_train_sheet.html", layout=layout)
-    out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(html, encoding="utf-8")
-    print(f"Successfully generated Dispatcher's Train Sheet (Form 2611) to: {out}")
+    written = _write_output(html, out, args)
+    print(f"Successfully generated Dispatcher's Train Sheet (Form 2611) to: {written}")
 
 
 def cmd_train_orders(args):
@@ -588,9 +605,8 @@ def cmd_train_orders(args):
     order_sheet = engine.generate_form19_order_sheet(date_str=date_str, count_orders=sheets * 2)
     html = render_train_orders_form19(order_sheet)
     out = _resolve_out(args, "train_orders_form19.html", layout=layout)
-    out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(html, encoding="utf-8")
-    print(f"Successfully generated {len(order_sheet.orders)} blank Form 19 Train Order slips ({sheets} sheets) to: {out}")
+    written = _write_output(html, out, args)
+    print(f"Successfully generated {len(order_sheet.orders)} blank Form 19 Train Order slips ({sheets} sheets) to: {written}")
 
 
 def cmd_clearance(args):
@@ -602,9 +618,8 @@ def cmd_clearance(args):
     clearance_sheet = engine.generate_clearance_card_sheet(date_str=date_str, count_cards=sheets * 4)
     html = render_clearance_form_a(clearance_sheet)
     out = _resolve_out(args, "clearance_form_a.html", layout=layout)
-    out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(html, encoding="utf-8")
-    print(f"Successfully generated {len(clearance_sheet.cards)} blank Clearance Cards Form A ({sheets} sheets) to: {out}")
+    written = _write_output(html, out, args)
+    print(f"Successfully generated {len(clearance_sheet.cards)} blank Clearance Cards Form A ({sheets} sheets) to: {written}")
 
 
 def cmd_track_warrant(args):
@@ -616,16 +631,18 @@ def cmd_track_warrant(args):
     warrant_sheet = engine.generate_track_warrant_sheet(sheet_count=sheets, full_sheet=full_sheet)
     html = render_track_warrant(warrant_sheet)
     out = _resolve_out(args, "track_warrants.html", layout=layout)
-    out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(html, encoding="utf-8")
+    written = _write_output(html, out, args)
     mode_str = "Full-Sheet" if full_sheet else "Half-Sheet (2 per page)"
-    print(f"Successfully generated {len(warrant_sheet.warrants)} blank Track Warrant forms ({mode_str}, {sheets} sheets) to: {out}")
+    print(f"Successfully generated {len(warrant_sheet.warrants)} blank Track Warrant forms ({mode_str}, {sheets} sheets) to: {written}")
 
 
 def cmd_topology(args):
     layout_path, _, _ = resolve_layout_files(layout_dir=getattr(args, "layout_dir", None), layout_file=args.layout)
     layout = load_layout_file(layout_path)
     fmt = getattr(args, "format", "html").lower()
+    if getattr(args, "pdf", False) and fmt != "html":
+        print(f"Error: --pdf is only supported for HTML topology output (got --format {fmt}).", file=sys.stderr)
+        sys.exit(1)
     content = render_layout_topology(layout, format=fmt)
 
     ext_map = {
@@ -636,9 +653,13 @@ def cmd_topology(args):
     }
     default_name = ext_map.get(fmt, "layout_topology.html")
     out = _resolve_out(args, default_name, layout=layout)
-    out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(content, encoding="utf-8")
-    print(f"Successfully generated Layout Topology ({fmt.upper()}) to: {out}")
+    if fmt == "html":
+        written = _write_output(content, out, args)
+    else:
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(content, encoding="utf-8")
+        written = out
+    print(f"Successfully generated Layout Topology ({fmt.upper()}) to: {written}")
 
 
 
@@ -757,22 +778,24 @@ def cmd_opsig_generate(args):
         out_per.parent.mkdir(parents=True, exist_ok=True)
         home_road = infer_home_road_code(layout.railroad_name) if layout else None
         home_stations = [s.name for s in layout.stations] if layout else None
-        out_std.write_text(
+        written_std = _write_output(
             render_prototype_waybills(std_wbs, home_road=home_road, home_stations=home_stations),
-            encoding="utf-8",
+            out_std,
+            args,
         )
-        out_per.write_text(
+        written_per = _write_output(
             render_prototype_waybills(per_wbs, home_road=home_road, home_stations=home_stations),
-            encoding="utf-8",
+            out_per,
+            args,
         )
-        print(f"Rendered {len(std_wbs)} standard freight waybills (White Paper) to: {out_std}")
-        print(f"Rendered {len(per_wbs)} perishable reefer waybills (Pink Paper) to: {out_per}")
+        print(f"Rendered {len(std_wbs)} standard freight waybills (White Paper) to: {written_std}")
+        print(f"Rendered {len(per_wbs)} perishable reefer waybills (Pink Paper) to: {written_per}")
     else:
         home_road = infer_home_road_code(layout.railroad_name) if layout else None
         home_stations = [s.name for s in layout.stations] if layout else None
         html = render_prototype_waybills(waybills, home_road=home_road, home_stations=home_stations)
-        out.write_text(html, encoding="utf-8")
-        print(f"Rendered {len(waybills)} OpSIG prototype waybills to HTML: {out}")
+        written_out = _write_output(html, out, args)
+        print(f"Rendered {len(waybills)} OpSIG prototype waybills to: {written_out}")
 
     if empty_cars:
         if getattr(args, "empty_output", None):
@@ -784,11 +807,10 @@ def cmd_opsig_generate(args):
                 layout=layout,
             )
         else:
-            empty_out_path = out.with_name(f"{out.stem}_empty.html")
-        empty_out_path.parent.mkdir(parents=True, exist_ok=True)
+            empty_out_path = out.with_name(f"{out.stem}_empty{out.suffix}")
         html_empty = render_empty_car_bills(empty_cars)
-        empty_out_path.write_text(html_empty, encoding="utf-8")
-        print(f"Rendered {len(empty_cars)} SP Form 151 Empty Car Bills (Canary Stock) to HTML: {empty_out_path}")
+        written_empty = _write_output(html_empty, empty_out_path, args)
+        print(f"Rendered {len(empty_cars)} SP Form 151 Empty Car Bills (Canary Stock) to: {written_empty}")
 
 
 def _resolve_yaml_target(args, default_filename: str, explicit_out: Optional[str]) -> Path:
@@ -963,6 +985,144 @@ def cmd_serve(args):
     )
 
 
+def cmd_packet(args):
+    """Batch-export a complete operating session packet (PDFs by default, or HTML with --html)."""
+    layout_path, roster_path, traffic_path = resolve_layout_files(
+        layout_dir=getattr(args, "layout_dir", None),
+        layout_file=args.layout,
+        roster_file=args.roster,
+        traffic_file=args.traffic,
+    )
+    layout = load_layout_file(layout_path)
+    cars = load_roster_file(roster_path)
+    traffic = load_traffic_bundle(traffic_path)
+    engine = OpsEngine(
+        layout=layout,
+        cars=cars,
+        waybills=traffic["waybills"],
+        empty_cars=traffic["empty_cars"],
+        bad_orders=traffic["bad_orders"],
+    )
+
+    if getattr(args, "dir", None):
+        dest_dir = Path(args.dir).expanduser().resolve()
+    else:
+        dest_dir = (
+            resolve_output_dir(
+                out_dir=getattr(args, "out_dir", None),
+                layout_dir=getattr(args, "layout_dir", None),
+                layout=layout,
+            )
+            / "packet"
+        )
+    dest_dir.mkdir(parents=True, exist_ok=True)
+
+    section = getattr(args, "section", "all")
+    card_system = getattr(args, "card_system", "gaming")
+    label_pos = getattr(args, "label_position", "top")
+    half_sheet = getattr(args, "half_sheet", False)
+    html_only = getattr(args, "html", False)
+
+    items = []  # list of (label, stem, html)
+
+    if section in ("all", "ops"):
+        sheets = engine.generate_all_switch_lists()
+        if sheets:
+            items.append(
+                ("Switch Lists (All Trains)", "01_switch_lists", render_switch_list(sheets, half_sheet=half_sheet))
+            )
+        try:
+            yard_sheet = engine.generate_yard_list()
+            items.append(("Yardmaster Classification Sheet", "02_yard_list", render_yard_list(yard_sheet)))
+        except Exception:
+            pass
+        inv_sheet = engine.generate_inventory_audit()
+        items.append(("Layout Car Inventory Audit", "03_inventory_audit", render_inventory_sheet(inv_sheet)))
+        pairs_sheet = engine.generate_pairs_list()
+        items.append(("Shipper-Consignee Pairs List", "04_pairs_list", render_pairs_list(pairs_sheet)))
+        if layout.has_car_float:
+            manifests = engine.generate_all_car_float_manifests()
+            if manifests:
+                items.append(("Marine Car Float Manifests", "05_car_float_manifests", render_car_float_manifest(manifests)))
+        if layout.has_staging:
+            mole_sheet = engine.generate_mole_staging_sheet()
+            items.append(("Active Staging Sheet (The Mole)", "06_active_staging_sheet", render_mole_staging_sheet(mole_sheet)))
+
+    if section in ("all", "waybills"):
+        waybills = traffic["waybills"]
+        empty_cars = traffic["empty_cars"]
+        bad_orders = traffic["bad_orders"]
+        std_wbs = [w for w in waybills if not w.is_perishable]
+        per_wbs = [w for w in waybills if w.is_perishable]
+        home_road = infer_home_road_code(layout.railroad_name)
+        home_stations = [s.name for s in layout.stations]
+
+        def _render_wbs(wbs):
+            if card_system == "micromark-4cycle-duplex":
+                return render_micromark_4cycle_waybills(wbs, double_sided=True)
+            if card_system == "micromark-4cycle":
+                return render_micromark_4cycle_waybills(wbs, double_sided=False)
+            if card_system == "micromark":
+                return render_micromark_waybills(wbs)
+            return render_prototype_waybills(
+                wbs,
+                label_position=label_pos,
+                home_road=home_road,
+                home_stations=home_stations,
+            )
+
+        if std_wbs:
+            items.append(("Standard Freight Waybills", "07_waybills_standard", _render_wbs(std_wbs)))
+        if per_wbs:
+            items.append(("Perishable Reefer Waybills", "08_waybills_perishable", _render_wbs(per_wbs)))
+        if empty_cars:
+            if card_system.startswith("micromark"):
+                mt_html = render_micromark_empty_car_bills(empty_cars)
+            else:
+                mt_html = render_empty_car_bills(empty_cars, label_position=label_pos)
+            items.append(("Empty Car Bills", "09_empty_car_bills", mt_html))
+        if bad_orders:
+            items.append(("Bad Order Slips", "10_bad_order_slips", render_bad_orders(bad_orders, label_position=label_pos)))
+        if section == "waybills" and card_system == "gaming" and cars:
+            items.append(("Sleeve Backer Cards", "11_sleeve_backers", render_sleeve_backers(cars, label_position=label_pos)))
+            items.append(("Sleeve Labels", "12_sleeve_labels", render_sleeve_labels(cars, label_position=label_pos)))
+
+    if section in ("all", "dispatch"):
+        tt_engine = TimetableEngine(layout)
+        tt = tt_engine.generate_employee_timetable()
+        items.append(("Employee Timetable", "13_employee_timetable", render_employee_timetable(tt, half_sheet=half_sheet)))
+        ts = tt_engine.generate_dispatcher_train_sheet()
+        items.append(("Dispatcher's Train Sheet", "14_dispatcher_train_sheet", render_dispatcher_train_sheet(ts)))
+        items.append(("Layout Topology Schematic", "15_layout_topology", render_layout_topology(layout, format="html")))
+
+    if not items:
+        print("No documents matched the selected packet section and layout data.")
+        return
+
+    if html_only:
+        written_files = []
+        for _, stem, html in items:
+            out_path = dest_dir / f"{stem}.html"
+            out_path.write_text(html, encoding="utf-8")
+            written_files.append(out_path)
+    else:
+        batch = [(html, dest_dir / f"{stem}.pdf") for _, stem, html in items]
+        try:
+            written_files = export_html_batch_to_pdfs(
+                batch,
+                engine=getattr(args, "pdf_engine", "auto"),
+            )
+        except PDFBackendError as exc:
+            print(f"Error: {exc}", file=sys.stderr)
+            sys.exit(1)
+
+    fmt_label = "HTML" if html_only else "PDF"
+    print(f"Exported {len(written_files)} {fmt_label} packet document(s) to: {dest_dir}")
+    for (label, _, _), path in zip(items, written_files):
+        size_kb = path.stat().st_size / 1024.0
+        print(f"  - {path.name:<32} ({size_kb:6.1f} KB)  {label}")
+
+
 def build_parser():
     parser = argparse.ArgumentParser(
         prog="ops",
@@ -978,6 +1138,20 @@ def build_parser():
     p_layout_opts.add_argument("--traffic", "-t", help="Override path to traffic YAML or CSV")
     p_layout_opts.add_argument("--out-dir", "-O", "--output-dir", dest="out_dir", help="Directory where generated output files should be saved (defaults to <layout_dir>/output or ~/.opstools/output)")
 
+    # Common parent parser for headless PDF export
+    p_pdf_opts = argparse.ArgumentParser(add_help=False)
+    p_pdf_opts.add_argument(
+        "--pdf",
+        action="store_true",
+        help="Render output directly to PDF using a headless browser/PDF engine (no browser print dialog)",
+    )
+    p_pdf_opts.add_argument(
+        "--pdf-engine",
+        choices=list(SUPPORTED_PDF_ENGINES),
+        default="auto",
+        help="Headless PDF engine to use with --pdf (default: auto)",
+    )
+
     # init
     p_init = subparsers.add_parser("init", help="Initialize sample config files")
     p_init.add_argument("dir", nargs="?", default=".", help="Directory to initialize (default: current directory)")
@@ -987,22 +1161,22 @@ def build_parser():
     p_init.set_defaults(func=cmd_init)
 
     # cards
-    p_cards = subparsers.add_parser("cards", parents=[p_layout_opts], help="Generate car card sleeve backers or labels")
+    p_cards = subparsers.add_parser("cards", parents=[p_layout_opts, p_pdf_opts], help="Generate car card sleeve backers or labels")
     p_cards.set_defaults(func=cmd_cards_all)
     cards_subs = p_cards.add_subparsers(dest="cards_sub")
 
-    p_backer = cards_subs.add_parser("backer", parents=[p_layout_opts], help="Render 2.5x3.5 sleeve backer cards")
+    p_backer = cards_subs.add_parser("backer", parents=[p_layout_opts, p_pdf_opts], help="Render 2.5x3.5 sleeve backer cards")
     p_backer.add_argument("--label-position", choices=["bottom", "top"], default="top", help="Sleeve label clearance position: 'top' (default, later style) or 'bottom' (classic)")
     p_backer.add_argument("--output", "-o", default=None, help="Output HTML path (default: <out-dir>/sleeve_backers.html)")
     p_backer.set_defaults(func=cmd_cards_backer)
 
-    p_label = cards_subs.add_parser("label", parents=[p_layout_opts], help="Render Avery Presta 94200 (1x2-5/8) sleeve labels")
+    p_label = cards_subs.add_parser("label", parents=[p_layout_opts, p_pdf_opts], help="Render Avery Presta 94200 (1x2-5/8) sleeve labels")
     p_label.add_argument("--label-position", choices=["bottom", "top"], default="top", help="Sleeve label placement: 'top' (default, later style) or 'bottom' (classic)")
     p_label.add_argument("--output", "-o", default=None, help="Output HTML path (default: <out-dir>/sleeve_labels.html)")
     p_label.set_defaults(func=cmd_cards_label)
 
     # waybills
-    p_wb = subparsers.add_parser("waybills", parents=[p_layout_opts], help="Render prototype freight waybills")
+    p_wb = subparsers.add_parser("waybills", parents=[p_layout_opts, p_pdf_opts], help="Render prototype freight waybills")
     p_wb.add_argument("--size", choices=["standard", "2.5x3.5", "micromark", "2x3", "micromark-4cycle", "4cycle", "micromark-4cycle-duplex", "4cycle-duplex"], default="standard", help="Waybill card size: 'standard' (2.5x3.5 sleeve, 9/sheet), 'micromark' (2x3 Micro-Mark pocket, 12/sheet), 'micromark-4cycle' / '4cycle' (2x3 foldover, 6/sheet), or '4cycle-duplex' (2x3 duplex, 12/sheet)")
     p_wb.add_argument("--micromark", "-m", action="store_true", help="Render 2x3 inch Micro-Mark sized waybills (12 per sheet)")
     p_wb.add_argument("--cycles", type=int, choices=[1, 4], default=1, help="Number of waybill cycles per card: 1 (single-move) or 4 (4-cycle foldover Micro-Mark waybill)")
@@ -1017,7 +1191,7 @@ def build_parser():
     p_wb.set_defaults(func=cmd_waybills)
 
     # empty-bills
-    p_mt = subparsers.add_parser("empty-bills", parents=[p_layout_opts], help="Render empty car / home route bills")
+    p_mt = subparsers.add_parser("empty-bills", parents=[p_layout_opts, p_pdf_opts], help="Render empty car / home route bills")
     p_mt.add_argument("--size", choices=["standard", "2.5x3.5", "micromark", "2x3"], default="standard", help="Empty car bill size: 'standard' (2.5x3.5 sleeve, 9/sheet) or 'micromark' (2x3 Micro-Mark pocket, 12/sheet)")
     p_mt.add_argument("--micromark", "-m", action="store_true", help="Render 2x3 inch Micro-Mark sized empty car bills (12 per sheet)")
     p_mt.add_argument("--label-position", choices=["bottom", "top"], default="top", help="Sleeve label clearance position for 2.5x3.5 empty bills: 'top' (default, later style) or 'bottom' (classic)")
@@ -1025,7 +1199,7 @@ def build_parser():
     p_mt.set_defaults(func=cmd_empty_bills)
 
     # bad-orders
-    p_bo = subparsers.add_parser("bad-orders", parents=[p_layout_opts], help="Render bad order overlay slips")
+    p_bo = subparsers.add_parser("bad-orders", parents=[p_layout_opts, p_pdf_opts], help="Render bad order overlay slips")
     p_bo.add_argument("--label-position", choices=["bottom", "top"], default="top", help="Sleeve label clearance position: 'top' (default, later style) or 'bottom' (classic)")
     p_bo.add_argument("--output", "-o", default=None, help="Output HTML path (default: <out-dir>/bad_order_slips.html)")
     p_bo.set_defaults(func=cmd_bad_orders)
@@ -1033,7 +1207,7 @@ def build_parser():
     # overlays / overlay-slips / slips
     p_ov = subparsers.add_parser(
         "overlays",
-        parents=[p_layout_opts],
+        parents=[p_layout_opts, p_pdf_opts],
         aliases=["overlay-slips", "slips"],
         help="Render Diversion, Hold, Off-Spot, Stop-Off, and Clean-Out sleeve overlay slips",
     )
@@ -1048,7 +1222,7 @@ def build_parser():
     p_ov.set_defaults(func=cmd_overlay_slips)
 
     # switchlist
-    p_sw = subparsers.add_parser("switchlist", parents=[p_layout_opts], help="Generate prototypical train switch list")
+    p_sw = subparsers.add_parser("switchlist", parents=[p_layout_opts, p_pdf_opts], help="Generate prototypical train switch list")
     p_sw.add_argument("--train", help="Train ID name (or search query for configured train)")
     p_sw.add_argument("--all", "-a", action="store_true", help="Generate switch lists for all scheduled trains in layout config as a packet")
     p_sw.add_argument("--engine", help="Engine number and type")
@@ -1058,7 +1232,7 @@ def build_parser():
     p_sw.set_defaults(func=cmd_switchlist)
 
     # yardlist
-    p_yd = subparsers.add_parser("yardlist", parents=[p_layout_opts], help="Generate prototypical Yardmaster's Classification Sheet (Form 2605)")
+    p_yd = subparsers.add_parser("yardlist", parents=[p_layout_opts, p_pdf_opts], help="Generate prototypical Yardmaster's Classification Sheet (Form 2605)")
     p_yd.add_argument("--station", "-s", help="Yard station name (default: first yard terminal, e.g. 'Guadalupe')")
     p_yd.add_argument("--yardmaster", help="Yardmaster name on duty")
     p_yd.add_argument("--shift", help="Operating shift / trick (default: '1st Trick (07:00 - 15:00)')")
@@ -1066,7 +1240,7 @@ def build_parser():
     p_yd.set_defaults(func=cmd_yardlist)
 
     # float-manifest
-    p_float = subparsers.add_parser("float-manifest", parents=[p_layout_opts], help="Generate prototypical Marine Car Float Transfer Manifest (Form 3201)")
+    p_float = subparsers.add_parser("float-manifest", parents=[p_layout_opts, p_pdf_opts], help="Generate prototypical Marine Car Float Transfer Manifest (Form 3201)")
     p_float.add_argument("--transfer", "--voyage", help="Scheduled marine transfer ID (e.g. 'F-101') or name")
     p_float.add_argument("--all", "-a", action="store_true", help="Generate manifests for all scheduled marine transfers as a packet")
     p_float.add_argument("--track", help="Car float track/slip name (defaults to first CAR_FLOAT track)")
@@ -1080,7 +1254,7 @@ def build_parser():
     # active-staging / staging (tribute to John Armstrong's classic 1978 concept "The Mole")
     p_staging = subparsers.add_parser(
         "active-staging",
-        parents=[p_layout_opts],
+        parents=[p_layout_opts, p_pdf_opts],
         aliases=["staging", "mole-sheet"],
         help="Generate active staging yardmaster lineup & turnover sheet (Form 2610, aka 'The Mole')",
     )
@@ -1093,7 +1267,7 @@ def build_parser():
     # inventory / audit
     p_inv = subparsers.add_parser(
         "inventory",
-        parents=[p_layout_opts],
+        parents=[p_layout_opts, p_pdf_opts],
         aliases=["audit"],
         help="Track-by-track car inventory roll call and capacity/fouling audit (Form 2608)",
     )
@@ -1104,7 +1278,7 @@ def build_parser():
     # weigh-slips / scale-tickets
     p_ws = subparsers.add_parser(
         "weigh-slips",
-        parents=[p_layout_opts],
+        parents=[p_layout_opts, p_pdf_opts],
         aliases=["scale-tickets", "weigh"],
         help="Render Track Scale Weigh Slips / Scale Tickets (Form 158, 2.5x3.5)",
     )
@@ -1115,7 +1289,7 @@ def build_parser():
     # caboose-cards / cabooses
     p_cab = subparsers.add_parser(
         "caboose-cards",
-        parents=[p_layout_opts],
+        parents=[p_layout_opts, p_pdf_opts],
         aliases=["cabooses"],
         help="Render 2.5x3.5 Caboose Assignment & Pool Cards (Form C-14)",
     )
@@ -1126,7 +1300,7 @@ def build_parser():
     # pairs-list / traffic-matrix
     p_pairs = subparsers.add_parser(
         "pairs-list",
-        parents=[p_layout_opts],
+        parents=[p_layout_opts, p_pdf_opts],
         aliases=["traffic-matrix"],
         help="Generate Agent's Shipper-Consignee Pairs List & Traffic Matrix (Form 2612)",
     )
@@ -1137,7 +1311,7 @@ def build_parser():
     # calibration / duplex-calibration
     p_cal = subparsers.add_parser(
         "calibration",
-        parents=[p_layout_opts],
+        parents=[p_layout_opts, p_pdf_opts],
         aliases=["duplex-calibration"],
         help="Render 2-page Duplex Alignment & Scale Calibration Sheet (Letter)",
     )
@@ -1147,7 +1321,7 @@ def build_parser():
     # timetable / ett
     p_tt = subparsers.add_parser(
         "timetable",
-        parents=[p_layout_opts],
+        parents=[p_layout_opts, p_pdf_opts],
         aliases=["ett"],
         help="Generate prototypical Employee Timetable (ETT No. 154) schedule matrix",
     )
@@ -1160,7 +1334,7 @@ def build_parser():
     # train-sheet / dispatcher
     p_ts = subparsers.add_parser(
         "train-sheet",
-        parents=[p_layout_opts],
+        parents=[p_layout_opts, p_pdf_opts],
         aliases=["dispatcher"],
         help="Generate prototypical Dispatcher's Train Sheet (SP Form 2611 ledger)",
     )
@@ -1172,7 +1346,7 @@ def build_parser():
     # train-orders / form19
     p_to = subparsers.add_parser(
         "train-orders",
-        parents=[p_layout_opts],
+        parents=[p_layout_opts, p_pdf_opts],
         aliases=["form19"],
         help="Generate blank Form 19 Train Order operator pads (2 per sheet)",
     )
@@ -1183,7 +1357,7 @@ def build_parser():
     # clearance / form-a
     p_cl = subparsers.add_parser(
         "clearance",
-        parents=[p_layout_opts],
+        parents=[p_layout_opts, p_pdf_opts],
         aliases=["form-a"],
         help="Generate blank Clearance Card (Form A) operator slips (4 per sheet)",
     )
@@ -1195,7 +1369,7 @@ def build_parser():
     # track-warrant / twc / warrant
     p_tw = subparsers.add_parser(
         "track-warrant",
-        parents=[p_layout_opts],
+        parents=[p_layout_opts, p_pdf_opts],
         aliases=["twc", "warrant"],
         help="Generate blank Track Warrant forms (GCOR Rule 14 / Form 1714)",
     )
@@ -1207,7 +1381,7 @@ def build_parser():
     # topology / schematic / track-chart / map
     p_topo = subparsers.add_parser(
         "topology",
-        parents=[p_layout_opts],
+        parents=[p_layout_opts, p_pdf_opts],
         aliases=["schematic", "track-chart", "map"],
         help="Generate schematic track chart and topology diagram (HTML, SVG, or Mermaid)",
     )
@@ -1238,7 +1412,7 @@ def build_parser():
     p_search.add_argument("--limit", "-n", type=int, default=25, help="Max records to display (default: 25)")
     p_search.set_defaults(func=cmd_opsig_search)
 
-    p_gen = opsig_subs.add_parser("generate-waybills", parents=[p_layout_opts], help="Auto-generate waybills pairing layout industries with OpSIG off-layout industries")
+    p_gen = opsig_subs.add_parser("generate-waybills", parents=[p_layout_opts, p_pdf_opts], help="Auto-generate waybills pairing layout industries with OpSIG off-layout industries")
     p_gen.add_argument("--file", help="Path to OpSIG TSV file (uses cache or built-in sample if omitted)")
     p_gen.add_argument("--cache-dir", default=None, help="Directory where OpSIG database files are cached")
     p_gen.add_argument("--count", "-n", type=int, default=9, help="Number of waybills to generate when not using --per-car (default: 9)")
@@ -1253,6 +1427,38 @@ def build_parser():
     p_gen.add_argument("--separate-perishable", action="store_true", help="Separate loaded waybills into _standard.html (white paper) and _perishable.html (pink paper)")
     p_gen.add_argument("--output", "-o", default=None, help="Output HTML path (default: <out-dir>/opsig_waybills.html)")
     p_gen.set_defaults(func=cmd_opsig_generate)
+
+    # packet / export-pdf / pdf-packet
+    p_pkt = subparsers.add_parser(
+        "packet",
+        parents=[p_layout_opts, p_pdf_opts],
+        aliases=["export-pdf", "pdf-packet"],
+        help="Batch-export a complete operating session paperwork packet to PDF (or HTML with --html)",
+    )
+    p_pkt.add_argument("--dir", "-d", default=None, help="Destination directory (defaults to <out-dir>/packet)")
+    p_pkt.add_argument(
+        "--section",
+        "--only",
+        dest="section",
+        choices=["all", "ops", "waybills", "dispatch"],
+        default="all",
+        help="Subset of paperwork to export (default: all)",
+    )
+    p_pkt.add_argument(
+        "--card-system",
+        choices=["gaming", "micromark", "micromark-4cycle", "micromark-4cycle-duplex"],
+        default="gaming",
+        help="Waybill card system for exported waybills (default: gaming)",
+    )
+    p_pkt.add_argument(
+        "--label-position",
+        choices=["top", "bottom"],
+        default="top",
+        help="Sleeve label clearance position for 2.5x3.5 cards (default: top)",
+    )
+    p_pkt.add_argument("--half-sheet", action="store_true", help="Use 4.25x11 half-sheet format for switch lists and timetable")
+    p_pkt.add_argument("--html", action="store_true", help="Export HTML files instead of PDFs")
+    p_pkt.set_defaults(func=cmd_packet)
 
     # serve
     p_srv = subparsers.add_parser("serve", parents=[p_layout_opts], help="Launch local web application & mobile conductor screen")

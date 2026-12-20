@@ -12,7 +12,9 @@ Every `ops` command works with your own layout directory (`-L` / `--layout-dir`)
 | :--- | :--- |
 | `-L DIR`, `--layout-dir DIR` | Point command at a layout folder containing `layout.yaml`, `roster.yaml`, and `traffic.yaml` |
 | `-O DIR`, `--out-dir DIR` | Override output directory (can also set `OPSTOOLS_OUTPUT_DIR` or `output_dir:` in `layout.yaml`) |
-| `-o FILE`, `--output FILE` | Custom output filename (or explicit path) |
+| `-o FILE`, `--output FILE` | Custom output filename (or explicit path; `.pdf` extension triggers direct PDF export) |
+| `--pdf` | Render output directly to PDF using headless Chrome/Chromium/Edge (or Playwright/WeasyPrint) |
+| `--pdf-engine ENGINE` | Force a specific PDF backend (`auto`, `chrome`, `playwright`, `weasyprint`) |
 | `--layout`, `--roster`, `--traffic` | Override individual YAML or CSV files |
 
 ```bash
@@ -20,6 +22,17 @@ Every `ops` command works with your own layout directory (`-L` / `--layout-dir`)
 ops init my_railroad
 ops init --sample my_sample_railroad
 ops init --sample --csv my_sample_railroad
+
+# Export any printable command directly to PDF (no browser print dialog)
+ops switchlist --all --pdf
+ops waybills --separate-perishable --pdf
+ops inventory -o audit.pdf
+
+# Batch-export a complete operating session PDF packet
+ops packet                                   # Exports all ops, waybills, and dispatch PDFs to <out-dir>/packet
+ops packet --section ops -d ./session_pdfs   # Export only switch lists, yard, inventory, pairs, float, staging
+ops packet --section waybills --card-system micromark-4cycle-duplex
+ops packet --html                            # Export HTML files instead of PDFs
 ```
 
 ---
