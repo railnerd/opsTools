@@ -1,5 +1,7 @@
 # Installing OpsTools
 
+> **Navigation:** [Home](../README.md) &bull; [Small Shelf Layout Tutorial](SHELF_LAYOUT_TUTORIAL.md) &bull; [Car Cards & Printing](CAR_CARDS_AND_PRINTING.md) &bull; [CLI Reference](CLI_REFERENCE.md)
+
 `opstools` is packaged with standard Python `setuptools` (`requires-python >= 3.9`) and exposes two CLI entry points: `ops` and `opstools`. Its only runtime dependencies are `pydantic`, `jinja2`, and `pyyaml`.
 
 Choose the setup that best matches how you plan to use it:
@@ -106,6 +108,68 @@ ops serve -L ~/my_railroad
 ```
 
 Then open [http://localhost:8000](http://localhost:8000) in your browser.
+
+---
+
+## Windows (PowerShell) Step-by-Step
+
+If you are on Windows 10 or 11, open **PowerShell** (from the Start menu) and follow either method below:
+
+### 1. Check Prerequisites
+Make sure Python 3.9+ and Git are installed:
+
+```powershell
+py --version
+git --version
+```
+
+- If Python is missing, install it from [python.org](https://www.python.org/downloads/) (check **"Add python.exe to PATH"** during setup) or run `winget install Python.Python.3.12`.
+- If Git is missing, install it with `winget install Git.Git` (then close and reopen PowerShell).
+
+### 2. Recommended: Global Install with `pipx` (No `.venv` Activation Needed)
+
+```powershell
+py -m pip install --user pipx
+py -m pipx ensurepath
+```
+
+Close and reopen PowerShell so `pipx` is on your `PATH`, then install `opstools` directly from GitHub:
+
+```powershell
+pipx install git+https://github.com/railnerd/opsTools.git
+```
+
+Verify and start your first layout:
+
+```powershell
+ops --help
+ops init --sample $HOME\my_railroad
+ops serve -L $HOME\my_railroad
+```
+
+### 3. Alternative: Local Virtual Environment (`.venv`) in PowerShell
+
+If you cloned the repository to customize templates or run tests:
+
+```powershell
+git clone https://github.com/railnerd/opsTools.git
+cd opsTools
+py -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -e ".[dev]"
+```
+
+> **Troubleshooting `Activate.ps1` ("running scripts is disabled on this system")**:
+> PowerShell blocks local `.ps1` scripts by default. Allow your own user scripts once with:
+> ```powershell
+> Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
+> ```
+> Then re-run `.\.venv\Scripts\Activate.ps1` — or skip activation completely and invoke `.\.venv\Scripts\ops.exe` directly:
+> ```powershell
+> .\.venv\Scripts\ops.exe serve -L $HOME\my_railroad
+> ```
+
+---
 
 ### Output Directory Behavior
 

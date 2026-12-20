@@ -38,12 +38,12 @@ Whether you run a 1' × 8' shelf switching lead or a basement-filling division w
 
 | Guide | Best For |
 | :--- | :--- |
+| **[Installation Guide](docs/INSTALL.md)** | First-time setup: global `pipx` / `uv`, Windows PowerShell, and macOS/Linux |
 | **[Small Shelf Layout Tutorial](docs/SHELF_LAYOUT_TUTORIAL.md)** | New users with a 1' × 8' switching lead (step-by-step from blank folder to Session #1) |
 | **[Car Cards, Supplies & Printing](docs/CAR_CARDS_AND_PRINTING.md)** | Choosing Gaming Card Sized Waybills vs. Micro-Mark pockets, shopping list, trimming, and duplex calibration |
 | **[Full Operations Tutorial](docs/TUTORIAL.md)** | Deep dive into YAML/CSV setup, 40,000+ OpSIG industries, varied waybill decks, and TT&TO dispatching |
 | **[Staging Yards & Active Staging](docs/STAGING_GUIDE.md)** | Designing staging yards, why waybills omit staging, and running "The Mole" (Form 2610) |
 | **[Marine Car Float Operations](docs/CAR_FLOATS.md)** | Port/Starboard tonnage balancing, idler reach flatcars, and barge manifests (Form 3201) |
-| **[Installation Guide](docs/INSTALL.md)** | Global `pipx` / `uv` setup, Windows PowerShell, and installing directly from GitHub |
 | **[CLI Command Reference](docs/CLI_REFERENCE.md)** | Every `ops` terminal command, flag, CSV import/export, and output directory option |
 | **[Roadmap & TODO](TODO.md)** | Upcoming features (session state engine, Micro-QR labels, direct `--pdf`, JMRI sync) |
 
