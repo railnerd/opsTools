@@ -332,7 +332,11 @@ bad_orders:
     track: "Runaround / Team Track"
 ```
 
-> **Tip:** Want authentic 1950s shippers and consignees instead of writing them by hand? Run `ops opsig fetch --region wst` and `ops opsig generate-waybills --layout ~/my-shelf-layout/layout.yaml --count 8` to populate `traffic.yaml` from the OpSIG database.
+> **Tip:** Want authentic 1950s shippers and consignees instead of writing `traffic.yaml` by hand? Download the OpSIG database and build a complete session traffic file (combining off-layout OpSIG loads, empty returns, and optional local/bridge moves) in one command — or click **Auto-Generate from OpSIG** inside `/editor`:
+> ```bash
+> ops opsig fetch --region wst
+> ops traffic build -L ~/my-shelf-layout --opsig 8 --local 2 --max-year 1958 -o ~/my-shelf-layout/traffic.yaml
+> ```
 
 ---
 

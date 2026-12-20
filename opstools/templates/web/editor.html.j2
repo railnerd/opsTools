@@ -316,6 +316,8 @@
     <div class="brand-sub" id="save-path-hint">Edit stations, tracks, trains, cars, and waybills without touching raw YAML</div>
   </div>
   <div class="header-links">
+    <select id="editor-workspace-select" onchange="switchEditorWorkspace(this.value)" style="background:#0f172a; color:#f8fafc; border:1px solid #475569; border-radius:5px; padding:0.35rem 0.5rem; font-size:0.82rem; font-weight:600; max-width:200px;"></select>
+    <button type="button" class="nav-btn" onclick="openNewRailroadModal()" style="background:#2563eb; border-color:#60a5fa; cursor:pointer;">+ New Railroad</button>
     <a href="/" class="nav-btn">&larr; Web Dashboard</a>
     <a href="/topology" class="nav-btn">Topology</a>
     <a href="/trainmaster" class="nav-btn">TrainMaster</a>
@@ -456,19 +458,33 @@
   </section>
 </main>
 
-<!-- Auto-Generate OpSIG Modal -->
+<!-- Auto-Generate Session Traffic Modal -->
 <div class="modal-backdrop" id="opsig-modal">
   <div class="modal">
-    <h3>Auto-Generate Waybills from OpSIG Database</h3>
-    <p style="font-size: 0.86rem; color: #475569; margin-bottom: 1rem;">
-      Pairs your on-layout industry commodities with real prototype shippers/receivers from the OpSIG database and matches them to your freight car roster.
+    <h3>Generate Session Traffic (OpSIG, Local &amp; Bridge)</h3>
+    <p style="font-size: 0.86rem; color: #475569; margin-bottom: 0.85rem;">
+      Generate off-layout OpSIG shipments, on-layout local moves, and overhead bridge traffic, then concatenate or replace your session <code>traffic.yaml</code>.
     </p>
+    <div style="background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 6px; padding: 0.7rem 0.85rem; margin-bottom: 0.95rem;">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem; margin-bottom:0.45rem;">
+        <strong style="font-size:0.8rem; color:#0f172a;">OpSIG Industry Database</strong>
+        <span id="opsig-db-status" style="font-size:0.78rem; color:#475569;">Checking cache...</span>
+      </div>
+      <div style="display:flex; flex-wrap:wrap; gap:0.35rem; align-items:center;">
+        <button type="button" class="btn btn-outline btn-sm" onclick="fetchOpsigRegion('wst', this)">Fetch West (WST)</button>
+        <button type="button" class="btn btn-outline btn-sm" onclick="fetchOpsigRegion('mwc', this)">Midwest (MWC)</button>
+        <button type="button" class="btn btn-outline btn-sm" onclick="fetchOpsigRegion('sth', this)">South (STH)</button>
+        <button type="button" class="btn btn-outline btn-sm" onclick="fetchOpsigRegion('est', this)">East (EST)</button>
+        <button type="button" class="btn btn-teal btn-sm" onclick="fetchOpsigRegion('all', this)">Download All (~40k)</button>
+      </div>
+    </div>
     <div class="form-grid">
       <div class="field">
-        <label>Mode</label>
+        <label>Off-Layout (OpSIG) Mode</label>
         <select id="opsig-mode" onchange="toggleOpsigMode()">
           <option value="per_car">Varied Deck per Car (Recommended)</option>
           <option value="count">Fixed Total Waybills</option>
+          <option value="none">None (Skip Off-Layout)</option>
         </select>
       </div>
       <div class="field" id="opsig-percar-wrap">
@@ -476,8 +492,16 @@
         <input type="number" id="opsig-per-car" value="4" min="1" max="10">
       </div>
       <div class="field" id="opsig-count-wrap" style="display:none;">
-        <label>Waybill Count</label>
+        <label>Off-Layout Waybill Count</label>
         <input type="number" id="opsig-count" value="9" min="1" max="200">
+      </div>
+      <div class="field">
+        <label>Local On-Layout Moves</label>
+        <input type="number" id="opsig-local-count" value="0" min="0" max="100">
+      </div>
+      <div class="field">
+        <label>Bridge / Overhead Moves</label>
+        <input type="number" id="opsig-bridge-count" value="0" min="0" max="100">
       </div>
       <div class="field">
         <label>Max Era Year</label>
@@ -486,7 +510,7 @@
       <div class="field">
         <label>Insert Action</label>
         <select id="opsig-replace">
-          <option value="append">Append to Existing Traffic</option>
+          <option value="append">Append / Concatenate to Existing Traffic</option>
           <option value="replace">Replace Existing Waybills &amp; Empty Bills</option>
         </select>
       </div>
@@ -644,7 +668,12 @@ document.addEventListener("click", () => {
   document.getElementById("download-menu").classList.remove("open");
 });
 
-function openModal(id) { document.getElementById(id).classList.add("open"); }
+function openModal(id) {
+  document.getElementById(id).classList.add("open");
+  if (id === "opsig-modal") {
+    refreshOpsigStatus();
+  }
+}
 function closeModal(id) { document.getElementById(id).classList.remove("open"); }
 
 function renderDatalists() {
@@ -1076,27 +1105,85 @@ function toggleOpsigMode() {
   document.getElementById("opsig-count-wrap").style.display = m === "count" ? "flex" : "none";
 }
 
+async function refreshOpsigStatus() {
+  const el = document.getElementById("opsig-db-status");
+  if (!el) return;
+  try {
+    const resp = await fetch("/api/opsig/status");
+    const data = await resp.json();
+    if (!resp.ok || !data.ok) {
+      el.textContent = "Status unavailable";
+      return;
+    }
+    if (data.using_sample_fallback) {
+      el.innerHTML = '<span style="color:#b45309;font-weight:700;">Using built-in sample DB</span> (click a region to download full data)';
+    } else {
+      const cachedRegs = Object.entries(data.regions || {})
+        .filter(([, info]) => info.cached)
+        .map(([reg, info]) => `${reg.toUpperCase()}: ${info.records.toLocaleString()}`)
+        .join(", ");
+      el.innerHTML = `<span style="color:#15803d;font-weight:700;">${data.total_cached_records.toLocaleString()} cached records</span> (${cachedRegs})`;
+    }
+  } catch (err) {
+    el.textContent = "Could not check OpSIG cache";
+  }
+}
+
+async function fetchOpsigRegion(region, btn) {
+  const el = document.getElementById("opsig-db-status");
+  const origText = btn ? btn.textContent : "";
+  if (btn) btn.disabled = true;
+  if (el) el.textContent = `Downloading ${region.toUpperCase()} from opsig.org...`;
+  try {
+    const resp = await fetch("/api/opsig/fetch", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ region }),
+    });
+    const data = await resp.json();
+    if (!resp.ok || !data.ok) {
+      showToast(data.error || "OpSIG download failed", "error");
+    } else {
+      showToast(`Downloaded OpSIG ${region.toUpperCase()} (${data.total_cached_records.toLocaleString()} records cached)!`, "ok");
+    }
+    await refreshOpsigStatus();
+  } catch (err) {
+    showToast("OpSIG download error: " + err.message, "error");
+    await refreshOpsigStatus();
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = origText;
+    }
+  }
+}
+
 async function runOpsigGenerate() {
   const mode = document.getElementById("opsig-mode").value;
   const maxYear = parseInt(document.getElementById("opsig-max-year").value || "1960", 10);
   const replace = document.getElementById("opsig-replace").value === "replace";
+  const localCount = parseInt(document.getElementById("opsig-local-count").value || "0", 10);
+  const bridgeCount = parseInt(document.getElementById("opsig-bridge-count").value || "0", 10);
   const body = {
     layout: STATE.layout,
     cars: STATE.cars,
+    opsig_mode: mode,
     max_year: isNaN(maxYear) ? null : maxYear,
     include_empty: true,
     per_car: mode === "per_car" ? parseInt(document.getElementById("opsig-per-car").value || "4", 10) : null,
-    count: mode === "count" ? parseInt(document.getElementById("opsig-count").value || "9", 10) : 9,
+    opsig_count: mode === "count" ? parseInt(document.getElementById("opsig-count").value || "9", 10) : 9,
+    local_count: isNaN(localCount) ? 0 : localCount,
+    bridge_count: isNaN(bridgeCount) ? 0 : bridgeCount,
   };
   try {
-    const resp = await fetch("/api/editor/generate-opsig", {
+    const resp = await fetch("/api/editor/generate-traffic", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),
     });
     const res = await resp.json();
     if (!resp.ok || !res.ok) {
-      showToast(res.error || "OpSIG generation failed", "error");
+      showToast(res.error || "Traffic generation failed", "error");
       return;
     }
     if (replace) {
@@ -1111,10 +1198,14 @@ async function runOpsigGenerate() {
     renderExtras();
     closeModal("opsig-modal");
     switchTab("waybills");
-    showToast(`Generated ${res.waybills.length} waybills and ${res.empty_cars.length} empty bills from OpSIG!`, "ok");
+    const c = res.counts || {};
+    showToast(
+      `Generated ${res.waybills.length} waybills (OpSIG: ${c.opsig || 0}, Local: ${c.local || 0}, Bridge: ${c.bridge || 0}) and ${res.empty_cars.length} empty bills!`,
+      "ok"
+    );
     runValidator(false);
   } catch (err) {
-    showToast("OpSIG error: " + err.message, "error");
+    showToast("Traffic generation error: " + err.message, "error");
   }
 }
 
@@ -1199,6 +1290,105 @@ function renderAll() {
 }
 
 renderAll();
+
+async function loadEditorWorkspaces() {
+  const sel = document.getElementById("editor-workspace-select");
+  if (!sel) return;
+  try {
+    const resp = await fetch("/api/workspaces");
+    const data = await resp.json();
+    if (!resp.ok || !data.ok) return;
+    sel.innerHTML = "";
+    (data.workspaces || []).forEach(w => {
+      const opt = document.createElement("option");
+      opt.value = w.path;
+      opt.textContent = w.name;
+      if (w.path === data.active_path) opt.selected = true;
+      sel.appendChild(opt);
+    });
+    const hint = document.getElementById("editor-new-rr-hint");
+    if (hint && data.root) hint.textContent = `Saved in: ${data.root}`;
+  } catch (e) {}
+}
+
+async function switchEditorWorkspace(path) {
+  if (DIRTY && !confirm("You have unsaved changes. Switch railroad anyway?")) {
+    loadEditorWorkspaces();
+    return;
+  }
+  try {
+    const resp = await fetch("/api/workspaces/select", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ path }),
+    });
+    const data = await resp.json();
+    if (resp.ok && data.ok) {
+      window.location.reload();
+    } else {
+      showToast(data.error || "Could not switch workspace", "error");
+    }
+  } catch (err) {
+    showToast("Switch error: " + err.message, "error");
+  }
+}
+
+function openNewRailroadModal() {
+  document.getElementById("editor-new-rr-name").value = "";
+  openModal("new-railroad-modal");
+  document.getElementById("editor-new-rr-name").focus();
+}
+
+async function createEditorRailroad() {
+  const name = (document.getElementById("editor-new-rr-name").value || "").trim();
+  const sample = document.getElementById("editor-new-rr-template").value === "sample";
+  if (!name) {
+    showToast("Please enter a railroad name.", "error");
+    return;
+  }
+  try {
+    const resp = await fetch("/api/workspaces/create", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name, sample }),
+    });
+    const data = await resp.json();
+    if (resp.ok && data.ok) {
+      DIRTY = false;
+      window.location.reload();
+    } else {
+      showToast(data.error || "Failed to create railroad", "error");
+    }
+  } catch (err) {
+    showToast("Create error: " + err.message, "error");
+  }
+}
+
+loadEditorWorkspaces();
 </script>
+
+<div class="modal-backdrop" id="new-railroad-modal">
+  <div class="modal">
+    <h3>Create New Railroad Workspace</h3>
+    <p id="editor-new-rr-hint" style="font-size: 0.84rem; color: #475569; margin-bottom: 0.85rem;">Saved in your Documents/opsTools folder.</p>
+    <div class="form-grid">
+      <div class="field wide">
+        <label>Railroad Name</label>
+        <input id="editor-new-rr-name" type="text" placeholder="e.g. Pacific Coast Branch">
+      </div>
+      <div class="field wide">
+        <label>Starting Template</label>
+        <select id="editor-new-rr-template">
+          <option value="starter">Blank Starter Layout (Clean Template)</option>
+          <option value="sample">Southern Pacific Sample (Pre-filled)</option>
+        </select>
+      </div>
+    </div>
+    <div style="display:flex; justify-content:flex-end; gap:0.5rem; margin-top:1.15rem;">
+      <button type="button" class="btn btn-outline" onclick="closeModal('new-railroad-modal')">Cancel</button>
+      <button type="button" class="btn btn-primary" onclick="createEditorRailroad()">Create Railroad</button>
+    </div>
+  </div>
+</div>
 </body>
 </html>

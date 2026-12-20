@@ -1,5 +1,6 @@
 from pathlib import Path
 from opstools.discovery import (
+    get_user_data_root,
     is_inside_repo,
     resolve_layout_dir,
     resolve_output_dir,
@@ -52,12 +53,12 @@ def test_resolve_output_dir_layout_dir_default(tmp_path):
 
 def test_resolve_output_dir_repo_fallback(monkeypatch):
     # When running inside the opsTools source repository without custom args,
-    # it must fall back to ~/.opstools/output to prevent polluting the source tree!
+    # it must fall back outside the source tree (~/Documents/opsTools/output or ~/.opstools/output)!
     monkeypatch.delenv("OPSTOOLS_OUTPUT_DIR", raising=False)
     monkeypatch.delenv("OPS_OUTPUT_DIR", raising=False)
     res = resolve_output_dir(layout_dir=SAMPLE_LAYOUT_DIR)
     assert not is_inside_repo(res)
-    assert res == (Path.home() / ".opstools" / "output").resolve()
+    assert res == (get_user_data_root() / "output").resolve()
 
 
 def test_resolve_output_file(tmp_path):

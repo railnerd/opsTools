@@ -3,14 +3,201 @@ Data discovery, layout directory resolution, and output path helpers for opsTool
 """
 
 import os
+import re
+import shutil
+import sys
 from pathlib import Path
-from typing import Optional, Tuple, Union
+from typing import Dict, List, Optional, Tuple, Union
 
 # Fallback root sample_layout directory and repository root
 REPO_ROOT = Path(__file__).resolve().parent.parent
 _BUNDLED_SAMPLE_LAYOUT = Path(__file__).resolve().parent / "sample_layout"
 SAMPLE_LAYOUT_DIR = _BUNDLED_SAMPLE_LAYOUT if _BUNDLED_SAMPLE_LAYOUT.exists() else (REPO_ROOT / "sample_layout")
-USER_DEFAULT_OUTPUT_DIR = Path.home() / ".opstools" / "output"
+INIT_TEMPLATES_DIR = Path(__file__).resolve().parent / "templates" / "init"
+
+
+_WINDOWS_RESERVED_NAMES = {
+    "CON", "PRN", "AUX", "NUL",
+    "COM1", "COM2", "COM3", "COM4", "COM5", "COM6", "COM7", "COM8", "COM9",
+    "LPT1", "LPT2", "LPT3", "LPT4", "LPT5", "LPT6", "LPT7", "LPT8", "LPT9",
+}
+
+
+def _resolve_documents_dir() -> Optional[Path]:
+    """
+    Locate the user's Documents directory across macOS, Windows, and Linux.
+
+    - Windows: queries Shell32 CSIDL_PERSONAL (handles localized & OneDrive-redirected
+      Documents folders), then checks ~/OneDrive/Documents and ~/Documents.
+    - Linux: checks XDG_DOCUMENTS_DIR, ~/.config/user-dirs.dirs, and ~/Documents.
+    - macOS / other POSIX: checks ~/Documents.
+    """
+    home = Path.home()
+
+    if sys.platform.startswith("win"):
+        try:
+            import ctypes
+            import ctypes.wintypes
+
+            buf = ctypes.create_unicode_buffer(ctypes.wintypes.MAX_PATH)
+            # CSIDL_PERSONAL = 5 (My Documents), SHGFP_TYPE_CURRENT = 0
+            if ctypes.windll.shell32.SHGetFolderPathW(None, 5, None, 0, buf) == 0 and buf.value:
+                win_docs = Path(buf.value)
+                if win_docs.is_dir():
+                    return win_docs
+        except Exception:
+            pass
+        for candidate in (home / "OneDrive" / "Documents", home / "Documents"):
+            if candidate.is_dir():
+                return candidate
+        return None
+
+    if sys.platform.startswith("linux"):
+        xdg_env = os.environ.get("XDG_DOCUMENTS_DIR")
+        if xdg_env:
+            p = Path(os.path.expandvars(xdg_env)).expanduser()
+            if p.is_dir():
+                return p
+        xdg_cfg = Path(os.environ.get("XDG_CONFIG_HOME") or (home / ".config")) / "user-dirs.dirs"
+        if xdg_cfg.is_file():
+            try:
+                for line in xdg_cfg.read_text(encoding="utf-8", errors="replace").splitlines():
+                    m = re.match(r'^\s*XDG_DOCUMENTS_DIR\s*=\s*"?([^"\n]+)"?\s*$', line)
+                    if m:
+                        raw = m.group(1).replace("$HOME", str(home))
+                        p = Path(os.path.expandvars(raw)).expanduser()
+                        if p.is_dir():
+                            return p
+            except OSError:
+                pass
+        docs_dir = home / "Documents"
+        return docs_dir if docs_dir.is_dir() else None
+
+    docs_dir = home / "Documents"
+    return docs_dir if docs_dir.is_dir() else None
+
+
+def get_user_data_root() -> Path:
+    """
+    Returns the default root directory for user-created opsTools layouts and outputs.
+
+    Priority:
+    1. OPSTOOLS_HOME environment variable (if set).
+    2. <Documents>/opsTools (across macOS, Windows, and Linux).
+    3. ~/.opstools fallback (e.g. headless Linux servers without a Documents folder).
+    """
+    env_home = os.environ.get("OPSTOOLS_HOME")
+    if env_home:
+        return Path(env_home).expanduser().resolve()
+    docs_dir = _resolve_documents_dir()
+    if docs_dir is not None:
+        return (docs_dir / "opsTools").resolve()
+    return (Path.home() / ".opstools").resolve()
+
+
+USER_DEFAULT_OUTPUT_DIR = get_user_data_root() / "output"
+
+
+def get_default_workspace_dir() -> Path:
+    """Default workspace directory for browser-created edits when no -L was given."""
+    return get_user_data_root() / "default_railroad"
+
+
+def has_layout_file(directory: Path) -> bool:
+    """Returns True if the directory contains a recognized layout YAML or CSV file."""
+    return any(
+        (directory / fname).exists()
+        for fname in ("layout.yaml", "sample_layout.yaml", "layout_tracks.csv", "layout.csv")
+    )
+
+
+def list_user_layouts() -> List[Dict[str, object]]:
+    """Lists user railroad workspaces stored inside get_user_data_root()."""
+    root = get_user_data_root()
+    if not root.exists():
+        return []
+    layouts: List[Dict[str, object]] = []
+    for entry in sorted(root.iterdir(), key=lambda p: p.name.lower()):
+        if not entry.is_dir():
+            continue
+        if entry.name.startswith(".") or entry.name.lower() == "output":
+            continue
+        if has_layout_file(entry):
+            layouts.append(
+                {
+                    "name": entry.name,
+                    "path": str(entry.resolve()),
+                    "is_sample": False,
+                }
+            )
+    return layouts
+
+
+def _active_layout_marker_path() -> Path:
+    return get_user_data_root() / ".active_layout"
+
+
+def get_last_active_layout_dir() -> Optional[Path]:
+    """Returns the last selected user layout directory if it still exists and has a layout."""
+    marker = _active_layout_marker_path()
+    if not marker.exists():
+        return None
+    try:
+        raw = marker.read_text(encoding="utf-8").strip()
+    except OSError:
+        return None
+    if not raw or raw == "__sample__":
+        return None
+    candidate = Path(raw).expanduser().resolve()
+    if candidate.is_dir() and has_layout_file(candidate):
+        return candidate
+    return None
+
+
+def set_last_active_layout_dir(path: Optional[Path]) -> None:
+    """Persists the last selected workspace directory (or '__sample__' for built-in sample)."""
+    root = get_user_data_root()
+    root.mkdir(parents=True, exist_ok=True)
+    marker = _active_layout_marker_path()
+    value = "__sample__" if path is None else str(Path(path).expanduser().resolve())
+    marker.write_text(value, encoding="utf-8")
+
+
+def create_user_layout(name: str, sample: bool = False) -> Path:
+    """Create a new railroad workspace folder inside get_user_data_root()."""
+    raw_name = (name or "").strip()
+    safe_name = re.sub(r"[^A-Za-z0-9._-]+", "_", raw_name).strip("_.")
+    if not safe_name:
+        raise ValueError("Please enter a valid railroad name (letters or numbers).")
+    if safe_name.split(".")[0].upper() in _WINDOWS_RESERVED_NAMES:
+        safe_name = f"rr_{safe_name}"
+
+    target = (get_user_data_root() / safe_name).resolve()
+    if target.exists() and has_layout_file(target):
+        raise FileExistsError(f"A railroad workspace named '{safe_name}' already exists at {target}.")
+
+    target.mkdir(parents=True, exist_ok=True)
+    if sample:
+        for src_name, dst_name in (
+            ("sample_layout.yaml", "layout.yaml"),
+            ("sample_roster.yaml", "roster.yaml"),
+            ("sample_traffic.yaml", "traffic.yaml"),
+        ):
+            shutil.copyfile(SAMPLE_LAYOUT_DIR / src_name, target / dst_name)
+    else:
+        for fname in ("layout.yaml", "roster.yaml", "traffic.yaml"):
+            shutil.copyfile(INIT_TEMPLATES_DIR / fname, target / fname)
+        # Personalize railroad_name in starter layout.yaml
+        import yaml
+
+        layout_file = target / "layout.yaml"
+        data = yaml.safe_load(layout_file.read_text(encoding="utf-8")) or {}
+        if isinstance(data, dict):
+            data["railroad_name"] = raw_name
+            layout_file.write_text(yaml.safe_dump(data, sort_keys=False), encoding="utf-8")
+
+    set_last_active_layout_dir(target)
+    return target
 
 
 def is_inside_repo(path: Union[str, Path]) -> bool:
@@ -180,8 +367,8 @@ def resolve_output_dir(
         p.mkdir(parents=True, exist_ok=True)
         return p
 
-    # 6. Fallback outside the source tree: ~/.opstools/output
-    fallback = USER_DEFAULT_OUTPUT_DIR.resolve()
+    # 6. Fallback outside the source tree: ~/Documents/opsTools/output (or ~/.opstools/output)
+    fallback = (get_user_data_root() / "output").resolve()
     fallback.mkdir(parents=True, exist_ok=True)
     return fallback
 

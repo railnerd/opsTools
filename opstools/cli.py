@@ -55,6 +55,11 @@ from opstools.renderers.pdf_renderer import (
 )
 from opstools.engine.ops_engine import OpsEngine
 from opstools.engine.timetable_engine import TimetableEngine
+from opstools.engine.traffic_generator import (
+    generate_local_traffic,
+    generate_bridge_traffic,
+    merge_traffic_bundles,
+)
 from opstools.importers.opsig import (
     OPSIG_URLS,
     fetch_opsig_region,
@@ -734,18 +739,16 @@ def cmd_opsig_generate(args):
             layout_dir_arg=getattr(args, "layout_dir", None),
             layout=layout,
         )
-        yaml_path.parent.mkdir(parents=True, exist_ok=True)
-        payload = {
-            "waybills": [wb.model_dump() for wb in waybills],
-            "empty_cars": [eb.model_dump() for eb in empty_cars],
-            "bad_orders": [],
-        }
-        with open(yaml_path, "w", encoding="utf-8") as f:
-            yaml.safe_dump(payload, f, sort_keys=False)
-        msg = f"Saved {len(waybills)} loaded waybills"
-        if empty_cars:
-            msg += f" and {len(empty_cars)} SP Form 151 empty car bills"
-        print(f"{msg} to YAML: {yaml_path}")
+        saved = _save_traffic_bundle_yaml(
+            {"waybills": waybills, "empty_cars": empty_cars, "bad_orders": []},
+            yaml_path,
+            append=getattr(args, "append", False),
+        )
+        action = "Appended to" if getattr(args, "append", False) else "Saved"
+        msg = f"{action} YAML ({len(saved['waybills'])} loaded waybills"
+        if saved["empty_cars"]:
+            msg += f", {len(saved['empty_cars'])} empty car bills"
+        print(f"{msg}): {yaml_path}")
 
     per_out_arg = getattr(args, "perishable_output", None)
     # Automatically separate perishables if --separate-perishable is passed,
@@ -811,6 +814,214 @@ def cmd_opsig_generate(args):
         html_empty = render_empty_car_bills(empty_cars)
         written_empty = _write_output(html_empty, empty_out_path, args)
         print(f"Rendered {len(empty_cars)} SP Form 151 Empty Car Bills (Canary Stock) to: {written_empty}")
+
+
+def _save_traffic_bundle_yaml(bundle: dict, yaml_path: Path, append: bool = False) -> dict:
+    """Write (or append to) a traffic.yaml file and return the final merged bundle."""
+    final_bundle = bundle
+    if append and yaml_path.exists():
+        existing = load_traffic_bundle(yaml_path)
+        final_bundle = merge_traffic_bundles(existing, bundle)
+
+    yaml_path.parent.mkdir(parents=True, exist_ok=True)
+    payload = {
+        "waybills": [wb.model_dump(exclude_none=True, mode="json") for wb in (final_bundle.get("waybills") or [])],
+        "empty_cars": [eb.model_dump(exclude_none=True, mode="json") for eb in (final_bundle.get("empty_cars") or [])],
+        "bad_orders": [bo.model_dump(exclude_none=True, mode="json") for bo in (final_bundle.get("bad_orders") or [])],
+    }
+    overlay_slips = final_bundle.get("overlay_slips") or []
+    if overlay_slips:
+        payload["overlay_slips"] = [ov.model_dump(exclude_none=True, mode="json") for ov in overlay_slips]
+    with open(yaml_path, "w", encoding="utf-8") as f:
+        yaml.safe_dump(payload, f, sort_keys=False)
+    return final_bundle
+
+
+def cmd_traffic_local(args):
+    layout_path, roster_path, _ = resolve_layout_files(
+        layout_dir=getattr(args, "layout_dir", None),
+        layout_file=args.layout,
+        roster_file=args.roster,
+    )
+    layout = load_layout_file(layout_path)
+    cars = load_roster_file(roster_path) if roster_path.exists() else []
+    bundle = generate_local_traffic(
+        layout=layout,
+        cars=cars,
+        count=args.count,
+        seed=args.seed,
+    )
+    waybills = bundle["waybills"]
+    if args.yaml_out:
+        yaml_path = resolve_output_file(
+            default_filename="local_traffic.yaml",
+            output_arg=args.yaml_out,
+            out_dir_arg=getattr(args, "out_dir", None),
+            layout_dir_arg=getattr(args, "layout_dir", None),
+            layout=layout,
+        )
+        saved = _save_traffic_bundle_yaml(bundle, yaml_path, append=getattr(args, "append", False))
+        print(f"Saved {len(waybills)} local waybills (total {len(saved['waybills'])} in file) to YAML: {yaml_path}")
+
+    if args.output or getattr(args, "pdf", False) or not args.yaml_out:
+        home_road = infer_home_road_code(layout.railroad_name)
+        home_stations = [s.name for s in layout.stations]
+        html = render_prototype_waybills(waybills, home_road=home_road, home_stations=home_stations)
+        out = _resolve_out(args, "local_waybills.html", layout=layout)
+        written = _write_output(html, out, args)
+        print(f"Rendered {len(waybills)} local on-layout waybills to: {written}")
+
+
+def cmd_traffic_bridge(args):
+    layout_path, roster_path, _ = resolve_layout_files(
+        layout_dir=getattr(args, "layout_dir", None),
+        layout_file=args.layout,
+        roster_file=args.roster,
+    )
+    layout = load_layout_file(layout_path)
+    cars = load_roster_file(roster_path) if roster_path.exists() else []
+    records = _load_opsig_records(getattr(args, "file", None), cache_dir=getattr(args, "cache_dir", None))
+    bundle = generate_bridge_traffic(
+        layout=layout,
+        opsig_records=records,
+        cars=cars,
+        count=args.count,
+        max_year=getattr(args, "max_year", None),
+        seed=getattr(args, "seed", None),
+    )
+    waybills = bundle["waybills"]
+    if args.yaml_out:
+        yaml_path = resolve_output_file(
+            default_filename="bridge_traffic.yaml",
+            output_arg=args.yaml_out,
+            out_dir_arg=getattr(args, "out_dir", None),
+            layout_dir_arg=getattr(args, "layout_dir", None),
+            layout=layout,
+        )
+        saved = _save_traffic_bundle_yaml(bundle, yaml_path, append=getattr(args, "append", False))
+        print(f"Saved {len(waybills)} bridge waybills (total {len(saved['waybills'])} in file) to YAML: {yaml_path}")
+
+    if args.output or getattr(args, "pdf", False) or not args.yaml_out:
+        home_road = infer_home_road_code(layout.railroad_name)
+        home_stations = [s.name for s in layout.stations]
+        html = render_prototype_waybills(waybills, home_road=home_road, home_stations=home_stations)
+        out = _resolve_out(args, "bridge_waybills.html", layout=layout)
+        written = _write_output(html, out, args)
+        print(f"Rendered {len(waybills)} bridge/overhead waybills to: {written}")
+
+
+def cmd_traffic_merge(args):
+    layout = _get_layout(args)
+    bundles = [load_traffic_bundle(Path(f).expanduser().resolve()) for f in args.files]
+    merged = merge_traffic_bundles(*bundles)
+    yaml_path = resolve_output_file(
+        default_filename="traffic_merged.yaml",
+        output_arg=args.yaml_out,
+        out_dir_arg=getattr(args, "out_dir", None),
+        layout_dir_arg=getattr(args, "layout_dir", None),
+        layout=layout,
+    )
+    _save_traffic_bundle_yaml(merged, yaml_path, append=False)
+    print(
+        f"Merged {len(args.files)} traffic files -> {yaml_path} "
+        f"({len(merged['waybills'])} waybills, {len(merged['empty_cars'])} empty bills, {len(merged['bad_orders'])} bad orders)"
+    )
+
+
+def cmd_traffic_build(args):
+    layout_path, roster_path, _ = resolve_layout_files(
+        layout_dir=getattr(args, "layout_dir", None),
+        layout_file=args.layout,
+        roster_file=args.roster,
+    )
+    layout = load_layout_file(layout_path)
+    cars = load_roster_file(roster_path) if roster_path.exists() else []
+
+    opsig_count = getattr(args, "opsig", 0) or 0
+    per_car = getattr(args, "per_car", None)
+    local_count = getattr(args, "local", 0) or 0
+    bridge_count = getattr(args, "bridge", 0) or 0
+
+    if not per_car and opsig_count == 0 and local_count == 0 and bridge_count == 0:
+        opsig_count = 9
+        local_count = 4
+        bridge_count = 4
+
+    bundles = []
+    if getattr(args, "base", None):
+        bundles.append(load_traffic_bundle(Path(args.base).expanduser().resolve()))
+
+    records = None
+    if per_car or opsig_count > 0 or bridge_count > 0:
+        records = _load_opsig_records(getattr(args, "file", None), cache_dir=getattr(args, "cache_dir", None))
+
+    if per_car or opsig_count > 0:
+        if getattr(args, "include_empty", None) is None:
+            include_empty = bool(per_car and per_car >= 2) or opsig_count > 0
+        else:
+            include_empty = args.include_empty
+        bundles.append(
+            generate_traffic_from_opsig(
+                layout=layout,
+                opsig_records=records,
+                cars=cars,
+                count=opsig_count or 9,
+                per_car=per_car,
+                include_empty=include_empty,
+                max_year=getattr(args, "max_year", None),
+                seed=getattr(args, "seed", None),
+            )
+        )
+
+    if local_count > 0:
+        bundles.append(
+            generate_local_traffic(
+                layout=layout,
+                cars=cars,
+                count=local_count,
+                seed=getattr(args, "seed", None),
+            )
+        )
+
+    if bridge_count > 0:
+        bundles.append(
+            generate_bridge_traffic(
+                layout=layout,
+                opsig_records=records,
+                cars=cars,
+                count=bridge_count,
+                max_year=getattr(args, "max_year", None),
+                seed=getattr(args, "seed", None),
+            )
+        )
+
+    merged = merge_traffic_bundles(*bundles)
+    yaml_path = resolve_output_file(
+        default_filename="traffic.yaml",
+        output_arg=getattr(args, "yaml_out", None),
+        out_dir_arg=getattr(args, "out_dir", None),
+        layout_dir_arg=getattr(args, "layout_dir", None),
+        layout=layout,
+    )
+    saved = _save_traffic_bundle_yaml(merged, yaml_path, append=getattr(args, "append", False))
+    print(
+        f"Built session traffic -> {yaml_path} "
+        f"({len(saved['waybills'])} waybills, {len(saved['empty_cars'])} empty bills, {len(saved['bad_orders'])} bad orders)"
+    )
+
+    if getattr(args, "render_waybills", None) or getattr(args, "pdf", False):
+        home_road = infer_home_road_code(layout.railroad_name)
+        home_stations = [s.name for s in layout.stations]
+        html = render_prototype_waybills(saved["waybills"], home_road=home_road, home_stations=home_stations)
+        out = resolve_output_file(
+            default_filename="session_waybills.html",
+            output_arg=getattr(args, "render_waybills", None),
+            out_dir_arg=getattr(args, "out_dir", None),
+            layout_dir_arg=getattr(args, "layout_dir", None),
+            layout=layout,
+        )
+        written = _write_output(html, out, args)
+        print(f"Rendered {len(saved['waybills'])} session waybills to: {written}")
 
 
 def _resolve_yaml_target(args, default_filename: str, explicit_out: Optional[str]) -> Path:
@@ -1420,6 +1631,7 @@ def build_parser():
     p_gen.add_argument("--max-year", type=int, help="Maximum era year for OpSIG industries (e.g. 1960)")
     p_gen.add_argument("--seed", type=int, help="Random seed for reproducible generation")
     p_gen.add_argument("--yaml-out", help="Optional path to save generated waybills as YAML traffic file")
+    p_gen.add_argument("--append", action="store_true", help="Append generated waybills/empties onto an existing --yaml-out file instead of overwriting")
     p_gen.add_argument("--empty-output", help="Optional path to save rendered SP Form 151 Empty Car Bills HTML (defaults to <output_stem>_empty.html)")
     p_gen.add_argument("--perishable-output", help="Optional path to save rendered Perishable Reefer Waybills HTML (defaults to <output_stem>_perishable.html when separating or when using --per-car)")
     p_gen.add_argument("--include-empty", dest="include_empty", action="store_true", default=None, help="Include SP Form 151 Empty Car Bills in the generated session deck (default: True when using --per-car)")
@@ -1427,6 +1639,51 @@ def build_parser():
     p_gen.add_argument("--separate-perishable", action="store_true", help="Separate loaded waybills into _standard.html (white paper) and _perishable.html (pink paper)")
     p_gen.add_argument("--output", "-o", default=None, help="Output HTML path (default: <out-dir>/opsig_waybills.html)")
     p_gen.set_defaults(func=cmd_opsig_generate)
+
+    # traffic (local, bridge, merge, build)
+    p_traffic = subparsers.add_parser("traffic", help="Generate local, bridge/overhead, and combined session traffic bundles")
+    traffic_subs = p_traffic.add_subparsers(dest="traffic_sub")
+
+    p_tr_local = traffic_subs.add_parser("local", parents=[p_layout_opts, p_pdf_opts], help="Generate on-layout <-> on-layout local freight waybills")
+    p_tr_local.add_argument("--count", "-n", type=int, default=6, help="Number of local waybills to generate (default: 6)")
+    p_tr_local.add_argument("--seed", type=int, help="Random seed for reproducible generation")
+    p_tr_local.add_argument("--yaml-out", help="Optional path to save generated local waybills as YAML")
+    p_tr_local.add_argument("--append", action="store_true", help="Append onto existing --yaml-out file instead of overwriting")
+    p_tr_local.add_argument("--output", "-o", default=None, help="Output HTML/PDF path (default: <out-dir>/local_waybills.html)")
+    p_tr_local.set_defaults(func=cmd_traffic_local)
+
+    p_tr_bridge = traffic_subs.add_parser("bridge", parents=[p_layout_opts, p_pdf_opts], help="Generate off-layout <-> off-layout bridge/overhead freight waybills")
+    p_tr_bridge.add_argument("--count", "-n", type=int, default=6, help="Number of bridge waybills to generate (default: 6)")
+    p_tr_bridge.add_argument("--file", help="Path to OpSIG TSV file (uses cache or built-in sample if omitted)")
+    p_tr_bridge.add_argument("--cache-dir", default=None, help="Directory where OpSIG database files are cached")
+    p_tr_bridge.add_argument("--max-year", type=int, help="Maximum era year for OpSIG industries (e.g. 1960)")
+    p_tr_bridge.add_argument("--seed", type=int, help="Random seed for reproducible generation")
+    p_tr_bridge.add_argument("--yaml-out", help="Optional path to save generated bridge waybills as YAML")
+    p_tr_bridge.add_argument("--append", action="store_true", help="Append onto existing --yaml-out file instead of overwriting")
+    p_tr_bridge.add_argument("--output", "-o", default=None, help="Output HTML/PDF path (default: <out-dir>/bridge_waybills.html)")
+    p_tr_bridge.set_defaults(func=cmd_traffic_bridge)
+
+    p_tr_merge = traffic_subs.add_parser("merge", parents=[p_layout_opts], aliases=["concat"], help="Concatenate multiple traffic YAML files into one session traffic.yaml")
+    p_tr_merge.add_argument("files", nargs="+", help="Two or more traffic YAML files to concatenate")
+    p_tr_merge.add_argument("--yaml-out", "-o", default=None, help="Merged output YAML path (default: <out-dir>/traffic_merged.yaml)")
+    p_tr_merge.set_defaults(func=cmd_traffic_merge)
+
+    p_tr_build = traffic_subs.add_parser("build", parents=[p_layout_opts, p_pdf_opts], aliases=["session"], help="Generate and concatenate OpSIG, local, and bridge traffic into one session traffic.yaml")
+    p_tr_build.add_argument("--opsig", type=int, default=0, help="Number of OpSIG off-layout <-> on-layout waybills (when not using --per-car)")
+    p_tr_build.add_argument("--per-car", "--deck-per-car", type=int, default=None, help="Generate a varied N-card OpSIG deck per car")
+    p_tr_build.add_argument("--local", type=int, default=0, help="Number of on-layout local waybills to include")
+    p_tr_build.add_argument("--bridge", type=int, default=0, help="Number of bridge/overhead waybills to include")
+    p_tr_build.add_argument("--include-empty", dest="include_empty", action="store_true", default=None, help="Include SP Form 151 Empty Car Bills")
+    p_tr_build.add_argument("--no-empty", dest="include_empty", action="store_false", help="Do not generate empty car bills")
+    p_tr_build.add_argument("--base", default=None, help="Optional existing traffic YAML file to prepend")
+    p_tr_build.add_argument("--file", help="Path to OpSIG TSV file (uses cache or built-in sample if omitted)")
+    p_tr_build.add_argument("--cache-dir", default=None, help="Directory where OpSIG database files are cached")
+    p_tr_build.add_argument("--max-year", type=int, help="Maximum era year for OpSIG industries (e.g. 1960)")
+    p_tr_build.add_argument("--seed", type=int, help="Random seed for reproducible generation")
+    p_tr_build.add_argument("--yaml-out", "-o", default=None, help="Output YAML path (default: <out-dir>/traffic.yaml)")
+    p_tr_build.add_argument("--append", action="store_true", help="Append onto existing --yaml-out file instead of overwriting")
+    p_tr_build.add_argument("--render-waybills", default=None, help="Optional HTML/PDF path to also render the combined waybills")
+    p_tr_build.set_defaults(func=cmd_traffic_build)
 
     # packet / export-pdf / pdf-packet
     p_pkt = subparsers.add_parser(

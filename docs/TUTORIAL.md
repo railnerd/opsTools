@@ -430,6 +430,7 @@ ops opsig generate-waybills \
 
 - `--output output/opsig_waybills.html` renders a ready-to-print 3x3 sheet of 9 prototype waybills sized for your 2.5" x 3.5" gaming card sleeves.
 - `--yaml-out my_layout/opsig_traffic.yaml` saves the generated waybills as a standard traffic YAML file so you can edit them or feed them straight into `ops switchlist`!
+- Add `--append` to concatenate new OpSIG waybills onto an existing `traffic.yaml`, or use **`ops traffic build`** to generate and combine OpSIG off-layout traffic, on-layout local moves (`ops traffic local`), and bridge/overhead traffic (`ops traffic bridge`) into a single session `traffic.yaml` (also available in `/editor` via **Auto-Generate from OpSIG**).
 
 ---
 

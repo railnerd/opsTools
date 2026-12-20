@@ -54,12 +54,19 @@ from opstools.engine.ops_engine import OpsEngine
 from opstools.engine.timetable_engine import TimetableEngine
 from opstools.discovery import (
     SAMPLE_LAYOUT_DIR,
+    create_user_layout,
+    get_default_workspace_dir,
+    get_last_active_layout_dir,
+    get_user_data_root,
+    has_layout_file,
     is_inside_repo,
+    list_user_layouts,
     load_layout_file,
     load_roster_file,
     load_traffic_bundle,
     resolve_cache_dir,
     resolve_layout_files,
+    set_last_active_layout_dir,
 )
 from opstools.validator import validate_files, validate_models, validate_raw_data
 from opstools.importers.csv_importer import (
@@ -76,11 +83,20 @@ from opstools.importers.csv_importer import (
     trains_to_csv_text,
     waybills_to_csv_text,
 )
-from opstools.importers.opsig import load_opsig_file, generate_traffic_from_opsig
+from opstools.importers.opsig import (
+    OPSIG_URLS,
+    fetch_opsig_region,
+    load_opsig_file,
+    generate_traffic_from_opsig,
+)
+from opstools.engine.traffic_generator import (
+    generate_local_traffic,
+    generate_bridge_traffic,
+    merge_traffic_bundles,
+)
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 WEB_TEMPLATE_DIR = BASE_DIR / "templates" / "web"
-USER_WORKSPACE_DIR = Path.home() / ".opstools" / "workspace"
 
 WEB_JINJA_ENV = Environment(
     loader=FileSystemLoader(str(WEB_TEMPLATE_DIR)),
@@ -172,11 +188,12 @@ def resolve_writable_paths():
         CONFIGURED_PATHS.get("layout_dir") is None
         and (is_inside_repo(l_path) or is_inside_repo(r_path) or is_inside_repo(t_path))
     ):
-        USER_WORKSPACE_DIR.mkdir(parents=True, exist_ok=True)
+        ws_dir = get_default_workspace_dir()
+        ws_dir.mkdir(parents=True, exist_ok=True)
         return (
-            USER_WORKSPACE_DIR / "layout.yaml",
-            USER_WORKSPACE_DIR / "roster.yaml",
-            USER_WORKSPACE_DIR / "traffic.yaml",
+            ws_dir / "layout.yaml",
+            ws_dir / "roster.yaml",
+            ws_dir / "traffic.yaml",
             True,
         )
 
@@ -202,6 +219,39 @@ def _load_opsig_records_for_web():
             records.extend(load_opsig_file(cf))
         return records
     return load_opsig_file(SAMPLE_LAYOUT_DIR / "sample_opsig_db.txt")
+
+
+def _get_opsig_cache_status() -> dict:
+    cache_dir = resolve_cache_dir(None)
+    regions = {}
+    total_records = 0
+    for reg_key in OPSIG_URLS:
+        fname = f"OpSig{reg_key.upper()}.txt"
+        fpath = cache_dir / fname
+        count = 0
+        cached = fpath.exists()
+        if cached:
+            try:
+                with open(fpath, "r", encoding="utf-8", errors="replace") as fh:
+                    for line in fh:
+                        stripped = line.strip()
+                        if stripped and not stripped.startswith("#"):
+                            count += 1
+            except OSError:
+                count = 0
+        regions[reg_key] = {
+            "cached": cached,
+            "filename": fname,
+            "records": count,
+        }
+        total_records += count
+    return {
+        "ok": True,
+        "cache_dir": str(cache_dir),
+        "using_sample_fallback": total_records == 0,
+        "total_cached_records": total_records,
+        "regions": regions,
+    }
 
 
 def load_app_data():
@@ -317,6 +367,10 @@ class OpsHttpHandler(http.server.BaseHTTPRequestHandler):
             elif path == "/api/inventory":
                 audit = data["engine"].generate_inventory_audit()
                 self._send_json(audit.model_dump(mode="json"))
+            elif path == "/api/opsig/status":
+                self._send_json(_get_opsig_cache_status())
+            elif path == "/api/workspaces":
+                self._send_json(self._build_workspaces_payload())
             elif path.startswith("/export/"):
                 filename = path[len("/export/"):]
                 self._handle_export(filename, data)
@@ -651,6 +705,14 @@ class OpsHttpHandler(http.server.BaseHTTPRequestHandler):
                 self._handle_editor_save(body)
             elif path == "/api/editor/generate-opsig":
                 self._handle_editor_opsig(body)
+            elif path == "/api/editor/generate-traffic":
+                self._handle_editor_traffic(body)
+            elif path == "/api/opsig/fetch":
+                self._handle_opsig_fetch(body)
+            elif path == "/api/workspaces/select":
+                self._handle_workspace_select(body)
+            elif path == "/api/workspaces/create":
+                self._handle_workspace_create(body)
             elif path == "/api/editor/import-csv":
                 self._handle_editor_import_csv(body)
             else:
@@ -719,12 +781,19 @@ class OpsHttpHandler(http.server.BaseHTTPRequestHandler):
         }
         t_out.write_text(yaml.safe_dump(traffic_payload, sort_keys=False), encoding="utf-8")
 
-        if used_user_ws or CONFIGURED_PATHS.get("layout") is not None:
-            CONFIGURED_PATHS["layout"] = str(l_out)
-        if used_user_ws or CONFIGURED_PATHS.get("roster") is not None:
-            CONFIGURED_PATHS["roster"] = str(r_out)
-        if used_user_ws or CONFIGURED_PATHS.get("traffic") is not None:
-            CONFIGURED_PATHS["traffic"] = str(t_out)
+        if used_user_ws:
+            CONFIGURED_PATHS["layout_dir"] = str(l_out.parent)
+            CONFIGURED_PATHS["layout"] = None
+            CONFIGURED_PATHS["roster"] = None
+            CONFIGURED_PATHS["traffic"] = None
+            set_last_active_layout_dir(l_out.parent)
+        else:
+            if CONFIGURED_PATHS.get("layout") is not None:
+                CONFIGURED_PATHS["layout"] = str(l_out)
+            if CONFIGURED_PATHS.get("roster") is not None:
+                CONFIGURED_PATHS["roster"] = str(r_out)
+            if CONFIGURED_PATHS.get("traffic") is not None:
+                CONFIGURED_PATHS["traffic"] = str(t_out)
         clear_app_data_cache()
 
         self._send_json(
@@ -768,6 +837,155 @@ class OpsHttpHandler(http.server.BaseHTTPRequestHandler):
                 "empty_cars": [e.model_dump(exclude_none=True, mode="json") for e in generated["empty_cars"]],
             }
         )
+
+    def _handle_opsig_fetch(self, body: dict):
+        region = str(body.get("region") or "wst").strip().lower()
+        force = bool(body.get("force", False))
+        targets = list(OPSIG_URLS.keys()) if region == "all" else [region]
+        invalid = [r for r in targets if r not in OPSIG_URLS]
+        if invalid:
+            raise ValueError(f"Unknown OpSIG region(s): {', '.join(invalid)}")
+        cache_dir = resolve_cache_dir(None)
+        for reg in targets:
+            fetch_opsig_region(region=reg, cache_dir=cache_dir, force=force)
+        status = _get_opsig_cache_status()
+        status["fetched"] = targets
+        self._send_json(status)
+
+    def _handle_editor_traffic(self, body: dict):
+        data = load_app_data()
+        layout_obj = Layout(**body["layout"]) if body.get("layout") else data["layout"]
+        cars_objs = [Car(**c) for c in body["cars"]] if isinstance(body.get("cars"), list) else data["cars"]
+
+        opsig_mode = str(body.get("opsig_mode") or "per_car").strip().lower()
+        per_car = body.get("per_car")
+        opsig_count = int(body.get("opsig_count") or body.get("count") or 9)
+        local_count = int(body.get("local_count") or 0)
+        bridge_count = int(body.get("bridge_count") or 0)
+        max_year = body.get("max_year")
+        include_empty = bool(body.get("include_empty", True))
+        seed = body.get("seed")
+
+        records = _load_opsig_records_for_web() if (opsig_mode != "none" or bridge_count > 0) else []
+        bundles = []
+        counts = {"opsig": 0, "local": 0, "bridge": 0, "empty": 0}
+
+        if opsig_mode != "none":
+            opsig_bundle = generate_traffic_from_opsig(
+                layout=layout_obj,
+                opsig_records=records,
+                cars=cars_objs,
+                count=opsig_count,
+                per_car=int(per_car) if (opsig_mode == "per_car" and per_car) else None,
+                include_empty=include_empty,
+                max_year=int(max_year) if max_year else None,
+                seed=int(seed) if seed is not None else None,
+            )
+            counts["opsig"] = len(opsig_bundle["waybills"])
+            counts["empty"] = len(opsig_bundle["empty_cars"])
+            bundles.append(opsig_bundle)
+
+        if local_count > 0:
+            local_bundle = generate_local_traffic(
+                layout=layout_obj,
+                cars=cars_objs,
+                count=local_count,
+                seed=int(seed) if seed is not None else None,
+            )
+            counts["local"] = len(local_bundle["waybills"])
+            bundles.append(local_bundle)
+
+        if bridge_count > 0:
+            bridge_bundle = generate_bridge_traffic(
+                layout=layout_obj,
+                opsig_records=records,
+                cars=cars_objs,
+                count=bridge_count,
+                max_year=int(max_year) if max_year else None,
+                seed=int(seed) if seed is not None else None,
+            )
+            counts["bridge"] = len(bridge_bundle["waybills"])
+            bundles.append(bridge_bundle)
+
+        merged = merge_traffic_bundles(*bundles)
+        self._send_json(
+            {
+                "ok": True,
+                "waybills": [w.model_dump(exclude_none=True, mode="json") for w in merged["waybills"]],
+                "empty_cars": [e.model_dump(exclude_none=True, mode="json") for e in merged["empty_cars"]],
+                "counts": counts,
+            }
+        )
+
+    @staticmethod
+    def _build_workspaces_payload() -> dict:
+        l_path, _, _ = resolve_layout_files(
+            layout_dir=CONFIGURED_PATHS.get("layout_dir"),
+            layout_file=CONFIGURED_PATHS.get("layout"),
+            roster_file=CONFIGURED_PATHS.get("roster"),
+            traffic_file=CONFIGURED_PATHS.get("traffic"),
+        )
+        active_dir = str(l_path.parent.resolve())
+        active_is_sample = is_inside_repo(l_path)
+        user_layouts = list_user_layouts()
+        workspaces = [
+            {
+                "name": "Built-in Sample (Southern Pacific)",
+                "path": "__sample__",
+                "is_sample": True,
+            },
+            *user_layouts,
+        ]
+        # Include externally passed -L layout if it isn't in user_data_root or repo sample
+        if not active_is_sample and not any(w["path"] == active_dir for w in user_layouts):
+            workspaces.append(
+                {
+                    "name": Path(active_dir).name,
+                    "path": active_dir,
+                    "is_sample": False,
+                }
+            )
+        return {
+            "ok": True,
+            "root": str(get_user_data_root()),
+            "active_path": "__sample__" if active_is_sample else active_dir,
+            "active_is_sample": active_is_sample,
+            "workspaces": workspaces,
+        }
+
+    def _handle_workspace_select(self, body: dict):
+        target = str(body.get("path") or "").strip()
+        if not target or target == "__sample__":
+            CONFIGURED_PATHS["layout_dir"] = None
+            CONFIGURED_PATHS["layout"] = None
+            CONFIGURED_PATHS["roster"] = None
+            CONFIGURED_PATHS["traffic"] = None
+            set_last_active_layout_dir(None)
+        else:
+            p = Path(target).expanduser().resolve()
+            if not p.is_dir() or not has_layout_file(p):
+                raise ValueError(f"Workspace directory '{target}' does not contain a layout file.")
+            CONFIGURED_PATHS["layout_dir"] = str(p)
+            CONFIGURED_PATHS["layout"] = None
+            CONFIGURED_PATHS["roster"] = None
+            CONFIGURED_PATHS["traffic"] = None
+            set_last_active_layout_dir(p)
+        clear_app_data_cache()
+        self._send_json(self._build_workspaces_payload())
+
+    def _handle_workspace_create(self, body: dict):
+        name = str(body.get("name") or "").strip()
+        sample = bool(body.get("sample", False))
+        new_dir = create_user_layout(name=name, sample=sample)
+        CONFIGURED_PATHS["layout_dir"] = str(new_dir)
+        CONFIGURED_PATHS["layout"] = None
+        CONFIGURED_PATHS["roster"] = None
+        CONFIGURED_PATHS["traffic"] = None
+        clear_app_data_cache()
+        payload = self._build_workspaces_payload()
+        payload["created_path"] = str(new_dir)
+        payload["created_name"] = new_dir.name
+        self._send_json(payload)
 
     def _handle_editor_import_csv(self, body: dict):
         kind = (body.get("kind") or "").strip().lower()
@@ -845,6 +1063,17 @@ def run_server(
     roster: str = None,
     traffic: str = None,
 ):
+    if not any([layout_dir, layout, roster, traffic]):
+        cwd = Path.cwd()
+        cwd_has_layout = any(
+            (cwd / fn).exists()
+            for fn in ("layout.yaml", "sample_layout.yaml", "layout_tracks.csv", "layout.csv")
+        )
+        if not cwd_has_layout:
+            last_dir = get_last_active_layout_dir()
+            if last_dir is not None:
+                layout_dir = str(last_dir)
+
     CONFIGURED_PATHS["layout_dir"] = layout_dir
     CONFIGURED_PATHS["layout"] = layout
     CONFIGURED_PATHS["roster"] = roster
@@ -856,6 +1085,7 @@ def run_server(
         display_host = "localhost" if host == "0.0.0.0" else host
         print("\n=======================================================")
         print("OpsTools Server Running!")
+        print(f"Workspaces Root:  {get_user_data_root()}")
         if layout_dir:
             print(f"Layout Directory: {layout_dir}")
         if layout:

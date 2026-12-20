@@ -680,6 +680,13 @@
     <div class="brand-sub">Gaming Card Sized Waybills (2.5" x 3.5") & Prototypical Switch Lists</div>
   </div>
   <div style="display: flex; gap: 0.75rem; align-items: center; flex-wrap: wrap;">
+    <div style="display: flex; gap: 0.4rem; align-items: center; background: rgba(255,255,255,0.12); padding: 0.3rem 0.55rem; border-radius: 6px;">
+      <label for="workspace-select" style="font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.5px; opacity: 0.9; font-weight: 700;">Railroad:</label>
+      <select id="workspace-select" onchange="switchWorkspace(this.value)" style="background: #0f172a; color: #f8fafc; border: 1px solid #475569; border-radius: 4px; padding: 0.3rem 0.45rem; font-size: 0.82rem; font-weight: 600; max-width: 220px;">
+        <option value="__sample__">{{ layout.railroad_name }}</option>
+      </select>
+      <button type="button" onclick="openNewRailroadModal()" style="background: #2563eb; color: #fff; border: 1px solid #60a5fa; border-radius: 4px; padding: 0.32rem 0.6rem; font-size: 0.78rem; font-weight: 700; cursor: pointer;">+ New</button>
+    </div>
     <a href="/editor" class="nav-btn" style="background: #7c3aed; border: 1px solid #a78bfa;">
       Layout &amp; Traffic Editor
     </a>
@@ -1540,7 +1547,112 @@ function resetPrintPrefs() {
     }
   } catch (e) {}
 })();
+
+async function loadWorkspaces() {
+  var sel = document.getElementById('workspace-select');
+  if (!sel) return;
+  try {
+    var resp = await fetch('/api/workspaces');
+    var data = await resp.json();
+    if (!resp.ok || !data.ok) return;
+    sel.innerHTML = '';
+    (data.workspaces || []).forEach(function (w) {
+      var opt = document.createElement('option');
+      opt.value = w.path;
+      opt.textContent = w.name;
+      if (w.path === data.active_path) opt.selected = true;
+      sel.appendChild(opt);
+    });
+    var rootHint = document.getElementById('new-railroad-root-hint');
+    if (rootHint && data.root) {
+      rootHint.textContent = 'Saved in: ' + data.root;
+    }
+  } catch (e) {}
+}
+
+async function switchWorkspace(path) {
+  try {
+    var resp = await fetch('/api/workspaces/select', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ path: path }),
+    });
+    var data = await resp.json();
+    if (resp.ok && data.ok) {
+      window.location.reload();
+    } else {
+      alert(data.error || 'Could not switch railroad workspace.');
+    }
+  } catch (e) {
+    alert('Error switching workspace: ' + e.message);
+  }
+}
+
+function openNewRailroadModal() {
+  var m = document.getElementById('new-railroad-modal');
+  if (m) m.style.display = 'flex';
+  var inp = document.getElementById('new-railroad-name');
+  if (inp) {
+    inp.value = '';
+    inp.focus();
+  }
+}
+
+function closeNewRailroadModal() {
+  var m = document.getElementById('new-railroad-modal');
+  if (m) m.style.display = 'none';
+}
+
+async function createNewRailroad() {
+  var name = (document.getElementById('new-railroad-name').value || '').trim();
+  var template = document.getElementById('new-railroad-template').value;
+  if (!name) {
+    alert('Please enter a railroad name.');
+    return;
+  }
+  try {
+    var resp = await fetch('/api/workspaces/create', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: name, sample: template === 'sample' }),
+    });
+    var data = await resp.json();
+    if (resp.ok && data.ok) {
+      window.location.href = '/editor';
+    } else {
+      alert(data.error || 'Failed to create railroad.');
+    }
+  } catch (e) {
+    alert('Error creating railroad: ' + e.message);
+  }
+}
+
+document.addEventListener('DOMContentLoaded', loadWorkspaces);
 </script>
+
+<div id="new-railroad-modal" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.58); z-index:200; align-items:center; justify-content:center; padding:1rem;">
+  <div style="background:#fff; color:#0f172a; border-radius:10px; max-width:460px; width:100%; padding:1.35rem; box-shadow:0 20px 50px rgba(0,0,0,0.35);">
+    <h3 style="margin:0 0 0.4rem 0; font-size:1.1rem;">Create New Railroad Workspace</h3>
+    <p id="new-railroad-root-hint" style="font-size:0.82rem; color:#475569; margin:0 0 1rem 0;">Saved in your Documents/opsTools folder.</p>
+    <div style="display:flex; flex-direction:column; gap:0.75rem;">
+      <div>
+        <label style="display:block; font-size:0.76rem; font-weight:700; text-transform:uppercase; color:#475569; margin-bottom:0.25rem;">Railroad Name</label>
+        <input id="new-railroad-name" type="text" placeholder="e.g. Pacific Coast Branch" style="width:100%; padding:0.5rem 0.65rem; border:1px solid #cbd5e1; border-radius:6px; font-size:0.9rem;">
+      </div>
+      <div>
+        <label style="display:block; font-size:0.76rem; font-weight:700; text-transform:uppercase; color:#475569; margin-bottom:0.25rem;">Starting Template</label>
+        <select id="new-railroad-template" style="width:100%; padding:0.5rem 0.65rem; border:1px solid #cbd5e1; border-radius:6px; font-size:0.9rem;">
+          <option value="starter">Blank Starter Layout (Clean Template)</option>
+          <option value="sample">Southern Pacific Sample (Pre-filled)</option>
+        </select>
+      </div>
+    </div>
+    <div style="display:flex; justify-content:flex-end; gap:0.5rem; margin-top:1.15rem;">
+      <button type="button" onclick="closeNewRailroadModal()" style="padding:0.45rem 0.85rem; border:1px solid #cbd5e1; background:#fff; border-radius:6px; font-weight:600; cursor:pointer;">Cancel</button>
+      <button type="button" onclick="createNewRailroad()" style="padding:0.45rem 0.95rem; border:none; background:#1e3a8a; color:#fff; border-radius:6px; font-weight:700; cursor:pointer;">Create &amp; Open Editor</button>
+    </div>
+  </div>
+</div>
 
 </body>
 </html>

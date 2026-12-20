@@ -15,6 +15,35 @@ Whether you run a 1' × 8' shelf switching lead or a basement-filling division w
 
 ---
 
+## How It Works: Three Files Drive Everything
+
+Every web screen, switch list, waybill card, and PDF packet in **opsTools** is generated from **three single-source-of-truth files** in your layout folder (and you can swap in CSV spreadsheets for any of them):
+
+```text
+  layout.yaml  (Stations, Tracks, Trains)  ──┐                        ┌──▶ Car Cards & Waybills (2.5"x3.5" & Micro-Mark 2"x3")
+  roster.yaml  (Cars, AAR Types, Spots)    ──┼──▶ [ opsTools Engine ] ┼──▶ Switch Lists, Audits & Timetables (HTML / --pdf)
+  traffic.yaml (Waybills, Empties, BOs)    ──┘                        └──▶ Web Screens (Dashboard, Conductor, TrainMaster)
+```
+
+| File | Role | What It Contains | What It Drives |
+| :--- | :--- | :--- | :--- |
+| **`layout.yaml`** | *The Railroad* | Railroad name, era/date, stations, tracks & industries (capacities, AAR types, staging/car floats), and scheduled trains | Employee Timetables, Dispatcher Train Sheets, Topology diagrams, Yard/Staging/Float sheets, and train routing |
+| **`roster.yaml`** | *The Rolling Stock* | Freight cars and cabooses (reporting marks, numbers, AAR types, lengths, home roads, and current spotted locations) | Sleeve Backers, Avery 94200 Labels, Caboose Cards, Inventory Audits, and car matching on switch lists |
+| **`traffic.yaml`** | *The Shipments* | Loaded freight waybills (shipper, consignee, commodity, route, weights, stamps), SP Form 151 Empty Car Bills, Form 156 Bad Orders, and Overlay Slips | Gaming Card & Micro-Mark Waybills, Special Slips, Agent's Pairs List, and every pickup/setout move on Switch Lists & Mobile Conductor |
+
+**The 3-step workflow (without hand-editing traffic):**
+1. Define your **`layout.yaml`** and **`roster.yaml`** once (via `/editor`, CSV spreadsheets, or YAML).
+2. **Auto-generate `traffic.yaml`** from the 40,000+ OpSIG database + local & bridge traffic:
+   - **In the browser (`/editor`)**: Click **Auto-Generate from OpSIG**, download any OpSIG region (`WST`, `MWC`, `STH`, `EST`, or `All`), pick your off-layout / local / bridge counts, and click **Generate Traffic**.
+   - **In the terminal**:
+     ```bash
+     ops opsig fetch --region all
+     ops traffic build -L my_railroad --per-car 4 --local 4 --bridge 4 --max-year 1960 -o my_railroad/traffic.yaml
+     ```
+3. Verify anytime with `ops validate -L my_railroad` and print or run your session!
+
+---
+
 ## 5-Minute Quick Start (Web App)
 
 > First time installing? See **[docs/INSTALL.md](docs/INSTALL.md)** for `pipx` / `uv` / `venv` setup on macOS, Windows, and Linux.
@@ -45,7 +74,7 @@ Whether you run a 1' × 8' shelf switching lead or a basement-filling division w
 | **[Staging Yards & Active Staging](docs/STAGING_GUIDE.md)** | Designing staging yards, why waybills omit staging, and running "The Mole" (Form 2610) |
 | **[Marine Car Float Operations](docs/CAR_FLOATS.md)** | Port/Starboard tonnage balancing, idler reach flatcars, and barge manifests (Form 3201) |
 | **[CLI Command Reference](docs/CLI_REFERENCE.md)** | Every `ops` terminal command, flag, CSV import/export, and output directory option |
-| **[Roadmap & TODO](TODO.md)** | Upcoming features (session state engine, Micro-QR labels, direct `--pdf`, JMRI sync) |
+| **[Roadmap & TODO](TODO.md)** | Upcoming features (session state engine, Micro-QR labels, JMRI sync, 4-cycle destination shapes) |
 
 ---
 
@@ -53,8 +82,8 @@ Whether you run a 1' × 8' shelf switching lead or a basement-filling division w
 
 When the local server is running, you have five interactive web views:
 
-- **OpsTools Dashboard (`/`)**: Card system switcher, 1:1 Virtual Sleeve Simulator, roster snapshot, and one-click print links for every form.
-- **Visual Layout & Traffic Editor (`/editor`)**: Point-and-click forms to edit stations, tracks, trains, cars, and waybills, import CSVs, run `ops validate`, or pull OpSIG industries without touching YAML by hand.
+- **OpsTools Dashboard (`/`)**: Railroad workspace switcher (`~/Documents/opsTools/`), card system switcher, 1:1 Virtual Sleeve Simulator, roster snapshot, and one-click print links for every form.
+- **Visual Layout & Traffic Editor (`/editor`)**: Create new railroads in `~/Documents/opsTools/` or switch between existing ones, edit stations, tracks, trains, cars, and waybills in your browser, import CSVs, run `ops validate`, or download OpSIG regions without touching YAML by hand.
 - **TrainMaster Dashboard (`/trainmaster` or `/tm`)**: Session-wide train completion, yard occupancy, car float trim, and bad-order rip-track holds.
 - **Mobile Conductor (`/conductor`)**: Touch-friendly digital switch list for phones and tablets with large check-off buttons.
 - **Layout Topology (`/topology`)**: Auto-generated schematic track chart (`?format=svg` and `?format=mermaid` also supported).

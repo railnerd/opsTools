@@ -11,7 +11,7 @@ Every `ops` command works with your own layout directory (`-L` / `--layout-dir`)
 | Flag | Meaning |
 | :--- | :--- |
 | `-L DIR`, `--layout-dir DIR` | Point command at a layout folder containing `layout.yaml`, `roster.yaml`, and `traffic.yaml` |
-| `-O DIR`, `--out-dir DIR` | Override output directory (can also set `OPSTOOLS_OUTPUT_DIR` or `output_dir:` in `layout.yaml`) |
+| `-O DIR`, `--out-dir DIR` | Override output directory (defaults to `<layout_dir>/output`, or `~/Documents/opsTools/output` when running from the source repo; also configurable via `OPSTOOLS_OUTPUT_DIR` or `OPSTOOLS_HOME`) |
 | `-o FILE`, `--output FILE` | Custom output filename (or explicit path; `.pdf` extension triggers direct PDF export) |
 | `--pdf` | Render output directly to PDF using headless Chrome/Chromium/Edge (or Playwright/WeasyPrint) |
 | `--pdf-engine ENGINE` | Force a specific PDF backend (`auto`, `chrome`, `playwright`, `weasyprint`) |
@@ -122,9 +122,31 @@ ops validate -L my_railroad
 ops validate -L my_railroad --strict
 
 # OpSIG 40,000+ Industry Database
-ops opsig fetch --region wst
+ops opsig fetch --region wst                 # Download West region (or mwc, sth, est, all)
 ops opsig search --commodity "Lumber" --direction S --max-year 1960
 ops opsig generate-waybills --per-car 4 --max-year 1960 --yaml-out traffic.yaml -o waybills.html
+ops opsig generate-waybills --count 6 --yaml-out traffic.yaml --append   # Concatenate onto existing traffic.yaml
+```
+
+---
+
+## Session Traffic Generation (OpSIG, Local, Bridge & Merge)
+
+Build `traffic.yaml` by combining off-layout OpSIG shipments, on-layout local moves, and bridge/overhead traffic:
+
+```bash
+# 1. On-layout <-> on-layout local shipments
+ops traffic local -L my_railroad --count 6 --yaml-out my_railroad/local.yaml
+
+# 2. Off-layout <-> off-layout bridge/overhead shipments (across your home road)
+ops traffic bridge -L my_railroad --count 6 --max-year 1960 --yaml-out my_railroad/bridge.yaml
+
+# 3. Concatenate multiple traffic YAML files into one session traffic.yaml
+ops traffic merge my_railroad/opsig.yaml my_railroad/local.yaml my_railroad/bridge.yaml -o my_railroad/traffic.yaml
+
+# 4. Or build & concatenate all three in one command (with optional --render-waybills / --pdf)
+ops traffic build -L my_railroad --per-car 4 --local 4 --bridge 4 --max-year 1960 -o my_railroad/traffic.yaml
+ops traffic build -L my_railroad --opsig 9 --local 4 --bridge 4 --append --render-waybills session_waybills.pdf
 ```
 
 ---
