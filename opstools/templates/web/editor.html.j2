@@ -80,6 +80,10 @@
   }
   .btn-save { background: #15803d; color: #fff; }
   .btn-save:hover { background: #166534; }
+  .btn-save.has-changes {
+    background: #16a34a;
+    box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.45);
+  }
   .btn-primary { background: var(--primary); color: #fff; }
   .btn-primary:hover { background: var(--primary-hover); }
   .btn-teal { background: #0f766e; color: #fff; }
@@ -107,11 +111,14 @@
     display: none;
     font-size: 0.78rem;
     font-weight: 700;
-    color: #b45309;
+    color: #92400e;
     background: #fef3c7;
-    padding: 0.25rem 0.55rem;
+    border: 1px solid #f59e0b;
+    padding: 0.28rem 0.6rem;
     border-radius: 6px;
+    cursor: pointer;
   }
+  .dirty-badge:hover { background: #fde68a; }
   .dirty-badge.visible { display: inline-block; }
 
   main { max-width: 1320px; margin: 1.25rem auto 3rem; padding: 0 1.25rem; }
@@ -327,7 +334,7 @@
 
 <div class="toolbar">
   <div class="toolbar-actions">
-    <button class="btn btn-save" onclick="saveAllChanges()">Save All Changes</button>
+    <button class="btn btn-save" id="btn-save-all" onclick="saveAllChanges()">Save All Changes</button>
     <button class="btn btn-primary" onclick="runValidator(true)">Run Config Doctor</button>
     <button class="btn btn-teal" onclick="openModal('opsig-modal')">Auto-Generate from OpSIG</button>
     <button class="btn btn-amber" onclick="openModal('csv-modal')">Import CSV</button>
@@ -348,7 +355,7 @@
     </div>
   </div>
   <div style="display: flex; align-items: center; gap: 0.6rem;">
-    <span class="dirty-badge" id="dirty-badge">Unsaved changes</span>
+    <button type="button" class="dirty-badge" id="dirty-badge" onclick="saveAllChanges()" title="Click to save your changes (Ctrl+S / Cmd+S)">Unsaved changes &mdash; Click to Save</button>
     <span class="status-pill" id="doctor-pill" onclick="toggleDoctorPanel()">Checking...</span>
   </div>
 </div>
@@ -632,11 +639,21 @@ function formatSpots(spots) {
 function markDirty() {
   isDirty = true;
   document.getElementById("dirty-badge").classList.add("visible");
+  const btn = document.getElementById("btn-save-all");
+  if (btn) {
+    btn.classList.add("has-changes");
+    btn.textContent = "Save All Changes *";
+  }
 }
 
 function clearDirty() {
   isDirty = false;
   document.getElementById("dirty-badge").classList.remove("visible");
+  const btn = document.getElementById("btn-save-all");
+  if (btn) {
+    btn.classList.remove("has-changes");
+    btn.textContent = "Save All Changes";
+  }
 }
 
 function showToast(msg, kind = "") {
@@ -1287,7 +1304,17 @@ function renderAll() {
   renderWaybills();
   renderExtras();
   renderValidation(STATE.validation);
+  if (STATE.paths && STATE.paths.layout) {
+    document.getElementById("save-path-hint").textContent = `Active file: ${STATE.paths.layout}`;
+  }
 }
+
+document.addEventListener("keydown", function (e) {
+  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "s") {
+    e.preventDefault();
+    saveAllChanges();
+  }
+});
 
 renderAll();
 
@@ -1312,7 +1339,7 @@ async function loadEditorWorkspaces() {
 }
 
 async function switchEditorWorkspace(path) {
-  if (DIRTY && !confirm("You have unsaved changes. Switch railroad anyway?")) {
+  if (isDirty && !confirm("You have unsaved changes. Switch railroad anyway?")) {
     loadEditorWorkspaces();
     return;
   }
@@ -1354,7 +1381,7 @@ async function createEditorRailroad() {
     });
     const data = await resp.json();
     if (resp.ok && data.ok) {
-      DIRTY = false;
+      clearDirty();
       window.location.reload();
     } else {
       showToast(data.error || "Failed to create railroad", "error");
