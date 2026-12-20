@@ -110,3 +110,11 @@ Gaps identified against Tony Thompson's [*Waybills, Part 100: a guide*](https://
   - [x] Multi-compartment tank car and private-owner empty return billing.
 - [x] **Agent / Session-Prep Reference Sheets** *(Part 17)*:
   - [x] Printable Shipper–Consignee "Pairs List" / Traffic Matrix summarizing on-layout industries, commodities, AAR types, and off-layout partners.
+
+---
+
+## 5. Micro-Mark & 4-Cycle Waybill Enhancements
+
+- [ ] **Destination-Based Cycle Marker Shapes (Rick Fortin Style)**:
+  - [ ] Add optional geometric shapes around/as the 4-cycle waybill cycle marker (e.g. triangles, squares, circles, diamonds) mapped to destination yards, staging directions, or districts (inspired by Rick Fortin's use of triangles and squares for rapid yard classification).
+  - [ ] Support configurable destination-to-shape rules in `layout.yaml` (with sensible defaults by direction/staging/yard) and a print/CLI toggle so operators can sort cars at a glance by shape without reading fine print.
