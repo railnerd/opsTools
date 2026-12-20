@@ -1,5 +1,7 @@
 # Small Shelf Layout Tutorial: Alameda Industrial Lead (1' × 8')
 
+> **Navigation:** [Home](../README.md) &bull; [Car Cards & Printing](CAR_CARDS_AND_PRINTING.md) &bull; [Full Operations Tutorial](TUTORIAL.md) &bull; [CLI Reference](CLI_REFERENCE.md)
+
 If you are building or operating a small shelf switching layout (for example, a 1' × 8' HO or N-scale industrial lead with 3–4 industries and a fiddle/interchange cassette), you do not need a complex timetable, dispatcher's train sheet, or multiple staging yards to get full, prototype-flavored operating sessions.
 
 This walkthrough takes you from an empty folder to a complete, validated operating session in about 10 minutes.
@@ -30,7 +32,7 @@ The **Alameda Industrial Lead** is a classic 1' × 8' switching puzzle with one 
 Pick a folder outside the `opsTools` source repository (for example `~/my-shelf-layout`):
 
 ```bash
-ops init --dir ~/my-shelf-layout --clean
+ops init ~/my-shelf-layout
 ```
 
 This creates three clean starter files:
@@ -38,7 +40,7 @@ This creates three clean starter files:
 - `~/my-shelf-layout/roster.yaml`
 - `~/my-shelf-layout/traffic.yaml`
 
-*(Prefer spreadsheets or a browser form? Pass `--csv` to edit in Excel/Numbers, or run `ops serve -d ~/my-shelf-layout` and open `/editor`.)*
+*(Prefer spreadsheets or a browser form? Pass `--csv` to edit in Excel/Numbers, or run `ops serve -L ~/my-shelf-layout` and open `/editor`.)*
 
 ---
 
@@ -330,7 +332,7 @@ bad_orders:
     track: "Runaround / Team Track"
 ```
 
-> **Tip:** Want authentic 1950s shippers and consignees instead of writing them by hand? Run `ops opsig fetch --region west` and `ops opsig generate --layout ~/my-shelf-layout/layout.yaml --count 8` to populate `traffic.yaml` from the OpSIG database.
+> **Tip:** Want authentic 1950s shippers and consignees instead of writing them by hand? Run `ops opsig fetch --region wst` and `ops opsig generate-waybills --layout ~/my-shelf-layout/layout.yaml --count 8` to populate `traffic.yaml` from the OpSIG database.
 
 ---
 
@@ -339,8 +341,8 @@ bad_orders:
 Before printing anything, verify that all stations, tracks, cars, and capacities line up:
 
 ```bash
-ops validate -d ~/my-shelf-layout
-ops inventory -d ~/my-shelf-layout
+ops validate -L ~/my-shelf-layout
+ops inventory -L ~/my-shelf-layout
 ```
 
 `ops inventory` prints a track-by-track roll call and warns you immediately if any spur is over capacity (causing an **OFF-SPOT**) or if cars are parked where they block switching.
@@ -352,10 +354,10 @@ ops inventory -d ~/my-shelf-layout
 Start the local web server pointed at your shelf layout:
 
 ```bash
-ops serve -d ~/my-shelf-layout
+ops serve -L ~/my-shelf-layout
 ```
 
-Open `http://localhost:8080/` in your browser:
+Open `http://localhost:8000/` in your browser:
 
 1. **Filter the Dashboard**: Click **Baseball Sleeves (2.5" × 3.5")** or **Micro-Mark (2" × 3")** in the top filter bar to hide the card format you don't use (your choice is saved automatically).
 2. **Check Label Alignment**: If using 2.5" × 3.5" sleeves, toggle **Top / Below Heading** vs. **Bottom (Classic)** in the **Virtual Baseball Card Sleeve Simulator** right at the top.
@@ -372,9 +374,9 @@ For a small shelf layout, you only need **4 printouts** to run a complete sessio
 2. **Waybills & Slips**:
    - Loaded Waybills (`/print/waybills` or `/print/waybills-4cycle-duplex`)
    - Empty Car Bills (`/print/empty`) and Bad Order Slips (`/print/bad-orders`)
-3. **Conductor's Switch List** (`/print/switchlist-half` or `ops switchlist --half-sheet -d ~/my-shelf-layout`):
+3. **Conductor's Switch List** (`/print/switchlist-half` or `ops switchlist --half-sheet -L ~/my-shelf-layout`):
    - The **4.25" × 11" Half-Sheet** fits neatly in a shirt pocket or clips right to the layout fascia.
-4. **Fascia Track Schematic** (`/topology` or `ops topology -f svg -d ~/my-shelf-layout`):
+4. **Fascia Track Schematic** (`/topology` or `ops topology -f svg -L ~/my-shelf-layout`):
    - Tape a compact printed schematic next to the lead so guest operators know which spur is **Bayview Lumber** vs. **Coastline Cannery**.
 
 ---

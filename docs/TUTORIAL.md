@@ -1,6 +1,23 @@
 # opsTools Tutorial: Setting Up Your Layout, Industries & Traffic
 
-This guide walks you through setting up your own model railroad operations using **opsTools**—from defining your freight car roster and layout tracks to configuring **on-layout** and **off-layout** industries, waybills, and switch lists.
+> **Navigation:** [Home](../README.md) &bull; [Small Shelf Layout Tutorial](SHELF_LAYOUT_TUTORIAL.md) &bull; [Car Cards & Printing](CAR_CARDS_AND_PRINTING.md) &bull; [CLI Reference](CLI_REFERENCE.md)
+
+This guide is the full reference walkthrough for setting up model railroad operations using **opsTools**—from defining your freight car roster and layout tracks to configuring **on-layout** and **off-layout** industries, OpSIG traffic, varied waybill decks, staging, car floats, and TT&TO dispatching. *(Building a small 1' × 8' switching lead? Start with the shorter [Small Shelf Layout Tutorial](SHELF_LAYOUT_TUTORIAL.md).)*
+
+### Table of Contents
+1. [Initializing Your Workspace](#1-initializing-your-workspace)
+2. [Specifying On-Layout Industries (`sample_layout.yaml`)](#2-specifying-on-layout-industries-sample_layoutyaml)
+3. [Specifying Off-Layout Industries (`sample_traffic.yaml`)](#3-specifying-off-layout-industries-sample_trafficyaml)
+4. [Empty Car Routing & Bad Orders](#4-empty-car-routing--bad-orders-sample_trafficyaml)
+5. [Defining Your Freight Car Roster](#5-defining-your-freight-car-roster-sample_rosteryaml-or-csv)
+6. [Generating Your Paperwork & Switch Lists](#6-generating-your-paperwork--switch-lists)
+7. [Using the OpSIG Industry Database (40,000+ Industries)](#7-using-the-opsig-industry-database-40000-real-off-layout-industries)
+8. [Physical Supplies, Sleeve Labels & Car Card Assembly](#8-physical-supplies-sleeve-labels--car-card-assembly)
+9. [Multi-Waybill Cycles & Waybill Stacking per Car](#9-multi-waybill-cycles--waybill-stacking-per-car)
+10. [Operating Session Dispatching & Yardmaster Reports](#10-operating-session-dispatching--yardmaster-reports)
+11. [Marine Car Float Operations & Active Staging (The Mole)](#11-marine-car-float-operations--active-staging-the-mole)
+12. [Timetable & Train Order (TT&TO) Dispatching Paperwork](#12-timetable--train-order-ttto-dispatching-paperwork)
+13. [Layout Topology & Track Schematic](#13-layout-topology--track-schematic-ops-topology)
 
 ---
 
