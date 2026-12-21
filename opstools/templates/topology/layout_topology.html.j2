@@ -6,20 +6,21 @@
 <title>{{ layout.railroad_name }} &bull; Schematic Track Chart &amp; Layout Topology</title>
 <style>
   :root {
-    --bg: #090d16;
-    --surface: #111827;
-    --surface-card: #1f2937;
-    --surface-hover: #374151;
-    --border: #374151;
-    --text: #f9fafb;
-    --text-muted: #9ca3af;
-    --main-blue: #3b82f6;
-    --siding-cyan: #38bdf8;
-    --staging-red: #ef4444;
-    --float-teal: #14b8a6;
-    --interchange-amber: #f59e0b;
-    --industry-emerald: #10b981;
-    --yard-slate: #94a3b8;
+    color-scheme: light dark;
+    --bg: #f1f5f9;
+    --surface: #ffffff;
+    --surface-card: #f8fafc;
+    --surface-hover: #e2e8f0;
+    --border: #cbd5e1;
+    --text: #0f172a;
+    --text-muted: #475569;
+    --main-blue: #2563eb;
+    --siding-cyan: #0284c7;
+    --staging-red: #dc2626;
+    --float-teal: #0d9488;
+    --interchange-amber: #d97706;
+    --industry-emerald: #059669;
+    --yard-slate: #64748b;
   }
 
   * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -36,12 +37,12 @@
     top: 0;
     z-index: 1000;
     background: #0f172a;
-    border-bottom: 1px solid var(--border);
-    padding: 0.6rem 1.25rem;
+    border-bottom: 3px solid #d97706;
+    padding: 0.75rem 1.25rem;
     display: flex;
     justify-content: space-between;
     align-items: center;
-    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.3);
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.15);
   }
 
   .brand-group {
@@ -50,14 +51,14 @@
     gap: 0.75rem;
   }
   .brand-title {
-    font-size: 1rem;
+    font-size: 1.05rem;
     font-weight: 800;
-    letter-spacing: 0.5px;
+    letter-spacing: 0.3px;
     color: #fff;
   }
   .brand-sub {
-    font-size: 0.75rem;
-    color: var(--text-muted);
+    font-size: 0.78rem;
+    color: #94a3b8;
   }
 
   .btn-group {
@@ -104,9 +105,9 @@
 
   /* Main Container */
   .container {
-    max-width: 1500px;
-    margin: 1.25rem auto;
-    padding: 0 1.25rem;
+    max-width: 1280px;
+    margin: 1.5rem auto;
+    padding: 0 1.5rem;
   }
 
   /* Statistics Strip */
@@ -118,11 +119,12 @@
   }
   .stat-card {
     background: var(--surface);
-    border: 1px solid var(--border);
+    border: 1px solid #e2e8f0;
     border-radius: 8px;
     padding: 0.85rem 1rem;
     position: relative;
     overflow: hidden;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
   }
   .stat-card::before {
     content: "";
@@ -142,7 +144,7 @@
   .stat-value {
     font-size: 1.4rem;
     font-weight: 800;
-    color: #fff;
+    color: #0f172a;
   }
   .stat-sub {
     font-size: 0.75rem;
@@ -166,14 +168,15 @@
     padding: 1rem 1.25rem;
     border: 1.5px solid;
     position: relative;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
   }
   .callout-box.staging {
-    background: rgba(69, 10, 10, 0.4);
-    border-color: #ef4444;
+    background: #fef2f2;
+    border-color: #dc2626;
   }
   .callout-box.float {
-    background: rgba(4, 47, 46, 0.4);
-    border-color: #14b8a6;
+    background: #f0fdfa;
+    border-color: #0d9488;
   }
   .callout-title {
     font-size: 0.95rem;
@@ -183,11 +186,11 @@
     gap: 0.5rem;
     margin-bottom: 0.4rem;
   }
-  .callout-box.staging .callout-title { color: #fca5a5; }
-  .callout-box.float .callout-title { color: #5eead4; }
+  .callout-box.staging .callout-title { color: #991b1b; }
+  .callout-box.float .callout-title { color: #115e59; }
   .callout-desc {
     font-size: 0.82rem;
-    color: #e2e8f0;
+    color: #334155;
     line-height: 1.4;
   }
   .callout-pills {
@@ -203,22 +206,23 @@
     border-radius: 4px;
     letter-spacing: 0.3px;
   }
-  .pill-staging { background: #991b1b; color: #fee2e2; }
-  .pill-float { background: #115e59; color: #ccfbf1; }
-  .pill-warn { background: #854d0e; color: #fef08a; }
+  .pill-staging { background: #fee2e2; color: #991b1b; border: 1px solid #fecaca; }
+  .pill-float { background: #ccfbf1; color: #115e59; border: 1px solid #99f6e4; }
+  .pill-warn { background: #fef3c7; color: #92400e; border: 1px solid #fde68a; }
 
   /* Schematic SVG Wrapper */
   .schematic-section {
     background: var(--surface);
-    border: 1px solid var(--border);
+    border: 1px solid #e2e8f0;
     border-radius: 8px;
     margin-bottom: 1.5rem;
     overflow: hidden;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
   }
   .schematic-hdr {
     padding: 0.75rem 1rem;
-    background: #1e293b;
-    border-bottom: 1px solid var(--border);
+    background: #f8fafc;
+    border-bottom: 1px solid #e2e8f0;
     display: flex;
     justify-content: space-between;
     align-items: center;
@@ -230,12 +234,12 @@
     display: flex;
     align-items: center;
     gap: 0.5rem;
-    color: #fff;
+    color: #0f172a;
   }
   .schematic-viewport {
     overflow-x: auto;
     padding: 1rem;
-    background: #0f172a;
+    background: #ffffff;
   }
   .topology-svg {
     min-width: 900px;
@@ -254,7 +258,7 @@
     font-size: 1.1rem;
     font-weight: 800;
     letter-spacing: 0.5px;
-    color: #fff;
+    color: #0f172a;
   }
 
   .station-grid {
@@ -264,15 +268,16 @@
   }
   .station-card {
     background: var(--surface);
-    border: 1px solid var(--border);
+    border: 1px solid #e2e8f0;
     border-radius: 8px;
     overflow: hidden;
     display: flex;
     flex-direction: column;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
   }
   .station-card-hdr {
-    background: #1e293b;
-    border-bottom: 1px solid var(--border);
+    background: #f8fafc;
+    border-bottom: 1px solid #e2e8f0;
     padding: 0.75rem 1rem;
     display: flex;
     justify-content: space-between;
@@ -281,27 +286,27 @@
   .stn-name {
     font-size: 1rem;
     font-weight: 800;
-    color: #fff;
+    color: #0f172a;
   }
   .stn-mp {
     font-size: 0.75rem;
     font-family: monospace;
-    color: var(--siding-cyan);
+    color: #0369a1;
     font-weight: 700;
   }
   .stn-fac {
     padding: 0.35rem 1rem;
     font-size: 0.72rem;
     color: var(--text-muted);
-    border-bottom: 1px solid rgba(255,255,255,0.05);
-    background: rgba(15, 23, 42, 0.4);
+    border-bottom: 1px solid #e2e8f0;
+    background: #f8fafc;
     display: flex;
     gap: 0.4rem;
     flex-wrap: wrap;
   }
   .fac-badge {
-    background: #334155;
-    color: #e2e8f0;
+    background: #e2e8f0;
+    color: #1e293b;
     padding: 1px 4px;
     border-radius: 3px;
     font-family: monospace;
@@ -315,7 +320,7 @@
   }
   .track-item {
     padding: 0.45rem 1rem;
-    border-bottom: 1px solid rgba(255,255,255,0.04);
+    border-bottom: 1px solid #e2e8f0;
     display: flex;
     justify-content: space-between;
     align-items: flex-start;
@@ -328,7 +333,7 @@
   }
   .track-name {
     font-weight: 700;
-    color: #f3f4f6;
+    color: #0f172a;
   }
   .track-detail {
     font-size: 0.72rem;
@@ -344,17 +349,87 @@
     letter-spacing: 0.5px;
     white-space: nowrap;
   }
-  .badge-staging { background: #7f1d1d; color: #fecaca; border: 1px solid #ef4444; }
-  .badge-float { background: #134e4a; color: #99f6e4; border: 1px solid #14b8a6; }
-  .badge-interchange { background: #78350f; color: #fef3c7; border: 1px solid #f59e0b; }
-  .badge-siding { background: #0c4a6e; color: #bae6fd; }
-  .badge-yard { background: #334155; color: #e2e8f0; }
-  .badge-industry { background: #064e3b; color: #a7f3d0; }
-  .badge-team { background: #4c1d95; color: #ddd6fe; }
+  .badge-staging { background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
+  .badge-float { background: #ccfbf1; color: #115e59; border: 1px solid #5eead4; }
+  .badge-interchange { background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; }
+  .badge-siding { background: #e0f2fe; color: #0369a1; }
+  .badge-yard { background: #f1f5f9; color: #334155; }
+  .badge-industry { background: #d1fae5; color: #065f46; }
+  .badge-team { background: #ede9fe; color: #5b21b6; }
+  .callout-interchange { background: #ffffff; border-color: #cbd5e1; grid-column: 1 / -1; }
+  .callout-interchange .callout-title { color: #0f172a; }
+  .pill-interchange { background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; }
+  .pill-neutral { background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; }
+  .stn-to-flag { font-size: 0.68rem; color: #dc2626; font-weight: 700; }
+  .track-industry { color: #334155; }
+  .track-rrs { color: #92400e; }
+  .track-idler { color: #b91c1c; font-weight: 700; }
+  .ops-page-header { background: #fff; border-bottom: 1px solid #e2e8f0; }
+  .ops-page-header-inner { max-width: 1280px; margin: 0 auto; padding: 1rem 1.5rem; display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; }
+  .ops-page-title { font-size: 1.35rem; font-weight: 800; margin: 0; color: #0f172a; letter-spacing: -0.01em; line-height: 1.2; }
+  .ops-page-sub { font-size: 0.85rem; color: #64748b; margin-top: 0.2rem; }
+
+  @media screen and (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-card: #0f172a;
+      --surface-hover: #334155;
+      --border: #334155;
+      --text: #f1f5f9;
+      --text-muted: #94a3b8;
+    }
+    .stat-card, .schematic-section, .station-card, .callout-interchange { border-color: #334155; }
+    .callout-interchange { background: #1e293b; }
+    .ops-page-header { background: #1e293b; border-bottom-color: #334155; }
+    .ops-page-title { color: #f8fafc; }
+    .ops-page-sub { color: #94a3b8; }
+    .stat-value, .schematic-title, .section-title, .stn-name, .track-name, .callout-interchange .callout-title { color: #f8fafc; }
+    .stn-mp { color: #38bdf8; }
+    .stn-to-flag { color: #f87171; }
+    .callout-box.staging { background: rgba(69, 10, 10, 0.45); border-color: #ef4444; }
+    .callout-box.staging .callout-title { color: #fca5a5; }
+    .callout-box.float { background: rgba(4, 47, 46, 0.45); border-color: #14b8a6; }
+    .callout-box.float .callout-title { color: #5eead4; }
+    .callout-desc { color: #cbd5e1; }
+    .pill-staging { background: #7f1d1d; color: #fecaca; border-color: #ef4444; }
+    .pill-float { background: #134e4a; color: #ccfbf1; border-color: #14b8a6; }
+    .pill-warn { background: #78350f; color: #fef08a; border-color: #d97706; }
+    .pill-interchange { background: #451a03; color: #fef3c7; border-color: #f59e0b; }
+    .pill-neutral { background: #0f172a; color: #94a3b8; border-color: #475569; }
+    .schematic-hdr, .station-card-hdr, .stn-fac { background: #0f172a; border-color: #334155; }
+    .schematic-viewport { background: #0f172a; }
+    .fac-badge { background: #334155; color: #e2e8f0; }
+    .track-item { border-bottom-color: #334155; }
+    .track-industry { color: #cbd5e1; }
+    .track-rrs { color: #fef08a; }
+    .track-idler { color: #fca5a5; }
+    .badge-staging { background: #7f1d1d; color: #fecaca; border-color: #ef4444; }
+    .badge-float { background: #134e4a; color: #99f6e4; border-color: #14b8a6; }
+    .badge-interchange { background: #78350f; color: #fef3c7; border-color: #f59e0b; }
+    .badge-siding { background: #0c4a6e; color: #bae6fd; }
+    .badge-yard { background: #334155; color: #e2e8f0; }
+    .badge-industry { background: #064e3b; color: #a7f3d0; }
+    .badge-team { background: #4c1d95; color: #ddd6fe; }
+    .topology-svg > rect[fill="#ffffff"] { fill: #0f172a; stroke: #334155; }
+    .topology-svg rect[fill="#f8fafc"] { fill: #1e293b; }
+    .topology-svg rect[fill="#fef2f2"] { fill: #450a0a; }
+    .topology-svg rect[fill="#f0fdfa"] { fill: #042f2e; }
+    .topology-svg rect[fill="#fffbeb"] { fill: #451a03; }
+    .topology-svg line[stroke="#e2e8f0"], .topology-svg line[stroke="#cbd5e1"] { stroke: #334155; }
+    .topology-svg text[fill="#0f172a"], .topology-svg text[fill="#1e293b"] { fill: #f1f5f9; }
+    .topology-svg text[fill="#475569"] { fill: #94a3b8; }
+    .topology-svg text[fill="#1d4ed8"] { fill: #60a5fa; }
+    .topology-svg text[fill="#0369a1"] { fill: #38bdf8; }
+    .topology-svg text[fill="#991b1b"], .topology-svg text[fill="#b91c1c"] { fill: #fca5a5; }
+    .topology-svg text[fill="#115e59"], .topology-svg text[fill="#0f766e"] { fill: #5eead4; }
+    .topology-svg text[fill="#92400e"], .topology-svg text[fill="#b45309"] { fill: #fef3c7; }
+    .topology-svg text[fill="#065f46"] { fill: #a7f3d0; }
+  }
 
   @media print {
     body { background: #fff; color: #000; padding: 0; }
-    .controls-bar, .btn-group, .header-actions, .nav-btn { display: none !important; }
+    .controls-bar, .ops-page-header, .btn-group, .header-actions, .nav-btn { display: none !important; }
     .schematic-section, .stat-card, .station-card, .callout-box {
       border: 1px solid #ccc !important;
       background: #fff !important;
@@ -375,18 +450,14 @@
 </head>
 <body>
 
-<header class="controls-bar">
-  <div class="brand-group">
+<div class="ops-page-header">
+  <div class="ops-page-header-inner">
     <div>
-      <div class="brand-title">{{ layout.railroad_name }} &bull; Layout Topology Chart</div>
-      <div class="brand-sub">Division: {{ layout.division_name | default("Main Division") }} &bull; Era: {{ layout.era | default("October 1953") }}</div>
+      <h1 class="ops-page-title">Layout Topology</h1>
+      <div class="ops-page-sub">{{ layout.railroad_name }} &bull; {{ layout.division_name | default("Main Division") }} &bull; {{ layout.era | default("October 1953") }}</div>
     </div>
   </div>
-  <div class="btn-group">
-    <a href="/trainmaster" class="btn" style="background: #b45309; border-color: #f59e0b;">TrainMaster</a>
-    <a href="/" class="btn">&larr; Web Dashboard</a>
-  </div>
-</header>
+</div>
 
 <div class="container">
 
@@ -474,8 +545,8 @@
     {% endif %}
 
     {% if not layout.has_staging and not layout.has_car_float %}
-    <div class="callout-box" style="background: rgba(30, 41, 59, 0.4); border-color: #475569; grid-column: 1 / -1;">
-      <div class="callout-title" style="color: #cbd5e1;">
+    <div class="callout-box callout-interchange">
+      <div class="callout-title">
         <span>Classification &amp; Foreign Interchanges</span>
       </div>
       <p class="callout-desc">
@@ -483,11 +554,11 @@
       </p>
       <div class="callout-pills">
         {% for stn, trk in stats.interchange_tracks %}
-        <span class="pill" style="background: #451a03; color: #fef3c7; border: 1px solid #f59e0b;">
+        <span class="pill pill-interchange">
           {{ stn.name }}: {{ trk.name }} ({{ trk.connecting_railroads | join(', ') }})
         </span>
         {% else %}
-        <span class="pill" style="background: #1e293b; color: #94a3b8;">Point-to-point / local switching operation</span>
+        <span class="pill pill-neutral">Point-to-point / local switching operation</span>
         {% endfor %}
       </div>
     </div>
@@ -527,7 +598,7 @@
         <div style="text-align: right;">
           <div class="stn-mp">{% if stn.milepost is not none %}MP {{ "%.1f"|format(stn.milepost) }}{% else %}#{{ stn.order }}{% endif %}</div>
           {% if stn.train_order_office %}
-          <div style="font-size: 0.68rem; color: #f87171; font-weight: 700;">Open TO</div>
+          <div class="stn-to-flag">Open TO</div>
           {% endif %}
         </div>
       </div>
@@ -548,13 +619,13 @@
           <div class="track-main">
             <div class="track-name">{{ trk.name }}</div>
             {% if trk.industry_name %}
-            <div class="track-detail" style="color: #cbd5e1;">{{ trk.industry_name }}</div>
+            <div class="track-detail track-industry">{{ trk.industry_name }}</div>
             {% endif %}
             {% if trk.connecting_railroads %}
-            <div class="track-detail" style="color: #fef08a;">Connecting RRs: {{ trk.connecting_railroads | join(', ') }}</div>
+            <div class="track-detail track-rrs">Connecting RRs: {{ trk.connecting_railroads | join(', ') }}</div>
             {% endif %}
             {% if trk.idler_required %}
-            <div class="track-detail" style="color: #fca5a5; font-weight: 700;">Idler Flatcar Reach Required</div>
+            <div class="track-detail track-idler">Idler Flatcar Reach Required</div>
             {% endif %}
             {% if trk.commodities_received or trk.commodities_shipped %}
             <div class="track-detail">

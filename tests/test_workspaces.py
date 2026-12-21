@@ -281,3 +281,63 @@ def test_on_demand_output_dir_and_web_packet_export(tmp_path, monkeypatch):
     finally:
         server.CONFIGURED_PATHS.update(old_paths)
         server.clear_app_data_cache()
+
+
+def test_workspace_export_zip(tmp_path, monkeypatch):
+    import io
+    import pytest
+    import urllib.error
+    import urllib.parse
+    import zipfile
+
+    monkeypatch.setenv("OPSTOOLS_HOME", str(tmp_path))
+    created_dir = create_user_layout("Pacific Coast", template="starter")
+
+    old_paths = dict(server.CONFIGURED_PATHS)
+    try:
+        server.CONFIGURED_PATHS.update(
+            {"layout_dir": None, "layout": None, "roster": None, "traffic": None}
+        )
+        server.clear_app_data_cache()
+        with server.ThreadingOpsServer(("127.0.0.1", 0), server.OpsHttpHandler) as httpd:
+            port = httpd.server_address[1]
+            thread = threading.Thread(target=httpd.serve_forever, daemon=True)
+            thread.start()
+            base_url = f"http://127.0.0.1:{port}"
+            try:
+                # 1. Sample layout ZIP export
+                with urllib.request.urlopen(f"{base_url}/api/workspaces/export-zip?path=__sample__") as resp:
+                    assert resp.status == 200
+                    assert resp.headers.get("Content-Type") == "application/zip"
+                    assert "southern_pacific_sample.zip" in resp.headers.get("Content-Disposition", "")
+                    with zipfile.ZipFile(io.BytesIO(resp.read())) as zf:
+                        names = set(zf.namelist())
+                        assert "southern_pacific_sample/layout.yaml" in names
+                        assert "southern_pacific_sample/trains.yaml" in names
+                        assert "southern_pacific_sample/roster.yaml" in names
+                        assert "southern_pacific_sample/traffic.yaml" in names
+
+                # 2. User layout ZIP export
+                q = urllib.parse.urlencode({"path": str(created_dir)})
+                with urllib.request.urlopen(f"{base_url}/api/workspaces/export-zip?{q}") as resp:
+                    assert resp.status == 200
+                    assert resp.headers.get("Content-Type") == "application/zip"
+                    assert "Pacific_Coast.zip" in resp.headers.get("Content-Disposition", "")
+                    with zipfile.ZipFile(io.BytesIO(resp.read())) as zf:
+                        names = set(zf.namelist())
+                        assert "Pacific_Coast/layout.yaml" in names
+                        assert "Pacific_Coast/trains.yaml" in names
+                        assert "Pacific_Coast/roster.yaml" in names
+                        assert "Pacific_Coast/traffic.yaml" in names
+
+                # 3. Unauthorized / non-layout directory is rejected with 403
+                bad_dir = tmp_path.parent
+                q_bad = urllib.parse.urlencode({"path": str(bad_dir)})
+                with pytest.raises(urllib.error.HTTPError) as exc_info:
+                    urllib.request.urlopen(f"{base_url}/api/workspaces/export-zip?{q_bad}")
+                assert exc_info.value.code == 403
+            finally:
+                httpd.shutdown()
+    finally:
+        server.CONFIGURED_PATHS.update(old_paths)
+        server.clear_app_data_cache()

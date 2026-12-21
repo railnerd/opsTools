@@ -6,15 +6,16 @@
 <title>Mobile Conductor &bull; {{ sheet.train_id }}</title>
 <style>
   :root {
+    color-scheme: light dark;
     --primary: #1e3a8a;
     --sp-red: #b91c1c;
     --success: #15803d;
-    --bg: #0f172a;
-    --card-bg: #1e293b;
-    --card-done: #064e3b;
-    --text: #f8fafc;
-    --text-muted: #94a3b8;
-    --border: #334155;
+    --bg: #f1f5f9;
+    --card-bg: #ffffff;
+    --card-done: #ecfdf5;
+    --text: #0f172a;
+    --text-muted: #64748b;
+    --border: #e2e8f0;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body {
@@ -26,13 +27,13 @@
   }
 
   header {
-    background: #020617;
+    background: #0f172a;
     padding: 0.85rem 1rem;
     position: sticky;
     top: 0;
     z-index: 50;
-    border-bottom: 2px solid #334155;
-    box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+    border-bottom: 3px solid #d97706;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.15);
   }
   .header-top {
     display: flex;
@@ -51,7 +52,7 @@
   }
   .meta-sub {
     font-size: 0.8rem;
-    color: var(--text-muted);
+    color: #94a3b8;
     margin-top: 2px;
   }
 
@@ -85,13 +86,13 @@
     gap: 0.5rem;
     padding: 0.75rem 1rem;
     overflow-x: auto;
-    background: #090d16;
-    border-bottom: 1px solid #1e293b;
+    background: #ffffff;
+    border-bottom: 1px solid #e2e8f0;
   }
   .filter-btn {
-    background: #1e293b;
-    color: #cbd5e1;
-    border: 1px solid #334155;
+    background: #f8fafc;
+    color: #334155;
+    border: 1px solid #cbd5e1;
     padding: 0.4rem 0.8rem;
     border-radius: 20px;
     font-size: 0.8rem;
@@ -100,9 +101,9 @@
     cursor: pointer;
   }
   .filter-btn.active {
-    background: #0284c7;
+    background: #1e3a8a;
     color: white;
-    border-color: #38bdf8;
+    border-color: #1e3a8a;
   }
 
   /* Moves List */
@@ -111,25 +112,28 @@
     display: flex;
     flex-direction: column;
     gap: 0.85rem;
+    max-width: 900px;
+    margin: 0 auto;
   }
   .move-card {
     background: var(--card-bg);
-    border: 1.5px solid var(--border);
+    border: 1px solid var(--border);
     border-radius: 10px;
     padding: 1rem;
     display: flex;
     align-items: flex-start;
     gap: 1rem;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
     transition: all 0.2s;
   }
   .move-card.completed {
-    background: rgba(6, 78, 59, 0.4);
-    border-color: #059669;
-    opacity: 0.75;
+    background: var(--card-done);
+    border-color: #10b981;
+    opacity: 0.8;
   }
   .move-card.completed .car-num {
     text-decoration: line-through;
-    color: #a7f3d0;
+    color: #065f46;
   }
 
   /* Big Touch Checkbox */
@@ -141,12 +145,12 @@
     width: 32px;
     height: 32px;
     border-radius: 8px;
-    border: 2px solid #64748b;
+    border: 2px solid #94a3b8;
     display: flex;
     align-items: center;
     justify-content: center;
     cursor: pointer;
-    background: #0f172a;
+    background: #ffffff;
     transition: all 0.15s;
   }
   .move-card.completed .chk-box {
@@ -202,11 +206,11 @@
     font-size: 1.35rem;
     font-weight: 900;
     letter-spacing: 0.5px;
-    color: #fff;
+    color: #0f172a;
   }
   .car-kind-pill {
-    background: #334155;
-    color: #f1c40f;
+    background: #fef3c7;
+    color: #92400e;
     font-size: 0.75rem;
     font-weight: 800;
     padding: 1px 6px;
@@ -216,27 +220,28 @@
   .location-row {
     font-size: 0.95rem;
     font-weight: 700;
-    color: #e2e8f0;
+    color: #0f172a;
     margin-bottom: 2px;
   }
   .spot-tag {
-    color: #38bdf8;
+    color: #0369a1;
     font-weight: 600;
   }
   .dest-row {
     font-size: 0.8rem;
-    color: #94a3b8;
+    color: #475569;
   }
   .contents-row {
     margin-top: 4px;
     font-size: 0.85rem;
-    color: #cbd5e1;
-    background: rgba(0,0,0,0.25);
-    padding: 3px 6px;
+    color: #334155;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    padding: 4px 8px;
     border-radius: 4px;
   }
   .remarks-tag {
-    color: #f87171;
+    color: #b91c1c;
     font-style: italic;
     font-size: 0.8rem;
     margin-top: 2px;
@@ -248,58 +253,90 @@
     bottom: 0;
     left: 0;
     right: 0;
-    background: #020617;
-    border-top: 2px solid #1e293b;
+    background: #ffffff;
+    border-top: 1px solid #cbd5e1;
     padding: 0.75rem 1rem;
     display: flex;
     justify-content: space-between;
     align-items: center;
   }
   .btn-reset {
-    background: #334155;
-    color: #cbd5e1;
-    border: none;
+    background: #f1f5f9;
+    color: #0f172a;
+    border: 1px solid #cbd5e1;
     padding: 0.5rem 1rem;
     border-radius: 6px;
     font-weight: 600;
     font-size: 0.85rem;
     cursor: pointer;
   }
+  .footer-station { font-size: 0.85rem; color: #475569; font-weight: 600; }
+  .conductor-train-select {
+    background: #f8fafc;
+    color: #0f172a;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    padding: 0.35rem 0.6rem;
+    font-weight: 800;
+    font-size: 1rem;
+    max-width: 280px;
+  }
+  .conductor-progress { min-width: 220px; flex: 0 1 320px; }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0f172a;
+      --card-bg: #1e293b;
+      --card-done: rgba(6, 78, 59, 0.45);
+      --text: #f1f5f9;
+      --text-muted: #94a3b8;
+      --border: #334155;
+    }
+    .filter-bar { background: #0f172a; border-bottom-color: #334155; }
+    .filter-btn { background: #1e293b; color: #cbd5e1; border-color: #334155; }
+    .filter-btn.active { background: #2563eb; border-color: #3b82f6; color: #fff; }
+    .move-card.completed { border-color: #059669; }
+    .move-card.completed .car-num { color: #a7f3d0; }
+    .chk-box { background: #0f172a; border-color: #64748b; }
+    .car-num, .location-row { color: #f8fafc; }
+    .car-kind-pill { background: #334155; color: #fde68a; }
+    .spot-tag { color: #38bdf8; }
+    .dest-row, .footer-station { color: #94a3b8; }
+    .contents-row { background: #0f172a; border-color: #334155; color: #cbd5e1; }
+    .remarks-tag { color: #f87171; }
+    .footer-bar { background: #0f172a; border-top-color: #334155; }
+    .btn-reset { background: #334155; color: #f1f5f9; border-color: #475569; }
+    .conductor-train-select { background: #0f172a; color: #f8fafc; border-color: #334155; }
+  }
 </style>
 </head>
 <body>
 
-<header>
-  <div class="header-top">
+<div class="ops-page-header">
+  <div class="ops-page-header-inner">
     <div>
       {% if trains and trains|length > 1 %}
-      <select onchange="window.location.href='/conductor?train=' + encodeURIComponent(this.value)" style="background: #0f172a; color: #38bdf8; border: 1px solid #334155; border-radius: 4px; padding: 4px 6px; font-weight: 800; font-size: 0.95rem; margin-bottom: 2px; max-width: 250px;">
+      <select class="conductor-train-select" onchange="window.location.href='/conductor?train=' + encodeURIComponent(this.value)">
         {% for t in trains %}
         <option value="{{ t.name }}" {% if sheet.train_id == t.name %}selected{% endif %}>{{ t.name }}</option>
         {% endfor %}
       </select>
       {% else %}
-      <div class="train-title">{{ sheet.train_id }}</div>
+      <h1 class="ops-page-title">{{ sheet.train_id }}</h1>
       {% endif %}
-      <div class="meta-sub">Eng: {{ sheet.engine }} &bull; Cond: {{ sheet.conductor }}</div>
+      <div class="ops-page-sub">Eng: {{ sheet.engine }} &bull; Cond: {{ sheet.conductor }}</div>
     </div>
-    <div style="display: flex; gap: 0.75rem; align-items: center;">
-      <a href="/topology" class="back-link" style="color: #2dd4bf; font-weight: 700;">Topology</a>
-      <a href="/trainmaster" class="back-link" style="color: #f59e0b; font-weight: 700;">TrainMaster</a>
-      <a href="/" class="back-link">&larr; Dashboard</a>
-    </div>
-  </div>
-
-  <div class="progress-wrap">
-    <div class="progress-bar">
-      <div class="progress-fill" id="progressFill"></div>
-    </div>
-    <div class="progress-text">
-      <span id="progressSummary">0 of {{ sheet.moves|length }} moves completed</span>
-      <span id="progressPct">0%</span>
+    <div class="conductor-progress">
+      <div class="progress-bar">
+        <div class="progress-fill" id="progressFill"></div>
+      </div>
+      <div class="progress-text">
+        <span id="progressSummary">0 of {{ sheet.moves|length }} moves completed</span>
+        <span id="progressPct">0%</span>
+      </div>
     </div>
   </div>
-</header>
+</div>
 
 <div class="filter-bar">
   <button class="filter-btn active" onclick="filterMoves('all')">All ({{ sheet.moves|length }})</button>
@@ -352,7 +389,7 @@
 </main>
 
 <div class="footer-bar">
-  <span style="font-size: 0.85rem; color: #94a3b8;">{{ sheet.station }}</span>
+  <span class="footer-station">{{ sheet.station }}</span>
   <button class="btn-reset" onclick="resetAllMoves()">Reset Completed</button>
 </div>
 

@@ -6,6 +6,7 @@
 <title>opsTools - Visual Layout &amp; Traffic Editor</title>
 <style>
   :root {
+    color-scheme: light dark;
     --primary: #1e3a8a;
     --primary-hover: #1d4ed8;
     --accent: #d97706;
@@ -36,8 +37,6 @@
     gap: 0.75rem;
     border-bottom: 3px solid var(--accent);
   }
-  .brand { font-size: 1.2rem; font-weight: 800; }
-  .brand-sub { font-size: 0.82rem; color: #94a3b8; }
   .header-links { display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center; }
   .nav-btn {
     background: #334155;
@@ -121,7 +120,7 @@
   .dirty-badge:hover { background: #fde68a; }
   .dirty-badge.visible { display: inline-block; }
 
-  main { max-width: 1320px; margin: 1.25rem auto 3rem; padding: 0 1.25rem; }
+  main { max-width: 1280px; margin: 1.5rem auto 3rem; padding: 0 1.5rem; }
 
   .doctor-panel {
     background: #fff;
@@ -313,18 +312,57 @@
   .toast.show { display: block; }
   .toast.error { background: #991b1b; }
   .toast.ok { background: #15803d; }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --border: #334155;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+    }
+    .toolbar { background: #1e293b; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35); }
+    .btn-outline { background: #0f172a; color: #f1f5f9; border-color: #334155 !important; }
+    .btn-outline:hover { background: #334155; }
+    .btn-danger { background: #7f1d1d; color: #fecaca; }
+    .btn-danger:hover { background: #991b1b; }
+    .status-pill { background: #064e3b; color: #a7f3d0; }
+    .status-pill.warn { background: #78350f; color: #fde68a; }
+    .status-pill.err { background: #7f1d1d; color: #fecaca; }
+    .dirty-badge { background: #78350f; color: #fde68a; border-color: #d97706; }
+    .dirty-badge:hover { background: #92400e; }
+    .doctor-panel { background: #1e293b; }
+    .issue-row { background: #292009; }
+    .issue-row.error { background: #3b1219; }
+    .issue-fix { color: #cbd5e1; }
+    .tab-btn { background: #1e293b; color: #cbd5e1; }
+    .tab-btn.active { background: #0f172a; color: #60a5fa; border-color: #334155; border-bottom-color: #0f172a; }
+    .card-head { border-bottom-color: #334155; }
+    .field label { color: #cbd5e1; }
+    .field input, .field select, .field textarea { background: #0f172a; color: #f1f5f9; border-color: #334155; }
+    .track-box { background: #0f172a; border-color: #334155; }
+    table.edit-table th { background: #0f172a; color: #cbd5e1; }
+    table.edit-table td { border-bottom-color: #334155; }
+    table.edit-table input, table.edit-table select { background: #0f172a; color: #f1f5f9; border-color: #334155; }
+    .dropdown-menu { background: #1e293b; border-color: #334155; }
+    .dropdown-menu a:hover { background: #334155; }
+    .dropdown-sep { border-top-color: #334155; }
+    .modal { background: #1e293b; color: #f1f5f9; border: 1px solid #334155; }
+  }
 </style>
 </head>
 <body>
 
-<header>
-  <div>
-    <div class="brand">opsTools &bull; Visual Layout &amp; Traffic Editor</div>
-    <div class="brand-sub" id="save-path-hint">Edit stations, tracks, trains, cars, and waybills without touching raw YAML</div>
+<div class="ops-page-header">
+  <div class="ops-page-header-inner">
+    <div>
+      <h1 class="ops-page-title">Layout &amp; Traffic Editor</h1>
+      <div class="ops-page-sub" id="save-path-hint">Edit stations, tracks, trains, cars, and waybills without touching raw YAML</div>
+    </div>
   </div>
-  <div class="header-links">
-  </div>
-</header>
+</div>
 
 <div class="toolbar">
   <div class="toolbar-actions">
@@ -1312,108 +1350,6 @@ document.addEventListener("keydown", function (e) {
 });
 
 renderAll();
-
-async function loadEditorWorkspaces() {
-  const sel = document.getElementById("editor-workspace-select");
-  if (!sel) return;
-  try {
-    const resp = await fetch("/api/workspaces");
-    const data = await resp.json();
-    if (!resp.ok || !data.ok) return;
-    sel.innerHTML = "";
-    (data.workspaces || []).forEach(w => {
-      const opt = document.createElement("option");
-      opt.value = w.path;
-      opt.textContent = w.name;
-      if (w.path === data.active_path) opt.selected = true;
-      sel.appendChild(opt);
-    });
-    const hint = document.getElementById("editor-new-rr-hint");
-    if (hint && data.root) hint.textContent = `Saved in: ${data.root}`;
-  } catch (e) {}
-}
-
-async function switchEditorWorkspace(path) {
-  if (isDirty && !confirm("You have unsaved changes. Switch railroad anyway?")) {
-    loadEditorWorkspaces();
-    return;
-  }
-  try {
-    const resp = await fetch("/api/workspaces/select", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ path }),
-    });
-    const data = await resp.json();
-    if (resp.ok && data.ok) {
-      window.location.reload();
-    } else {
-      showToast(data.error || "Could not switch workspace", "error");
-    }
-  } catch (err) {
-    showToast("Switch error: " + err.message, "error");
-  }
-}
-
-function openNewRailroadModal() {
-  document.getElementById("editor-new-rr-name").value = "";
-  openModal("new-railroad-modal");
-  document.getElementById("editor-new-rr-name").focus();
-}
-
-async function createEditorRailroad() {
-  const name = (document.getElementById("editor-new-rr-name").value || "").trim();
-  const template = document.getElementById("editor-new-rr-template").value;
-  const sample = template === "sample";
-  if (!name) {
-    showToast("Please enter a railroad name.", "error");
-    return;
-  }
-  try {
-    const resp = await fetch("/api/workspaces/create", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name, template, sample }),
-    });
-    const data = await resp.json();
-    if (resp.ok && data.ok) {
-      clearDirty();
-      window.location.reload();
-    } else {
-      showToast(data.error || "Failed to create railroad", "error");
-    }
-  } catch (err) {
-    showToast("Create error: " + err.message, "error");
-  }
-}
-
-loadEditorWorkspaces();
 </script>
-
-<div class="modal-backdrop" id="new-railroad-modal">
-  <div class="modal">
-    <h3>Create New Railroad Workspace</h3>
-    <p id="editor-new-rr-hint" style="font-size: 0.84rem; color: #475569; margin-bottom: 0.85rem;">Saved in your Documents/opsTools folder.</p>
-    <div class="form-grid">
-      <div class="field wide">
-        <label>Railroad Name</label>
-        <input id="editor-new-rr-name" type="text" placeholder="e.g. Pacific Coast Branch">
-      </div>
-      <div class="field wide">
-        <label>Starting Template</label>
-        <select id="editor-new-rr-template">
-          <option value="blank">Truly Blank Railroad (Empty)</option>
-          <option value="starter">Minimal Starter Example (2 Stations)</option>
-          <option value="alameda">Alameda Switching Lead (1'&times;8' Shelf Layout)</option>
-          <option value="sample">Southern Pacific Full Sample</option>
-        </select>
-      </div>
-    </div>
-    <div style="display:flex; justify-content:flex-end; gap:0.5rem; margin-top:1.15rem;">
-      <button type="button" class="btn btn-outline" onclick="closeModal('new-railroad-modal')">Cancel</button>
-      <button type="button" class="btn btn-primary" onclick="createEditorRailroad()">Create Railroad</button>
-    </div>
-  </div>
-</div>
 </body>
 </html>

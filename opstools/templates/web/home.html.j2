@@ -5,11 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>OpsTools</title>
 <style>
+  :root { color-scheme: light dark; }
   * { box-sizing: border-box; }
   body { margin: 0; background: #f1f5f9; color: #0f172a; font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
-  .wrap { max-width: 1100px; margin: 0 auto; padding: 2rem 1.25rem 3rem; }
-  h1 { margin: 0 0 .25rem; font-size: 1.7rem; }
-  .lede { color: #475569; margin: 0 0 1.75rem; max-width: 720px; line-height: 1.5; }
+  .wrap { max-width: 1280px; margin: 0 auto; padding: 1.5rem 1.5rem 3rem; }
   h2 { font-size: .8rem; text-transform: uppercase; letter-spacing: .8px; color: #64748b; margin: 2rem 0 .75rem; }
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 1rem; }
   .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.1rem 1.15rem; display: flex; flex-direction: column; gap: .55rem; }
@@ -35,18 +34,43 @@
   .modal label { display: block; font-size: .76rem; font-weight: 700; text-transform: uppercase; color: #475569; margin: .75rem 0 .25rem; }
   .modal input, .modal select { width: 100%; padding: .5rem .65rem; border: 1px solid #cbd5e1; border-radius: 6px; font-size: .9rem; }
   .modal .row { display: flex; justify-content: flex-end; gap: .5rem; margin-top: 1.15rem; }
-  #toast { position: fixed; right: 1.25rem; bottom: 1.25rem; background: #0f172a; color: #fff; padding: .7rem 1rem; border-radius: 8px; display: none; font-size: .85rem; }
+  @media (prefers-color-scheme: dark) {
+    body { background: #0f172a; color: #f1f5f9; }
+    .desc { color: #cbd5e1; }
+    h2, .meta, .empty { color: #94a3b8; }
+    .card { background: #1e293b; border-color: #334155; }
+    .card.active { border-color: #3b82f6; box-shadow: 0 0 0 2px rgba(59,130,246,.3); }
+    .card.new { background: #162032; border-color: #475569; }
+    .badge { background: #1e3a8a; color: #bfdbfe; }
+    .badge.gray { background: #334155; color: #cbd5e1; }
+    .stats { color: #cbd5e1; }
+    .stats b { color: #f8fafc; }
+    .err { color: #fca5a5; }
+    .btn { background: #0f172a; border-color: #334155; color: #f1f5f9; }
+    .btn:hover { background: #334155; }
+    .btn.primary { background: #2563eb; border-color: #3b82f6; color: #fff; }
+    .btn.primary:hover { background: #1d4ed8; }
+    .modal .box { background: #1e293b; color: #f1f5f9; border: 1px solid #334155; }
+    .modal label { color: #cbd5e1; }
+    .modal input, .modal select { background: #0f172a; border-color: #334155; color: #f1f5f9; }
+  }
 </style>
 </head>
 <body>
-<div class="wrap">
-  <h1>Your Layouts</h1>
-  <p class="lede">Choose a layout to edit or print paperwork for, or start a new one. Each layout is a folder of plain YAML files in <span id="root-path">your Documents/opsTools folder</span>.</p>
-
-  <div class="grid" id="layout-grid"><div class="empty">Loading layouts&hellip;</div></div>
-  <div class="toolbar">
-    <button type="button" class="btn" onclick="chooseFolder()">Open a layout folder elsewhere&hellip;</button>
+<div class="ops-page-header">
+  <div class="ops-page-header-inner">
+    <div>
+      <h1 class="ops-page-title">Your Layouts</h1>
+      <div class="ops-page-sub">Choose a layout to edit or print paperwork for, or start a new one. Stored in <span id="root-path">your Documents/opsTools folder</span>.</div>
+    </div>
+    <div class="ops-page-actions">
+      <button type="button" class="ops-btn" onclick="chooseFolder()">Open Folder&hellip;</button>
+      <button type="button" class="ops-btn ops-btn-primary" onclick="openNew()">+ New Layout</button>
+    </div>
   </div>
+</div>
+<div class="wrap">
+  <div class="grid" id="layout-grid"><div class="empty">Loading layouts&hellip;</div></div>
 
   <h2>Start from an example</h2>
   <div class="grid">
@@ -55,7 +79,7 @@
       <div class="desc">A 1&prime; &times; 8&prime; shelf switching layout. The example used in the Small Shelf Layout Tutorial.</div>
       <div class="actions"><button type="button" class="btn" onclick="newFrom('alameda','Alameda Switching Lead')">Create a copy</button></div>
     </div>
-    <div class="card">
+    <div class="card" id="example-sp-card">
       <h3>Southern Pacific Full Sample</h3>
       <div class="desc">A larger division with stations, trains, car floats, staging, and a full traffic file.</div>
       <div class="actions"><button type="button" class="btn" onclick="newFrom('sample','Southern Pacific Sample')">Create a copy</button></div>
@@ -87,11 +111,9 @@
     </div>
   </div>
 </div>
-<div id="toast"></div>
 
 <script>
 function esc(s) { var d = document.createElement('div'); d.textContent = s == null ? '' : String(s); return d.innerHTML; }
-function toast(msg) { var t = document.getElementById('toast'); t.textContent = msg; t.style.display = 'block'; setTimeout(function () { t.style.display = 'none'; }, 3500); }
 async function post(url, body) {
   var r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) });
   var d = await r.json();
@@ -141,22 +163,29 @@ function card(w, active, summ) {
   h += '<div class="actions">' +
     '<button class="btn primary" onclick="openLayout(' + p + ',\'/editor\')">Edit</button>' +
     '<button class="btn" onclick="openLayout(' + p + ',\'/print\')">Print Paperwork</button>' +
-    '<button class="btn" onclick="openLayout(' + p + ',\'/print?export=1\')">Export</button></div></div>';
+    '<a class="btn" href="/api/workspaces/export-zip?path=' + encodeURIComponent(w.path) + '">Export ZIP</a></div></div>';
   return h;
 }
 async function load() {
   var grid = document.getElementById('layout-grid');
   try {
-    var ws = await (await fetch('/api/workspaces')).json();
+    var wsPromise = fetch('/api/workspaces').then(function (r) { return r.json(); });
+    var smPromise = fetch('/api/workspaces/summaries').then(function (r) { return r.json(); });
+    var ws = await wsPromise;
     document.getElementById('root-path').textContent = ws.root || 'your Documents/opsTools folder';
     document.getElementById('new-hint').textContent = 'Saved in: ' + (ws.root || '');
-    var html = (ws.workspaces || []).map(function (w) { return card(w, w.path === ws.active_path, null); }).join('');
-    html += '<div class="card new"><h3>New layout</h3><div class="desc">Start blank or from an example.</div><div class="actions"><button class="btn primary" onclick="openNew()">+ New Layout</button></div></div>';
-    grid.innerHTML = html;
-    var sm = await (await fetch('/api/workspaces/summaries')).json();
-    html = (ws.workspaces || []).map(function (w) { return card(w, w.path === ws.active_path, (sm.summaries || {})[w.path]); }).join('');
-    html += '<div class="card new"><h3>New layout</h3><div class="desc">Start blank or from an example.</div><div class="actions"><button class="btn primary" onclick="openNew()">+ New Layout</button></div></div>';
-    grid.innerHTML = html;
+    var allWs = ws.workspaces || [];
+    var hasUserLayouts = allWs.some(function (w) { return !w.is_sample; });
+    var visibleWs = allWs.filter(function (w) { return !w.is_sample || w.path === ws.active_path || !hasUserLayouts; });
+    var spCard = document.getElementById('example-sp-card');
+    if (spCard) {
+      var sampleShown = visibleWs.some(function (w) { return w.path === '__sample__'; });
+      spCard.style.display = sampleShown ? 'none' : '';
+    }
+    var newCard = '<div class="card new"><h3>New layout</h3><div class="desc">Start blank or from an example.</div><div class="actions"><button class="btn primary" onclick="openNew()">+ New Layout</button></div></div>';
+    grid.innerHTML = visibleWs.map(function (w) { return card(w, w.path === ws.active_path, null); }).join('') + newCard;
+    var sm = await smPromise;
+    grid.innerHTML = visibleWs.map(function (w) { return card(w, w.path === ws.active_path, (sm.summaries || {})[w.path]); }).join('') + newCard;
   } catch (e) { grid.innerHTML = '<div class="empty">Could not load layouts: ' + esc(e.message) + '</div>'; }
 }
 document.addEventListener('DOMContentLoaded', load);

@@ -3,24 +3,25 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>TrainMaster Dashboard &bull; {{ layout.name }}</title>
+<title>TrainMaster Dashboard &bull; {{ layout.railroad_name }}</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Special+Elite&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <noscript><link href="https://fonts.googleapis.com/css2?family=Special+Elite&display=swap" rel="stylesheet"></noscript>
 <style>
   :root {
+    color-scheme: light dark;
     --primary: #1e3a8a;
     --sp-red: #b91c1c;
     --success: #15803d;
     --warning: #b45309;
-    --bg: #090d16;
-    --card-bg: #131b2e;
-    --card-border: #1e293b;
-    --text: #f8fafc;
-    --text-muted: #94a3b8;
-    --accent: #38bdf8;
-    --gold: #f59e0b;
+    --bg: #f1f5f9;
+    --card-bg: #ffffff;
+    --card-border: #e2e8f0;
+    --text: #0f172a;
+    --text-muted: #64748b;
+    --accent: #1e3a8a;
+    --gold: #d97706;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body {
@@ -33,13 +34,13 @@
 
   /* Header */
   header {
-    background: #020617;
+    background: #0f172a;
     padding: 0.9rem 1.25rem;
     position: sticky;
     top: 0;
     z-index: 50;
-    border-bottom: 2px solid #334155;
-    box-shadow: 0 4px 10px rgba(0,0,0,0.5);
+    border-bottom: 3px solid #d97706;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.15);
   }
   .header-content {
     max-width: 1400px;
@@ -73,7 +74,7 @@
   }
   .tm-sub {
     font-size: 0.78rem;
-    color: var(--text-muted);
+    color: #94a3b8;
   }
   .header-actions {
     display: flex;
@@ -102,12 +103,25 @@
     border-color: #38bdf8;
   }
   .btn-hdr-primary:hover { background: #0369a1; }
+  .btn-card {
+    background: #f8fafc;
+    color: #0f172a;
+    border: 1px solid #cbd5e1;
+    padding: 3px 8px;
+    border-radius: 5px;
+    font-size: 0.72rem;
+    font-weight: 600;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+  }
+  .btn-card:hover { background: #e2e8f0; }
 
   /* Main Container */
   main {
-    max-width: 1400px;
-    margin: 1.25rem auto;
-    padding: 0 1rem;
+    max-width: 1280px;
+    margin: 1.5rem auto;
+    padding: 0 1.5rem;
     display: flex;
     flex-direction: column;
     gap: 1.5rem;
@@ -127,6 +141,7 @@
     display: flex;
     flex-direction: column;
     gap: 0.25rem;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
   }
   .metric-label {
     font-size: 0.72rem;
@@ -156,7 +171,7 @@
   .section-title {
     font-size: 1.05rem;
     font-weight: 800;
-    color: #e2e8f0;
+    color: #0f172a;
     display: flex;
     align-items: center;
     gap: 0.5rem;
@@ -171,16 +186,17 @@
   }
   .train-card {
     background: var(--card-bg);
-    border: 1.5px solid var(--card-border);
+    border: 1px solid var(--card-border);
     border-radius: 10px;
     padding: 1.1rem;
     display: flex;
     flex-direction: column;
     gap: 0.75rem;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
     transition: border-color 0.2s;
   }
   .train-card:hover {
-    border-color: #38bdf8;
+    border-color: #2563eb;
   }
   .train-card-top {
     display: flex;
@@ -191,7 +207,7 @@
   .train-id {
     font-size: 1.05rem;
     font-weight: 800;
-    color: #38bdf8;
+    color: #1e3a8a;
   }
   .train-class {
     font-size: 0.7rem;
@@ -205,15 +221,16 @@
     border-radius: 4px;
     text-transform: uppercase;
   }
-  .status-active { background: #065f46; color: #a7f3d0; }
-  .status-staging { background: #1e3a8a; color: #bfdbfe; }
-  .status-yard { background: #475569; color: #f1f5f9; }
+  .status-active { background: #dcfce7; color: #166534; }
+  .status-staging { background: #dbeafe; color: #1e40af; }
+  .status-yard { background: #f1f5f9; color: #475569; }
 
   .train-crew {
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 0.4rem;
-    background: rgba(0,0,0,0.25);
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
     padding: 0.6rem 0.75rem;
     border-radius: 6px;
     font-size: 0.78rem;
@@ -227,19 +244,19 @@
   }
   .crew-item span:last-child {
     font-weight: 600;
-    color: #e2e8f0;
+    color: #0f172a;
   }
 
   /* Progress in Train Card */
   .progress-bar-wrap {
-    background: #0f172a;
+    background: #e2e8f0;
     height: 8px;
     border-radius: 4px;
     overflow: hidden;
   }
   .progress-bar-fill {
     height: 100%;
-    background: linear-gradient(90deg, #0284c7, #22c55e);
+    background: linear-gradient(90deg, #0284c7, #16a34a);
     border-radius: 4px;
     transition: width 0.3s ease;
   }
@@ -257,9 +274,9 @@
   }
   .btn-train {
     flex: 1;
-    background: #1e293b;
-    color: #e2e8f0;
-    border: 1px solid #334155;
+    background: #f8fafc;
+    color: #0f172a;
+    border: 1px solid #cbd5e1;
     padding: 0.5rem;
     border-radius: 6px;
     font-size: 0.78rem;
@@ -268,13 +285,13 @@
     text-decoration: none;
     transition: background 0.15s;
   }
-  .btn-train:hover { background: #334155; color: white; }
+  .btn-train:hover { background: #e2e8f0; color: #0f172a; }
   .btn-train-conductor {
-    background: #0284c7;
+    background: #1e3a8a;
     color: white;
-    border-color: #0284c7;
+    border-color: #1e3a8a;
   }
-  .btn-train-conductor:hover { background: #0369a1; }
+  .btn-train-conductor:hover { background: #1e40af; color: white; }
 
   /* 2-Column lower layout: Yard & Marine vs Alerts & Bad Orders */
   .grid-two-col {
@@ -285,12 +302,13 @@
 
   .panel-box {
     background: var(--card-bg);
-    border: 1.5px solid var(--card-border);
+    border: 1px solid var(--card-border);
     border-radius: 10px;
     padding: 1.1rem;
     display: flex;
     flex-direction: column;
     gap: 0.85rem;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
   }
 
   /* Bad Orders Table */
@@ -302,21 +320,21 @@
   .bo-table th, .yard-table th {
     text-align: left;
     padding: 6px 8px;
-    background: #0f172a;
-    color: var(--text-muted);
+    background: #f8fafc;
+    color: #475569;
     font-size: 0.7rem;
     text-transform: uppercase;
     font-weight: 800;
-    border-bottom: 1px solid #334155;
+    border-bottom: 1px solid #e2e8f0;
   }
   .bo-table td, .yard-table td {
     padding: 8px;
-    border-bottom: 1px solid rgba(255,255,255,0.05);
+    border-bottom: 1px solid #e2e8f0;
     vertical-align: middle;
   }
   .bo-tag {
-    background: #991b1b;
-    color: #fecaca;
+    background: #fee2e2;
+    color: #991b1b;
     padding: 2px 6px;
     border-radius: 3px;
     font-size: 0.68rem;
@@ -327,8 +345,8 @@
 
   /* Marine Balance Pill */
   .marine-card {
-    background: rgba(11, 61, 145, 0.15);
-    border: 1px solid #1e3a8a;
+    background: #f0f9ff;
+    border: 1px solid #bae6fd;
     border-radius: 8px;
     padding: 0.85rem 1rem;
     display: flex;
@@ -336,12 +354,12 @@
     align-items: center;
   }
   .marine-status-ok {
-    color: #86efac;
+    color: #15803d;
     font-weight: 700;
     font-size: 0.82rem;
   }
   .marine-status-warn {
-    color: #fca5a5;
+    color: #b91c1c;
     font-weight: 700;
     font-size: 0.82rem;
   }
@@ -349,28 +367,68 @@
   .typewriter {
     font-family: "Special Elite", "American Typewriter", monospace;
   }
+  .legend-pct { font-weight: 700; color: #1e3a8a; }
+  .marine-title { font-size: 0.85rem; font-weight: 800; color: #0f172a; }
+  .marine-sub { font-size: 0.75rem; color: #475569; margin-top: 2px; }
+  .marine-tons { font-size: 0.72rem; color: #334155; }
+  .yard-trk-name { font-weight: 700; color: #0f172a; }
+  .yard-trk-assign { color: #1e40af; }
+  .bo-car-id { font-weight: 700; color: #991b1b; white-space: nowrap; }
+  .bo-station { color: #0f172a; }
+  .bo-defect { font-size: 0.75rem; color: #334155; }
+  .tm-tip { background: #fffbeb; border: 1px solid #fde68a; padding: 0.75rem 1rem; border-radius: 6px; font-size: 0.75rem; color: #475569; margin-top: auto; }
+  .tm-tip strong { color: #b45309; }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0f172a;
+      --card-bg: #1e293b;
+      --card-border: #334155;
+      --text: #f1f5f9;
+      --text-muted: #94a3b8;
+      --accent: #38bdf8;
+    }
+    .section-title, .crew-item span:last-child, .marine-title, .yard-trk-name, .bo-station { color: #f8fafc; }
+    .train-id, .legend-pct { color: #38bdf8; }
+    .train-card:hover { border-color: #38bdf8; }
+    .status-active { background: #065f46; color: #a7f3d0; }
+    .status-staging { background: #1e3a8a; color: #bfdbfe; }
+    .status-yard { background: #334155; color: #cbd5e1; }
+    .train-crew { background: #0f172a; border-color: #334155; }
+    .progress-bar-wrap { background: #0f172a; }
+    .btn-train, .btn-card { background: #0f172a; color: #f1f5f9; border-color: #334155; }
+    .btn-train:hover, .btn-card:hover { background: #334155; color: #fff; }
+    .btn-train-conductor { background: #2563eb; border-color: #3b82f6; color: #fff; }
+    .btn-train-conductor:hover { background: #1d4ed8; }
+    .bo-table th, .yard-table th { background: #0f172a; color: #94a3b8; border-bottom-color: #334155; }
+    .bo-table td, .yard-table td { border-bottom-color: #334155; }
+    .bo-tag { background: #991b1b; color: #fecaca; }
+    .bo-car-id { color: #fecaca; }
+    .bo-defect, .marine-sub, .marine-tons { color: #cbd5e1; }
+    .yard-trk-assign { color: #93c5fd; }
+    .marine-card { background: rgba(30, 58, 138, 0.25); border-color: #1d4ed8; }
+    .marine-status-ok { color: #86efac; }
+    .marine-status-warn { color: #fca5a5; }
+    .tm-tip { background: #0f172a; border-color: #334155; color: #94a3b8; }
+    .tm-tip strong { color: #f59e0b; }
+  }
 </style>
 </head>
 <body>
 
-<header>
-  <div class="header-content">
-    <div class="title-group">
-      <span class="badge-tm">TrainMaster</span>
-      <div>
-        <div class="tm-title">{{ layout.division_name | default("Coast Division") }} Master Operating Control</div>
-        <div class="tm-sub">{{ layout.name }} &bull; Session Date: {{ layout.session_date | default("CURRENT SESSION") }}</div>
-      </div>
+<div class="ops-page-header">
+  <div class="ops-page-header-inner">
+    <div>
+      <h1 class="ops-page-title">TrainMaster</h1>
+      <div class="ops-page-sub">{{ layout.division_name | default("Coast Division") }} Master Operating Control &bull; {{ layout.railroad_name }} &bull; {{ layout.session_date | default("CURRENT SESSION") }}</div>
     </div>
-    <div class="header-actions">
-      <a href="/" class="btn-hdr">&larr; Web Dashboard</a>
-      <a href="/topology" class="btn-hdr" style="color: #2dd4bf; border-color: #0f766e;">Topology</a>
-      <a href="/print/train-sheet" target="_blank" class="btn-hdr">Dispatcher Train Sheet</a>
-      <a href="/print/timetable" target="_blank" class="btn-hdr">Timetable</a>
-      <button onclick="location.reload()" class="btn-hdr btn-hdr-primary">&#8635; Refresh Live</button>
+    <div class="ops-page-actions">
+      <a href="/print/train-sheet" target="_blank" class="ops-btn">Dispatcher Train Sheet</a>
+      <a href="/print/timetable" target="_blank" class="ops-btn">Timetable</a>
+      <button onclick="location.reload()" class="ops-btn ops-btn-primary">&#8635; Refresh Live</button>
     </div>
   </div>
-</header>
+</div>
 
 <main>
 
@@ -454,7 +512,7 @@
         <div>
           <div class="progress-legend">
             <span id="legend-moves-{{ loop.index }}">Switching Moves</span>
-            <span id="legend-pct-{{ loop.index }}" style="font-weight: 700; color: #38bdf8;">0%</span>
+            <span id="legend-pct-{{ loop.index }}" class="legend-pct">0%</span>
           </div>
           <div class="progress-bar-wrap" style="margin-top: 4px;">
             <div class="progress-bar-fill" id="pbar-{{ loop.index }}" style="width: 0%;"></div>
@@ -486,15 +544,15 @@
         <h3 class="section-title">
           <span>{% if layout.has_car_float %}Marine &amp; Yard Terminal Status{% else %}Classification Yard Status{% endif %}</span>
         </h3>
-        <a href="/print/yardlist" target="_blank" class="btn-hdr" style="padding: 3px 8px; font-size: 0.72rem;">Print Form 2605</a>
+        <a href="/print/yardlist" target="_blank" class="btn-card">Print Form 2605</a>
       </div>
 
       <!-- Marine Transfer Bar -->
       {% if layout.has_car_float and float_manifest %}
       <div class="marine-card">
         <div>
-          <div style="font-size: 0.85rem; font-weight: 800; color: #fff;">{{ float_manifest.float_name }} &bull; {{ float_manifest.tugboat }}</div>
-          <div style="font-size: 0.75rem; color: #94a3b8; margin-top: 2px;">
+          <div class="marine-title">{{ float_manifest.float_name }} &bull; {{ float_manifest.tugboat }}</div>
+          <div class="marine-sub">
             Apron: {{ float_manifest.apron_track }} &bull; Departure: {{ float_manifest.departure_time }}
           </div>
         </div>
@@ -502,7 +560,7 @@
           <div class="{% if float_manifest.is_balanced %}marine-status-ok{% else %}marine-status-warn{% endif %}">
             {% if float_manifest.is_balanced %}&#10004; SAFE TRIM{% else %}&#9888; LIST ALERT{% endif %}
           </div>
-          <div style="font-size: 0.72rem; color: #cbd5e1;">Port: {{ float_manifest.total_port_tons }}t | Stbd: {{ float_manifest.total_starboard_tons }}t</div>
+          <div class="marine-tons">Port: {{ float_manifest.total_port_tons }}t | Stbd: {{ float_manifest.total_starboard_tons }}t</div>
         </div>
       </div>
       {% endif %}
@@ -521,10 +579,10 @@
         <tbody>
           {% for trk in yard_sheet.tracks %}
           <tr>
-            <td style="font-weight: 700; color: #e2e8f0;">{{ trk.name }}</td>
+            <td class="yard-trk-name">{{ trk.name }}</td>
             <td style="color: var(--text-muted); font-size: 0.72rem;">{{ trk.track_type | upper }}</td>
             <td>{{ trk.capacity }}</td>
-            <td style="color: #93c5fd;">{{ trk.assignment }}</td>
+            <td class="yard-trk-assign">{{ trk.assignment }}</td>
             <td style="text-align: right; font-weight: 700;">{{ trk.car_count }}</td>
           </tr>
           {% endfor %}
@@ -538,7 +596,7 @@
         <h3 class="section-title">
           <span>Bad Order Slips &amp; Rip Track Holds</span>
         </h3>
-        <a href="/print/bad-orders" target="_blank" class="btn-hdr" style="padding: 3px 8px; font-size: 0.72rem;">Print Form 156</a>
+        <a href="/print/bad-orders" target="_blank" class="btn-card">Print Form 156</a>
       </div>
 
       {% if bad_orders %}
@@ -554,11 +612,11 @@
         <tbody>
           {% for bo in bad_orders %}
           <tr>
-            <td class="typewriter" style="font-weight: 700; color: #fecaca; white-space: nowrap;">
+            <td class="typewriter bo-car-id">
               {{ bo.reporting_marks }} {{ bo.car_number }}
             </td>
-            <td style="color: #e2e8f0;">{{ bo.station_set_out }}</td>
-            <td style="font-size: 0.75rem; color: #cbd5e1;">{{ bo.defect }}</td>
+            <td class="bo-station">{{ bo.station_set_out }}</td>
+            <td class="bo-defect">{{ bo.defect }}</td>
             <td><span class="bo-tag">Rip Track</span></td>
           </tr>
           {% endfor %}
@@ -570,8 +628,8 @@
       </div>
       {% endif %}
 
-      <div style="background: rgba(0,0,0,0.25); padding: 0.75rem 1rem; border-radius: 6px; font-size: 0.75rem; color: #94a3b8; margin-top: auto;">
-        <strong style="color: #f59e0b;">TrainMaster Tip:</strong> Cars with Form 156 bad order slips remain on the Rip Track until cleared and signed off by the car inspector. Use the Conductor view to inspect setout moves.
+      <div class="tm-tip">
+        <strong>TrainMaster Tip:</strong> Cars with Form 156 bad order slips remain on the Rip Track until cleared and signed off by the car inspector. Use the Conductor view to inspect setout moves.
       </div>
     </div>
 

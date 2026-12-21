@@ -1,10 +1,13 @@
 import http.server
+import io
 import json
+import re
 import shutil
 import socketserver
 import subprocess
 import sys
 import threading
+import zipfile
 from pathlib import Path
 from typing import Optional
 from urllib.parse import urlparse, parse_qs
@@ -74,7 +77,6 @@ from opstools.discovery import (
     resolve_cache_dir,
     resolve_layout_files,
     summarize_layout_dir,
-    resolve_output_dir,
     resolve_trains_file,
     set_last_active_layout_dir,
 )
@@ -379,7 +381,7 @@ class OpsHttpHandler(http.server.BaseHTTPRequestHandler):
         env = WEB_JINJA_ENV
 
         try:
-            if path in ("/", "/api/workspaces", "/api/workspaces/summaries"):
+            if path in ("/", "/api/workspaces", "/api/workspaces/summaries", "/api/workspaces/export-zip"):
                 data = {}
             else:
                 data = load_app_data()
@@ -392,6 +394,8 @@ class OpsHttpHandler(http.server.BaseHTTPRequestHandler):
                 self._send_html(self._with_nav(html, "/print"))
             elif path == "/api/workspaces/summaries":
                 self._send_json(self._build_summaries_payload())
+            elif path == "/api/workspaces/export-zip":
+                self._handle_workspace_export_zip(query)
             elif path in ("/editor", "/builder", "/setup"):
                 self._serve_editor(env, data)
             elif path in ("/simulator", "/sleeve-simulator", "/docs/simulator"):
@@ -638,7 +642,7 @@ class OpsHttpHandler(http.server.BaseHTTPRequestHandler):
                     self.end_headers()
                     self.wfile.write(encoded)
                 else:
-                    self._send_html(self._with_nav(content, "/topology") if path == "/topology" else content)
+                    self._send_html(self._with_nav(content, "/topology") if path in ("/topology", "/schematic", "/track-chart") else content)
             else:
                 self.send_error(404, f"Path not found: {self.path}")
         except Exception as e:
@@ -1011,11 +1015,27 @@ class OpsHttpHandler(http.server.BaseHTTPRequestHandler):
         nav = (
             "<style>.opsnav{display:flex;align-items:center;gap:.25rem;flex-wrap:wrap;background:#0b1220;"
             "padding:.35rem .9rem;font:600 13px -apple-system,Segoe UI,Roboto,sans-serif;border-bottom:1px solid #1e293b}"
-            ".opsnav .brand{color:#f8fafc;font-weight:800;margin-right:.8rem;text-decoration:none;letter-spacing:.3px}"
+            ".opsnav .brand{color:#f8fafc;font-size:13px;font-weight:800;margin-right:.8rem;text-decoration:none;letter-spacing:.3px}"
             ".opsnav a{color:#cbd5e1;text-decoration:none;padding:.3rem .65rem;border-radius:5px}"
             ".opsnav a:hover{background:#1e293b;color:#fff}.opsnav a.active{background:#2563eb;color:#fff}"
             ".opsnav .sp{flex:1}.opsnav a.opsnav-layout{border:1px solid #334155;color:#e2e8f0}"
-            "@media print{.opsnav{display:none!important}}</style>"
+            ".ops-page-header{background:#fff;border-bottom:1px solid #e2e8f0}"
+            ".ops-page-header-inner{max-width:1280px;margin:0 auto;padding:1rem 1.5rem;display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap}"
+            ".ops-page-title{font-size:1.35rem;font-weight:800;margin:0;color:#0f172a;letter-spacing:-.01em;line-height:1.2}"
+            ".ops-page-sub{font-size:.85rem;color:#64748b;margin-top:.2rem}"
+            ".ops-page-actions{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap}"
+            ".ops-btn{padding:.45rem .85rem;border-radius:6px;font-size:.82rem;font-weight:600;border:1px solid #cbd5e1;background:#fff;color:#0f172a;text-decoration:none;cursor:pointer;display:inline-flex;align-items:center;gap:.35rem}"
+            ".ops-btn:hover{background:#f1f5f9}"
+            ".ops-btn-primary{background:#1e3a8a;border-color:#1e3a8a;color:#fff}.ops-btn-primary:hover{background:#1e40af}"
+            ".ops-btn-success{background:#15803d;border-color:#15803d;color:#fff}.ops-btn-success:hover{background:#166534}"
+            "@media (prefers-color-scheme:dark){"
+            ".ops-page-header{background:#1e293b;border-bottom-color:#334155}"
+            ".ops-page-title{color:#f8fafc}.ops-page-sub{color:#94a3b8}"
+            ".ops-btn{background:#0f172a;border-color:#334155;color:#f1f5f9}.ops-btn:hover{background:#334155}"
+            ".ops-btn-primary{background:#2563eb;border-color:#3b82f6;color:#fff}.ops-btn-primary:hover{background:#1d4ed8}"
+            ".ops-btn-success{background:#16a34a;border-color:#22c55e;color:#fff}.ops-btn-success:hover{background:#15803d}"
+            "}"
+            "@media print{.opsnav,.ops-page-header{display:none!important}}</style>"
             f'<nav class="opsnav"><a class="brand" href="/">OpsTools</a>{links}<span class="sp"></span>{active}</nav>'
         )
         return _re.sub(r"(<body[^>]*>)", lambda m: m.group(1) + nav, html, count=1)
@@ -1099,6 +1119,59 @@ class OpsHttpHandler(http.server.BaseHTTPRequestHandler):
         payload["created_path"] = str(new_dir)
         payload["created_name"] = new_dir.name
         self._send_json(payload)
+
+    def _handle_workspace_export_zip(self, query: dict):
+        """Package a layout's YAML files into a downloadable .zip archive."""
+        target = str((query.get("path") or [""])[0] or "").strip()
+        buf = io.BytesIO()
+
+        if not target or target == "__sample__":
+            l_path, r_path, t_path = resolve_layout_files(layout_dir=str(SAMPLE_LAYOUT_DIR))
+            layout = load_layout_file(l_path)
+            cars = load_roster_file(r_path)
+            traffic = load_traffic_bundle(t_path)
+            layout_dump = layout.model_dump(exclude_none=True, mode="json")
+            trains_dump = layout_dump.pop("trains", [])
+            slug = "southern_pacific_sample"
+            with zipfile.ZipFile(buf, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+                zf.writestr(f"{slug}/layout.yaml", yaml.safe_dump(layout_dump, sort_keys=False))
+                zf.writestr(f"{slug}/trains.yaml", yaml.safe_dump({"trains": trains_dump}, sort_keys=False))
+                zf.writestr(
+                    f"{slug}/roster.yaml",
+                    yaml.safe_dump({"cars": [c.model_dump(exclude_none=True, mode="json") for c in cars]}, sort_keys=False),
+                )
+                traffic_payload = {
+                    "waybills": [w.model_dump(exclude_none=True, mode="json") for w in traffic["waybills"]],
+                    "empty_cars": [e.model_dump(exclude_none=True, mode="json") for e in traffic["empty_cars"]],
+                    "bad_orders": [b.model_dump(exclude_none=True, mode="json") for b in traffic["bad_orders"]],
+                    "overlay_slips": [o.model_dump(exclude_none=True, mode="json") for o in traffic["overlay_slips"]],
+                }
+                zf.writestr(f"{slug}/traffic.yaml", yaml.safe_dump(traffic_payload, sort_keys=False))
+        else:
+            p = Path(target).expanduser().resolve()
+            root = get_user_data_root().resolve()
+            cfg_dir = CONFIGURED_PATHS.get("layout_dir")
+            cfg_resolved = Path(cfg_dir).expanduser().resolve() if cfg_dir else None
+            allowed = (p == root or root in p.parents) or (cfg_resolved is not None and p == cfg_resolved)
+            if not allowed or not p.is_dir() or not has_layout_file(p):
+                self._send_json({"ok": False, "error": "Invalid or unauthorized layout directory."}, status=403)
+                return
+
+            slug = re.sub(r"[^A-Za-z0-9._-]+", "_", p.name).strip("_.") or "layout"
+            yaml_files = sorted(f for f in p.iterdir() if f.is_file() and f.suffix.lower() in (".yaml", ".yml"))
+            if not yaml_files:
+                yaml_files = sorted(f for f in p.iterdir() if f.is_file() and f.suffix.lower() == ".csv")
+            with zipfile.ZipFile(buf, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+                for f in yaml_files:
+                    zf.write(f, arcname=f"{slug}/{f.name}")
+
+        zip_bytes = buf.getvalue()
+        self.send_response(200)
+        self.send_header("Content-Type", "application/zip")
+        self.send_header("Content-Disposition", f'attachment; filename="{slug}.zip"')
+        self.send_header("Content-Length", str(len(zip_bytes)))
+        self.end_headers()
+        self.wfile.write(zip_bytes)
 
     def _handle_browse_folder(self, body: dict):
         """Open a native OS folder chooser on the local machine (macOS/Windows/Linux)."""

@@ -10,6 +10,7 @@
 <noscript><link href="https://fonts.googleapis.com/css2?family=Special+Elite&display=swap" rel="stylesheet"></noscript>
 <style>
   :root {
+    color-scheme: light dark;
     --primary: #1e3a8a;
     --primary-hover: #1e40af;
     --sp-red: #991b1b;
@@ -59,8 +60,8 @@
   .nav-btn:hover { background: #0369a1; }
 
   main {
-    max-width: 1200px;
-    margin: 2rem auto;
+    max-width: 1280px;
+    margin: 1.5rem auto 3rem;
     padding: 0 1.5rem;
   }
 
@@ -262,21 +263,50 @@
     display: none;
   }
   .dashboard-toast.show { display: block; }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0f172a;
+      --card-bg: #1e293b;
+      --text: #f1f5f9;
+      --border: #334155;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+    }
+    .stat-num { color: #60a5fa; }
+    .stat-label, .section-subtitle { color: #94a3b8; }
+    .action-desc { color: #cbd5e1; }
+    table.simple-table th { background: #0f172a; color: #cbd5e1; }
+    .dashboard-filter-bar { background: #1e293b; }
+    .view-pill { background: #0f172a; border-color: #334155; color: #cbd5e1; }
+    .view-pill:hover { background: #334155; color: #fff; }
+    .view-pill.active { background: #2563eb; border-color: #3b82f6; color: #fff; }
+    .btn-reset-prefs { background: #0f172a; border-color: #334155; color: #cbd5e1; }
+    .btn-reset-prefs:hover { background: #334155; color: #fff; }
+    #export-packet-modal > div { background: #1e293b !important; color: #f1f5f9 !important; border: 1px solid #334155; }
+    #export-packet-modal p, #export-packet-modal label { color: #cbd5e1 !important; }
+    #export-packet-modal input, #export-packet-modal select { background: #0f172a !important; color: #f1f5f9 !important; border-color: #334155 !important; }
+    #export-packet-modal button:not(#btn-run-packet-export) { background: #0f172a !important; color: #f1f5f9 !important; border-color: #334155 !important; }
+    #packet-error-banner { background: #450a0a !important; border-color: #991b1b !important; color: #fecaca !important; }
+    #packet-working-title { color: #f1f5f9 !important; }
+    #packet-working-path { color: #94a3b8 !important; }
+    #packet-done-summary { color: #cbd5e1 !important; }
+  }
 </style>
 </head>
 <body>
 
-<header>
-  <div>
-    <div class="brand-title">Print Paperwork &mdash; {{ layout.railroad_name }}</div>
-    <div class="brand-sub">Gaming Card Sized &amp; Micro-Mark waybills, switch lists, and dispatch forms for the active layout</div>
+<div class="ops-page-header">
+  <div class="ops-page-header-inner">
+    <div>
+      <h1 class="ops-page-title">Print Paperwork</h1>
+      <div class="ops-page-sub">Waybills, switch lists, and dispatch forms for {{ layout.railroad_name }}</div>
+    </div>
+    <div class="ops-page-actions">
+      <button type="button" onclick="openExportPacketModal()" class="ops-btn ops-btn-success">Export Paperwork</button>
+    </div>
   </div>
-  <div style="display: flex; gap: 0.75rem; align-items: center; flex-wrap: wrap;">
-    <button type="button" onclick="openExportPacketModal()" class="nav-btn" style="background: #15803d; border: 1px solid #4ade80; cursor: pointer;">
-      Export Paperwork
-    </button>
-  </div>
-</header>
+</div>
 
 <main>
   <!-- Summary Metrics -->
@@ -784,85 +814,16 @@ function resetPrintPrefs() {
 })();
 
 async function loadWorkspaces() {
-  var sel = document.getElementById('workspace-select');
+  var pktDir = document.getElementById('packet-out-dir');
+  if (!pktDir || pktDir.value) return;
   try {
     var resp = await fetch('/api/workspaces');
     var data = await resp.json();
     if (!resp.ok || !data.ok) return;
-    if (sel) sel.innerHTML = '';
-    (sel ? (data.workspaces || []) : []).forEach(function (w) {
-      var opt = document.createElement('option');
-      opt.value = w.path;
-      opt.textContent = w.name;
-      if (w.path === data.active_path) opt.selected = true;
-      sel.appendChild(opt);
-    });
-    var rootHint = document.getElementById('new-railroad-root-hint');
-    if (rootHint && data.root) {
-      rootHint.textContent = 'Saved in: ' + data.root;
-    }
-    var pktDir = document.getElementById('packet-out-dir');
-    if (pktDir && data.default_output_dir && !pktDir.value) {
+    if (data.default_output_dir) {
       pktDir.value = data.default_output_dir;
     }
   } catch (e) {}
-}
-
-async function switchWorkspace(path) {
-  try {
-    var resp = await fetch('/api/workspaces/select', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ path: path }),
-    });
-    var data = await resp.json();
-    if (resp.ok && data.ok) {
-      window.location.reload();
-    } else {
-      alert(data.error || 'Could not switch railroad workspace.');
-    }
-  } catch (e) {
-    alert('Error switching workspace: ' + e.message);
-  }
-}
-
-function openNewRailroadModal() {
-  var m = document.getElementById('new-railroad-modal');
-  if (m) m.style.display = 'flex';
-  var inp = document.getElementById('new-railroad-name');
-  if (inp) {
-    inp.value = '';
-    inp.focus();
-  }
-}
-
-function closeNewRailroadModal() {
-  var m = document.getElementById('new-railroad-modal');
-  if (m) m.style.display = 'none';
-}
-
-async function createNewRailroad() {
-  var name = (document.getElementById('new-railroad-name').value || '').trim();
-  var template = document.getElementById('new-railroad-template').value;
-  if (!name) {
-    alert('Please enter a railroad name.');
-    return;
-  }
-  try {
-    var resp = await fetch('/api/workspaces/create', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ name: name, template: template, sample: template === 'sample' }),
-    });
-    var data = await resp.json();
-    if (resp.ok && data.ok) {
-      window.location.href = '/editor';
-    } else {
-      alert(data.error || 'Failed to create railroad.');
-    }
-  } catch (e) {
-    alert('Error creating railroad: ' + e.message);
-  }
 }
 
 document.addEventListener('DOMContentLoaded', function () {
@@ -1009,32 +970,6 @@ async function runExportPacket() {
   }
 }
 </script>
-
-<div id="new-railroad-modal" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.58); z-index:200; align-items:center; justify-content:center; padding:1rem;">
-  <div style="background:#fff; color:#0f172a; border-radius:10px; max-width:460px; width:100%; padding:1.35rem; box-shadow:0 20px 50px rgba(0,0,0,0.35);">
-    <h3 style="margin:0 0 0.4rem 0; font-size:1.1rem;">Create New Railroad Workspace</h3>
-    <p id="new-railroad-root-hint" style="font-size:0.82rem; color:#475569; margin:0 0 1rem 0;">Saved in your Documents/opsTools folder.</p>
-    <div style="display:flex; flex-direction:column; gap:0.75rem;">
-      <div>
-        <label style="display:block; font-size:0.76rem; font-weight:700; text-transform:uppercase; color:#475569; margin-bottom:0.25rem;">Railroad Name</label>
-        <input id="new-railroad-name" type="text" placeholder="e.g. Pacific Coast Branch" style="width:100%; padding:0.5rem 0.65rem; border:1px solid #cbd5e1; border-radius:6px; font-size:0.9rem;">
-      </div>
-      <div>
-        <label style="display:block; font-size:0.76rem; font-weight:700; text-transform:uppercase; color:#475569; margin-bottom:0.25rem;">Starting Template</label>
-        <select id="new-railroad-template" style="width:100%; padding:0.5rem 0.65rem; border:1px solid #cbd5e1; border-radius:6px; font-size:0.9rem;">
-          <option value="blank">Truly Blank Railroad (Empty)</option>
-          <option value="starter">Minimal Starter Example (2 Stations)</option>
-          <option value="alameda">Alameda Switching Lead (1'&times;8' Shelf Layout)</option>
-          <option value="sample">Southern Pacific Full Sample</option>
-        </select>
-      </div>
-    </div>
-    <div style="display:flex; justify-content:flex-end; gap:0.5rem; margin-top:1.15rem;">
-      <button type="button" onclick="closeNewRailroadModal()" style="padding:0.45rem 0.85rem; border:1px solid #cbd5e1; background:#fff; border-radius:6px; font-weight:600; cursor:pointer;">Cancel</button>
-      <button type="button" onclick="createNewRailroad()" style="padding:0.45rem 0.95rem; border:none; background:#1e3a8a; color:#fff; border-radius:6px; font-weight:700; cursor:pointer;">Create &amp; Open Editor</button>
-    </div>
-  </div>
-</div>
 
 <div id="export-packet-modal" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.58); z-index:200; align-items:center; justify-content:center; padding:1rem;">
   <div style="background:#fff; color:#0f172a; border-radius:10px; max-width:520px; width:100%; padding:1.4rem; box-shadow:0 20px 50px rgba(0,0,0,0.35);">
