@@ -8,7 +8,6 @@ from opstools.models.layout import Layout
 from opstools.discovery import SAMPLE_LAYOUT_DIR
 from opstools.renderers.topology_renderer import (
     compute_topology_stats,
-    generate_topology_mermaid,
     generate_topology_svg,
     render_layout_topology,
 )
@@ -48,26 +47,6 @@ def test_compute_topology_stats(sample_layout: Layout):
     assert "ATSF" in stats["foreign_railroads"]
     assert "SP" in stats["foreign_railroads"]
     assert stats["route_miles"] == pytest.approx(23.7, 0.1)
-
-
-def test_generate_topology_mermaid(sample_layout: Layout):
-    mmd = generate_topology_mermaid(sample_layout)
-    assert mmd.startswith("graph LR")
-    # Staging mole callout with slanted brackets and mole icon
-    assert 'STAGING: West Staging Track 1 (Mole)' in mmd
-    assert '[/' in mmd and '/]' in mmd
-    assert '🦔' in mmd
-    # Car float callout with double brackets and ship icon
-    assert 'CAR FLOAT: China Basin Float Slip' in mmd
-    assert '[[' in mmd and ']]' in mmd
-    assert '🚢' in mmd
-    assert '⚠️Idler' in mmd
-    # Interchange stadium shape
-    assert 'INTERCHANGE: Interchange Track' in mmd
-    assert '(["' in mmd
-    # Mainline station connections
-    assert "STN_0_MAIN ===== STN_1_MAIN" in mmd
-    assert "STN_1_MAIN ===== STN_2_MAIN" in mmd
 
 
 def test_generate_topology_svg(sample_layout: Layout):
@@ -125,9 +104,6 @@ def test_render_layout_topology_formats(sample_layout: Layout):
     svg = render_layout_topology(sample_layout, format="svg")
     assert svg.startswith("<svg")
 
-    # Mermaid format
-    mmd = render_layout_topology(sample_layout, format="mermaid")
-    assert mmd.startswith("graph LR")
 
 
 def test_cli_topology_command(tmp_path: Path):
@@ -148,12 +124,6 @@ def test_cli_topology_command(tmp_path: Path):
     assert svg_file.exists()
     assert "<svg" in svg_file.read_text(encoding="utf-8")
 
-    # Test Mermaid export
-    args_mmd = parser.parse_args(["track-chart", "--out-dir", str(out_dir), "--format", "mermaid"])
-    args_mmd.func(args_mmd)
-    mmd_file = out_dir / "layout_topology.mmd"
-    assert mmd_file.exists()
-    assert "graph LR" in mmd_file.read_text(encoding="utf-8")
 
 
 def test_web_topology_routes(base_url):

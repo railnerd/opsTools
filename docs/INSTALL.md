@@ -174,4 +174,4 @@ pip install -e ".[dev]"
 ### Output Directory Behavior
 
 - When targeting a layout directory (`-L ~/my_railroad`), generated HTML paperwork saves into `~/my_railroad/output/`.
-- If you run `ops` inside the `opsTools` source repository without `-L` or `--out-dir`, outputs safely default to `~/.opstools/output/` so the git working tree stays clean.
+- If you run `ops` inside the `opsTools` source repository without `-L` or `--out-dir`, outputs safely default to `~/Documents/opsTools/output/` (or `~/.opstools/output/` when no Documents folder exists) so the git working tree stays clean.

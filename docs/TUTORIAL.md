@@ -2,22 +2,18 @@
 
 > **Navigation:** [Home](../README.md) &bull; [Small Shelf Layout Tutorial](SHELF_LAYOUT_TUTORIAL.md) &bull; [Car Cards & Printing](CAR_CARDS_AND_PRINTING.md) &bull; [CLI Reference](CLI_REFERENCE.md)
 
-This guide is the full reference walkthrough for setting up model railroad operations using **opsTools**—from defining your freight car roster and layout tracks to configuring **on-layout** and **off-layout** industries, OpSIG traffic, varied waybill decks, staging, car floats, and TT&TO dispatching. *(Building a small 1' × 8' switching lead? Start with the shorter [Small Shelf Layout Tutorial](SHELF_LAYOUT_TUTORIAL.md).)*
+This guide walks through the core setup: workspace files, on- and off-layout industries, empty-car routing, roster, generating paperwork, waybill decks, and session reports. Specialized topics have their own guides, listed under [Related Guides](#related-guides) at the end. *(Building a small 1' × 8' switching lead? Start with the shorter [Small Shelf Layout Tutorial](SHELF_LAYOUT_TUTORIAL.md).)*
 
 ### Table of Contents
 1. [Initializing Your Workspace](#1-initializing-your-workspace)
-2. [Specifying On-Layout Industries (`sample_layout.yaml`)](#2-specifying-on-layout-industries-sample_layoutyaml)
-3. [Specifying Off-Layout Industries (`sample_traffic.yaml`)](#3-specifying-off-layout-industries-sample_trafficyaml)
-4. [Empty Car Routing & Bad Orders](#4-empty-car-routing--bad-orders-sample_trafficyaml)
-5. [Defining Your Freight Car Roster](#5-defining-your-freight-car-roster-sample_rosteryaml-or-csv)
+2. [Specifying On-Layout Industries (`layout.yaml`)](#2-specifying-on-layout-industries-layoutyaml)
+3. [Specifying Off-Layout Industries (`traffic.yaml`)](#3-specifying-off-layout-industries-trafficyaml)
+4. [Empty Car Routing & Bad Orders (`traffic.yaml`)](#4-empty-car-routing--bad-orders-trafficyaml)
+5. [Defining Your Freight Car Roster (`roster.yaml` or `.csv`)](#5-defining-your-freight-car-roster-rosteryaml-or-csv)
 6. [Generating Your Paperwork & Switch Lists](#6-generating-your-paperwork--switch-lists)
-7. [Using the OpSIG Industry Database (40,000+ Industries)](#7-using-the-opsig-industry-database-40000-real-off-layout-industries)
-8. [Physical Supplies, Sleeve Labels & Car Card Assembly](#8-physical-supplies-sleeve-labels--car-card-assembly)
-9. [Multi-Waybill Cycles & Waybill Stacking per Car](#9-multi-waybill-cycles--waybill-stacking-per-car)
-10. [Operating Session Dispatching & Yardmaster Reports](#10-operating-session-dispatching--yardmaster-reports)
-11. [Marine Car Float Operations & Active Staging (The Mole)](#11-marine-car-float-operations--active-staging-the-mole)
-12. [Timetable & Train Order (TT&TO) Dispatching Paperwork](#12-timetable--train-order-ttto-dispatching-paperwork)
-13. [Layout Topology & Track Schematic](#13-layout-topology--track-schematic-ops-topology)
+7. [Multi-Waybill Cycles & Waybill Stacking per Car](#7-multi-waybill-cycles--waybill-stacking-per-car)
+8. [Operating Session Dispatching & Yardmaster Reports](#8-operating-session-dispatching--yardmaster-reports)
+9. [Layout Topology & Track Schematic (`ops topology`)](#9-layout-topology--track-schematic-ops-topology)
 
 ---
 
@@ -38,12 +34,12 @@ ops init my_layout --csv
 This creates your starter workspace inside `my_layout/`:
 1. `layout.yaml` — Your layout stations, tracks, and **on-layout industries**.
 2. `trains.yaml` — Your **scheduled trains**, engines, cabooses, crews, and routes *(legacy inline `trains:` inside `layout.yaml` is also supported)*.
-3. `roster.yaml` (or `sample_roster.csv`) — Your rolling stock (freight cars) in YAML and CSV spreadsheet formats.
+3. `roster.yaml` (or `roster.csv`) — Your rolling stock (freight cars) in YAML and CSV spreadsheet formats.
 4. `traffic.yaml` — Your waybills, **off-layout industries**, empty car movements, and bad orders.
 
 ---
 
-## 2. Specifying On-Layout Industries (`sample_layout.yaml`)
+## 2. Specifying On-Layout Industries (`layout.yaml`)
 
 On-layout industries are modeled as physical tracks within your stations. Each station has a list of `tracks`, and each track can represent an industry spur, team track, interchange, yard track, passing siding, or staging track.
 
@@ -152,9 +148,9 @@ When a waybill's `route` contains one of a gateway track's `connecting_railroads
 
 ---
 
-## 3. Specifying Off-Layout Industries (`sample_traffic.yaml`)
+## 3. Specifying Off-Layout Industries (`traffic.yaml`)
 
-In Tony Thompson's prototype waybill system, **off-layout industries** (shippers and consignees located in distant cities across the country) do not need physical track definitions in `sample_layout.yaml`. Instead, they appear directly on the waybills in `sample_traffic.yaml` as the **origin** (for inbound shipments coming onto your layout) or the **destination** (for outbound shipments leaving your layout).
+In Tony Thompson's prototype waybill system, **off-layout industries** (shippers and consignees located in distant cities across the country) do not need physical track definitions in `layout.yaml`. Instead, they appear directly on the waybills in `traffic.yaml` as the **origin** (for inbound shipments coming onto your layout) or the **destination** (for outbound shipments leaving your layout).
 
 ### Case A: Outbound Shipment (On-Layout Shipper $\rightarrow$ Off-Layout Consignee)
 Here, the car is loaded at an **on-layout** industry (`Santa Maria Citrus & Vegetable Assn`) and billed to an **off-layout** consignee (`G. H. Hammond & Co.` in Chicago, IL):
@@ -220,9 +216,9 @@ Following Tony Thompson's prototype waybill practices, `opsTools` automatically 
 
 ---
 
-## 4. Empty Car Routing & Bad Orders (`sample_traffic.yaml`)
+## 4. Empty Car Routing & Bad Orders (`traffic.yaml`)
 
-Not every car on a railroad moves under a loaded waybill. `sample_traffic.yaml` also lets you specify:
+Not every car on a railroad moves under a loaded waybill. `traffic.yaml` also lets you specify:
 
 ### Empty Car Waybills (SP Form 151 Canary Stock)
 Modeled directly on Southern Pacific Form 151 (`EMPTY CAR BILL`), printed on authentic canary yellow card stock. The form automatically fills either the **`FOR LOADING`** section (to spot an empty car at an on-layout industry) or the **`FOR HOME`** section (to route an empty foreign car toward its home road under Car Service Rules) while leaving the alternate section blank:
@@ -257,9 +253,9 @@ bad_orders:
 
 ---
 
-## 5. Defining Your Freight Car Roster (`sample_roster.yaml` or `.csv`)
+## 5. Defining Your Freight Car Roster (`roster.yaml` or `.csv`)
 
-Each car in `sample_roster.yaml` (or a spreadsheet exported to `.csv` such as [`sample_roster.csv`](opstools/data/sample_roster.csv)) generates a 2.5" x 3.5" sleeve backer card (or 1" x 2-5/8" Avery Presta 94200 / 5160 bottom sleeve label):
+Each car in `roster.yaml` (or a spreadsheet exported to `.csv` such as `roster.csv`) generates a 2.5" x 3.5" sleeve backer card (or 1" x 2-5/8" Avery Presta 94200 / 5160 bottom sleeve label):
 
 ```yaml
 cars:
@@ -281,11 +277,11 @@ If you keep your roster or waybills in Excel, Apple Numbers, Google Sheets, or J
 
 ```bash
 # Render sleeve backers or waybills directly from CSV files
-ops cards backer --roster my_layout/sample_roster.csv --output output/backers.html
+ops cards backer --roster my_layout/roster.csv --output output/backers.html
 ops waybills --traffic my_waybills.csv --output output/waybills.html
 
 # Convert a CSV roster or waybill sheet to YAML
-ops import roster-csv my_layout/sample_roster.csv --yaml-out my_layout/roster.yaml
+ops import roster-csv my_layout/roster.csv --yaml-out my_layout/roster.yaml
 ops import waybills-csv my_waybills.csv --yaml-out my_layout/traffic.yaml
 ```
 
@@ -301,28 +297,28 @@ Once you have edited your YAML files, generate your printable HTML sheets:
 
 ```bash
 # 1. Car Card Sleeve Backers (2.5" x 3.5", 9 per page)
-ops cards backer -r my_layout/sample_roster.yaml -o output/backers.html
+ops cards backer -r my_layout/roster.yaml -o output/backers.html
 
 # 2. Loaded AAR Waybills (2.5" x 3.5" sleeves, 9 per page)
 # (Print all together, or separate for white vs physical pink paper)
-ops waybills -t my_layout/sample_traffic.yaml -o output/waybills.html
-ops waybills -t my_layout/sample_traffic.yaml --separate-perishable -o output/waybills.html
+ops waybills -t my_layout/traffic.yaml -o output/waybills.html
+ops waybills -t my_layout/traffic.yaml --separate-perishable -o output/waybills.html
 
 # 2b. Micro-Mark Pocket Waybills (2" x 3" pockets)
-ops waybills -t my_layout/sample_traffic.yaml --micromark -o output/micromark_waybills.html
-ops waybills -t my_layout/sample_traffic.yaml --four-cycle -o output/micromark_4cycle.html
-ops waybills -t my_layout/sample_traffic.yaml --four-cycle --double-sided -o output/micromark_4cycle_duplex.html
+ops waybills -t my_layout/traffic.yaml --micromark -o output/micromark_waybills.html
+ops waybills -t my_layout/traffic.yaml --four-cycle -o output/micromark_4cycle.html
+ops waybills -t my_layout/traffic.yaml --four-cycle --double-sided -o output/micromark_4cycle_duplex.html
 
 # 3. Empty Car Bills & Bad Order Slips (2.5" x 3.5" or 2" x 3" Micro-Mark)
-ops empty-bills -t my_layout/sample_traffic.yaml -o output/empty_bills.html
-ops empty-bills -t my_layout/sample_traffic.yaml --micromark -o output/micromark_empty_bills.html
-ops bad-orders -t my_layout/sample_traffic.yaml -o output/bad_orders.html
+ops empty-bills -t my_layout/traffic.yaml -o output/empty_bills.html
+ops empty-bills -t my_layout/traffic.yaml --micromark -o output/micromark_empty_bills.html
+ops bad-orders -t my_layout/traffic.yaml -o output/bad_orders.html
 
 # 4. Conductor Switch List (Full Sheet or Timetable Half-Sheet)
 ops switchlist \
-  -l my_layout/sample_layout.yaml \
-  -r my_layout/sample_roster.yaml \
-  -t my_layout/sample_traffic.yaml \
+  -l my_layout/layout.yaml \
+  -r my_layout/roster.yaml \
+  -t my_layout/traffic.yaml \
   --train "Extra 2788 West (Local 502)" \
   --engine "SP 2788 (2-8-0)" \
   --conductor "J. D. Thompson" \
@@ -332,203 +328,7 @@ ops switchlist \
 
 ---
 
-## 7. Using the OpSIG Industry Database (40,000+ Real Off-Layout Industries)
-
-Instead of manually inventing every off-layout shipper and consignee in `sample_traffic.yaml`, `opsTools` can pull directly from the [Operations SIG Industry Database](https://www.opsig.org/resources/industryDB)—a directory of over 40,000 real North American industries compiled by model railroaders and historians.
-
-### Understanding the OpSIG Regions
-The OpSIG database is divided into four regional tab-separated files (`~10,000` industries each):
-| Region Code | File Name | States / Provinces Covered |
-| :--- | :--- | :--- |
-| `est` | `OpSigEST.txt` | ME, NH, VT, MA, CT, RI, NY, NJ, PA, DE, MD, DC, MI |
-| `mwc` | `OpSigMWC.txt` | OH, IN, IL, WI, MN, ND, SD, NE, IA |
-| `sth` | `OpSigSTH.txt` | VA, NC, SC, GA, FL, AL, MS, KY, TN, WV, MO, AR, LA, TX, OK, KS, plus Mexico (`MX`) |
-| `wst` | `OpSigWST.txt` | WA, OR, ID, MT, WY, AK, CO, NM, UT, AZ, NV, CA, plus all of Canada |
-
-> **Note:** `opsTools` comes bundled with a starter 1950s dataset ([`sample_opsig_db.txt`](opstools/data/sample_opsig_db.txt)) so you can test `ops opsig` commands immediately offline before downloading the full regional files.
-
----
-
-### Step A: Download Regional OpSIG Database Files
-Use `ops opsig fetch` to download one or all regional files from `opsig.org` into your local `.opsig_cache/` directory:
-
-```bash
-# Download Western US & Canada (~10,000 industries)
-ops opsig fetch --region wst
-
-# Download Midwest (~10,000 industries)
-ops opsig fetch --region mwc
-
-# Or download all 4 North American regions (~40,000 industries)
-ops opsig fetch --region all
-```
-
-Once downloaded to `.opsig_cache/`, all subsequent `ops opsig` commands automatically use your cached regional files. You can also pass your own downloaded or customized OpSIG TSV file at any time using `--file /path/to/OpSigWST.txt`.
-
----
-
-### Step B: Search for Prototype Shippers & Consignees
-Use `ops opsig search` to explore off-layout customers to pair with your layout's industries. You can filter by:
-- `--commodity` / `-c`: Commodity keyword (e.g. `"Lumber"`, `"Celery"`, `"Gasoline"`, `"Machinery"`, `"Grain"`)
-- `--direction` / `-d`: `S` (Ships / Origin) or `R` (Receives / Consignee)
-- `--state` / `-s`: Two-letter State or Province code (e.g. `CA`, `OR`, `IL`, `PA`)
-- `--railroad` / `-r`: Serving railroad reporting mark (e.g. `SP`, `UP`, `ATSF`, `PRR`)
-- `--max-year` / `--min-year`: Era filter (normalizes 2-digit years like `50` to `1950` so `--max-year 1960` excludes modern-era listings)
-- `--include-model-rr`: By default, model railroads in the OpSIG database (marked with a trailing `*`) are excluded so only prototype industries are returned. Pass `--include-model-rr` to include them.
-- `--limit` / `-n`: Maximum rows to display (default `25`).
-
-#### Example Searches:
-
-```bash
-# 1. Find 1950s prototype Lumber shippers (origins for inbound lumber to your team track)
-ops opsig search --commodity "Lumber" --direction S --max-year 1960
-
-# 2. Find East Coast & Midwest receivers for your layout's outbound Celery/Produce
-ops opsig search --commodity "Celery" --direction R
-```
-
-Example output:
-```text
-Found 4 matching OpSIG industries (out of 22 loaded):
-
-ERA    DIR  RR       LOCATION               INDUSTRY                         COMMODITY
----------------------------------------------------------------------------------------------------------
-53     R    ATSF     Chicago, IL            Chicago Produce Terminal         Lettuce, celery, oranges, fresh vegetables, produce
-50     R    CMStP&P  Chicago, IL            Fulton Market Cold Storage       Produce, celery, lettuce, frozen foods
-52     R    PRR      Pittsburgh, PA         A&P National Produce Div         Valencia oranges, citrus, celery, lettuce
-54     R    NYC      Cincinnati, OH         Kroger Grocery & Baking          Oranges, celery, lettuce, canned goods, beans
-```
-
----
-
-### Step C: Auto-Generate Waybills Paired with Your On-Layout Industries
-Instead of copying and pasting records manually, `ops opsig generate-waybills` automatically connects your layout to the OpSIG database:
-
-1. **Reads Your On-Layout Tracks (`sample_layout.yaml`)**: Inspects every `industry`, `team`, `interchange`, and `car_float` track and looks at its `commodities_shipped` and `commodities_received` lists.
-2. **Matches Off-Layout Partners & Gateway Junctions**:
-   - For each **on-layout commodity shipped** (e.g., `"Crated Celery"` from Santa Maria Packing House), it searches OpSIG for an **off-layout receiver (`R`)** of that commodity and creates an **outbound** waybill.
-   - For each **on-layout commodity received** (e.g., `"Farm Machinery"` or `"Lumber"` at the Santa Maria Team Track), it searches OpSIG for an **off-layout shipper (`S`)** of that commodity and creates an **inbound** waybill.
-   - If the off-layout industry's serving railroad matches `connecting_railroads` on one of your layout's `interchange`, `car_float`, or `staging` tracks, its `junction_name` is automatically inserted into the waybill `route` (e.g., `ATSF - STOCKTON - SP`).
-3. **Infers AAR Car Type & Selects From Your Roster**:
-   - Produce / Citrus / Meat / Ice $\rightarrow$ `RS` (Refrigerator Car)
-   - Gasoline / Fuel Oil / Chemicals / LPG $\rightarrow$ `TM` (Tank Car)
-   - Machinery / Tractors / Implements $\rightarrow$ `FM` (Flat Car)
-   - Grain / Flour / Cement / Pellets $\rightarrow$ `LO` or `XM`
-   - Gravel / Sand / Scrap / Beets $\rightarrow$ `GS` (Gondola)
-   - Lumber / Box Shook / Merchandise $\rightarrow$ `XM` (Boxcar)
-   - Matches the inferred AAR type to an available car in your `sample_roster.yaml`.
-
-```bash
-ops opsig generate-waybills \
-  --layout my_layout/sample_layout.yaml \
-  --roster my_layout/sample_roster.yaml \
-  --count 9 \
-  --max-year 1960 \
-  --seed 42 \
-  --yaml-out my_layout/opsig_traffic.yaml \
-  --output output/opsig_waybills.html
-```
-
-- `--output output/opsig_waybills.html` renders a ready-to-print 3x3 sheet of 9 prototype waybills sized for your 2.5" x 3.5" gaming card sleeves.
-- `--yaml-out my_layout/opsig_traffic.yaml` saves the generated waybills as a standard traffic YAML file so you can edit them or feed them straight into `ops switchlist`!
-- Add `--append` to concatenate new OpSIG waybills onto an existing `traffic.yaml`, or use **`ops traffic build`** to generate and combine OpSIG off-layout traffic, on-layout local moves (`ops traffic local`), and bridge/overhead traffic (`ops traffic bridge`) into a single session `traffic.yaml` (also available in `/editor` via **Auto-Generate from OpSIG**).
-
----
-
-### Step D: Generate a Train Switch List from Your OpSIG Traffic
-Once `opsig_traffic.yaml` is created, generate a matching Southern Pacific Form 2603 Conductor's Switch List for those exact OpSIG shipments:
-
-```bash
-ops switchlist \
-  --layout my_layout/sample_layout.yaml \
-  --roster my_layout/sample_roster.yaml \
-  --traffic my_layout/opsig_traffic.yaml \
-  --train "Extra 2788 West (Local 502)" \
-  --output output/opsig_switch_list.html
-```
-
----
-
-## 8. Physical Supplies, Sleeve Labels & Car Card Assembly
-
-`opsTools` uses a modern gaming card sleeve system (2.5" x 3.5") that eliminates folded paper pockets, stapling, and tape:
-
-```text
-+-----------------------------------+
-| SP 124089                [XM]     |  <-- Permanent Card Backer (2.5" x 3.5")
-| 40ft Steel Boxcar (Class B-50-24) |      Inside clear sleeve
-| 40ft * 50 Ton * Boxcar Red        |
-+-----------------------------------+
-|                                   |
-|      [ WAYBILL INSERT ]           |  <-- Slipped in and out during ops
-|      Shipper: Butte County Rice   |      (Prototype Waybill, Empty Bill,
-|      Consignee: Golden State Groc |       or Bad Order slip)
-|                                   |
-+-----------------------------------+
-| SP 124089                 [XM]    |  <-- Adhesive Label (Avery Presta 94200)
-+-----------------------------------+      Applied to bottom outside of sleeve
-```
-
-### Recommended Supplies
-
-1. **Clear Card Sleeves (2.5" x 3.5")**:
-   - Standard 2.5" x 3.5" clear plastic trading card sleeves (often called "penny sleeves" or clear deck protectors by **Ultra-PRO**, **BCW**, or **Dragon Shield**).
-   - Clear on both front and back.
-2. **Sleeve Bottom Labels**:
-   - **Template**: **Avery Presta 94200** (or standard **Avery 5160 / 8160** compatible sheets).
-   - **Dimensions**: **1" x 2-5/8"** rectangle labels with 0.1" (7.2pt) rounded corners, arranged in 3 columns of 10 rows (30 labels per 8.5" x 11" sheet).
-   - **Label Material Options**:
-     - **Glossy Clear Labels** (e.g., Avery Presta 94200 Clear / Avery 18660 / 15660): **Highly recommended!** When applied to the bottom front exterior of the clear sleeve, the car marks and AAR badge appear to be printed directly on the sleeve, allowing whatever is behind or inside to show cleanly.
-     - **Matte White Labels** (e.g., Avery 5160 / 8160 / Presta 94200 White): Opaque labels providing high contrast text on the sleeve.
-   - **Text Layout**:
-     - Features a left-aligned, single-spaced car ID in large typewriter text (e.g. `SP 94821` at 19pt) and a right-aligned boxed AAR mechanical badge (e.g. `[XM]`), vertically centered along the bottom edge of the label so it is legible at a glance when cards are filed in staging or caboose boxes.
-3. **Cardstock for Backers**:
-   - 65 lb to 110 lb white cardstock (Letter size 8.5" x 11").
-   - Cut along the dashed hairlines to 2.5" x 3.5" (9 per sheet).
-4. **Waybill & Slip Papers**:
-   - **Loaded Waybills (`ops waybills`)**: Standard 20–24 lb bond paper or 65 lb light cardstock. The bottom margin is kept clear of text, ensuring the sleeve label remains completely visible.
-   - **Empty Car Waybills (`ops empty-bills`)**: Canary / yellow 20–24 lb paper (prototype SP Form 151).
-   - **Bad Order Slips (`ops bad-orders`)**: Coral / pink / salmon paper (prototype SP Form 156).
-
----
-
-### Step-by-Step Assembly
-
-1. **Generate and Print Backers**:
-   ```bash
-   ops cards backer --output output/sleeve_backers.html
-   ```
-   Print on white cardstock (Scale: 100% / Actual Size, Enable Background Graphics). Cut cards out and slip one into each plastic sleeve. This stays in the sleeve permanently.
-
-2. **Generate and Print Sleeve Labels**:
-   ```bash
-   ops cards label --output output/sleeve_labels.html
-   ```
-   - Print onto your Avery Presta 94200 or 5160 label sheet.
-   - *Tip:* Check the **"Print with Alignment Outlines"** toggle in the browser toolbar if you want to test alignment on plain paper before feeding pre-cut label stock into your printer.
-   - Peel each label and stick it across the bottom front of the matching car's sleeve.
-
-3. **Generate and Insert Waybills**:
-   ```bash
-   # Loaded waybills (all together or separated for white vs pink paper)
-   ops waybills --output output/prototype_waybills.html
-   ops waybills --separate-perishable --output output/prototype_waybills.html
-
-   # Empty car bills (canary yellow stock), bad order slips (coral stock), & overlay slips
-   ops empty-bills --output output/empty_car_bills.html
-   ops bad-orders --output output/bad_order_slips.html
-   ops overlays --output output/overlay_slips.html
-   ```
-   Print on bond paper or light cardstock, cut out, and slip into the top opening of the sleeve in front of the backer card. When the car delivers or moves empty, simply swap or cycle the insert!
-
-   - **Printing on Physical Colored Paper Stock**:
-     - **Canary Yellow Paper**: When feeding canary yellow paper for `empty_car_bills.html`, check the **"Pre-colored Canary Paper (Plain Background)"** box in the toolbar so yellow toner isn't printed on yellow paper.
-     - **Coral / Salmon Paper**: When feeding coral paper for `bad_order_slips.html`, check **"Pre-colored Coral Paper (Plain Background)"**.
-     - **Pink Paper for Perishables**: When printing `prototype_waybills_perishable.html` on pink stock, check **"Pre-colored Paper (Plain Background)"** or use the **Pink Paper** button in the waybill toolbar.
-
----
-
-## 9. Multi-Waybill Cycles & Waybill Stacking per Car
+## 7. Multi-Waybill Cycles & Waybill Stacking per Car
 
 One of the great advantages of Tony Thompson's gaming card sleeve system is that clear plastic sleeves comfortably hold **3 to 5 paper waybills** stacked together. This enables rich, session-to-session traffic turnover without needing complex card boxes or re-filing between operating sessions.
 
@@ -591,7 +391,7 @@ Single-move 2.0" x 3.0" waybills (`--micromark` / `/print/waybills-micromark`) a
 
 ---
 
-### Example: Defining a Varied Shipment Deck (`sample_traffic.yaml`)
+### Example: Defining a Varied Shipment Deck (`traffic.yaml`)
 
 To assign a varied deck to a car, define multiple `waybill` entries matching the car's reporting marks and number, labeling the deck or cycle number in `waybill_number`:
 
@@ -655,8 +455,8 @@ Rather than typing out dozens of waybills by hand, you can use the OpSIG industr
 
 ```bash
 ops opsig generate-waybills \
-  --layout opstools/data/sample_layout.yaml \
-  --roster opstools/data/sample_roster.yaml \
+  --layout opstools/data/layout.yaml \
+  --roster opstools/data/roster.yaml \
   --per-car 4 \
   --yaml-out output/varied_decks.yaml \
   --output output/varied_waybills.html \
@@ -675,9 +475,9 @@ The `--per-car 4` option inspects each car's AAR mechanical classification (`XM`
 
 ---
 
-## 10. Operating Session Dispatching & Yardmaster Reports
+## 8. Operating Session Dispatching & Yardmaster Reports
 
-### Configuring Scheduled Trains (`sample_layout.yaml`)
+### Configuring Scheduled Trains (`layout.yaml`)
 
 You can define multiple trains in your layout configuration so that each train crew receives paperwork tailored specifically to the stations and tracks they work:
 
@@ -744,284 +544,9 @@ ops yardlist --station "Guadalupe" --output output/yard_list.html
 
 ---
 
-## 11. Marine Car Float Operations & Active Staging (The Mole)
+## 9. Layout Topology & Track Schematic (`ops topology`)
 
-> [!IMPORTANT]
-> **The Cardinal Rule of Prototype Operations**: Waybills must **never** reference a staging yard, "The Mole", or off-layout staging track as a location. Waybills represent real-world shipping contracts between authentic prototype shippers and consignees (e.g. *Eugene, OR* &rarr; *Santa Maria, CA*). Staging exists purely as an operational gateway on the layout. For an in-depth guide on traditional multi-track staging vs. active staging, see [STAGING_GUIDE.md](STAGING_GUIDE.md).
-
-### Marine Car Float Transfer Manifest (`ops float-manifest`)
-
-Car floats are marine barges fitted with tracks (typically 2 or 3 tracks) used to transport railroad cars across waterways (such as San Francisco Bay, New York Harbor, or Norfolk). Because weight imbalance can cause a barge to list or capsize, car float switching requires strict safety paperwork.
-
-You can configure scheduled marine transfers in `sample_layout.yaml` using the `marine_transfers:` list:
-
-```yaml
-marine_transfers:
-  - transfer_id: "F-101"
-    name: "Morning Richmond Transfer (Santa Fe)"
-    float_name: "ATSF Barge No. 5"
-    tugboat: "Tug 'Paul P. Hastings'"
-    apron_track: "China Basin Float Slip"
-    connecting_railroads: ["ATSF"]
-    origin_terminal: "Richmond Yard, CA"
-    destination_terminal: "Richmond Yard, CA"
-    arrival_time: "07:30 AM"
-    departure_time: "08:45 AM"
-    capacity_cars: 8
-
-  - transfer_id: "F-102"
-    name: "Mid-Day Oakland Transfer (Western Pacific)"
-    float_name: "WP Float No. 2"
-    tugboat: "Tug 'Sea Wolf'"
-    apron_track: "China Basin Float Slip"
-    connecting_railroads: ["WP"]
-    origin_terminal: "Oakland Yard, CA"
-    destination_terminal: "Oakland Yard, CA"
-    arrival_time: "11:15 AM"
-    departure_time: "12:30 PM"
-    capacity_cars: 8
-```
-
-Generate Form 3201 transfer manifests using `ops float-manifest`:
-
-```bash
-# Specific scheduled marine transfer (e.g. ATSF Richmond)
-ops float-manifest --transfer F-101 --output output/manifest_f101.html
-
-# Multi-page packet for all scheduled marine transfers across the session
-ops float-manifest --all --output output/car_float_packet.html
-```
-
-- **Multi-Track Barge Loading Grid**: Displays cars separated into Port Track (West) and Starboard Track (East) cuts with positions from inshore/apron to barge end.
-- **Gross Tonnage Balance Verification**: Computes total weight on Port and Starboard sides. If the weight delta exceeds marine safety limits (&gt; 15.0 tons), a prominent warning badge alerts the yard crew to re-trim the barge before towing.
-- **Reach / Idler Flatcar Warnings**: Alerts crews that locomotives must never run onto the floating apron and mandates the use of reach flatcars.
-- **Prototypical 4-Step Unloading / Loading Sequence**:
-  1. Pull outer Port track cut (half-cut) using reach cars.
-  2. Pull all cars from Starboard track to relieve lateral list.
-  3. Pull remaining inner Port track cars to clear the barge.
-  4. Shove outbound cuts in reverse sequence (inner Port &rarr; Starboard &rarr; outer Port).
-
----
-
-### Active Staging Lineup & Turnover Sheet (`ops active-staging`)
-
-In model railroad operations, an **Active Staging Yard** connects your modeled world with off-layout destinations. In hobby operating circles, this role is affectionately known as **"The Mole"**, paying homage to John Armstrong's seminal article *"The Mole: Secret Agent of Staging"* (*Model Railroader*, December 1978, later collected in *Track Planning for Realistic Operation*).
-
-The Active Staging Yardmaster manages arriving and departing trains, power servicing, block cuts, and car sleeve rotation between operating sessions:
-
-```bash
-# Primary command
-ops active-staging --output output/active_staging_sheet.html
-
-# Short aliases also supported
-ops staging
-ops mole-sheet
-```
-
-- **Staging Track Lineup**: Track-by-track lineup for all staging tracks showing assigned train symbol, departure time, timetable direction, locomotive power, and caboose.
-- **Block Order from Head-End to Rear**: Sequential listing of cars in train makeup order (station-by-station blocks) from the locomotive to the caboose.
-- **Between-Session Turnover Checklist**: An interactive and printable checklist for the staging yardmaster:
-  - `[ ]` Inbound train verified: All cars accounted for on lineup.
-  - `[ ]` Card sleeve turnover: Rotate active waybill to rear of deck inside sleeve.
-  - `[ ]` Bad order check: Set out defective cars to staging rip track.
-  - `[ ]` Power & caboose turned / serviced for outbound run.
-  - `[ ]` Outbound sleeve packet banded and placed in staging train box.
-
----
-
-## 12. Timetable & Train Order (TT&TO) Dispatching Paperwork
-
-In prototype railroading prior to radio dispatching and Direct Traffic Control (DTC) or Centralized Traffic Control (CTC), trains operated under the **Timetable and Train Order (TT&TO)** system. Under TT&TO:
-1. **The Employee Timetable (ETT)** establishes standard operating schedules, train superiorities by class and direction, station mileposts, passing siding capacities, and station facilities.
-2. **Train Orders (SP Form 19)** are issued by the Train Dispatcher to authorize movements contrary to or not provided for in the timetable (such as running Extra trains, advancing inferior trains, establishing meeting points, or annulling scheduled trains).
-3. **The Station Operator** copies train orders dictated over the wire or telephone, hangs train order signals ("board red"), and delivers the orders to passing train crews along with an authorizing **Clearance Card (Form A)**.
-4. **The Dispatcher's Train Sheet (SP Form 2611)** serves as the dispatcher's master legal ledger, recording station-by-station "OS" (*On Sheet* or *Order of Station*) departure and arrival reports phoned in by operators along the line.
-
-`opsTools` includes a complete suite of prototypical TT&TO paperwork designed for operating sessions.
-
----
-
-### Step A: Configuring Stations and Trains for Timetable Operations
-
-Era-wide settings live at the top of `sample_layout.yaml` and flow into every piece of paperwork (switch lists, manifests, timetable, train sheet, clearance cards). Each can still be overridden per run with `--date` / `--dispatcher`:
-
-```yaml
-railroad_name: "Southern Pacific - Coast Division"
-era: "October 1953"
-session_date: "OCTOBER 15, 1953"      # default date printed on paperwork
-division_name: "Coast Division"
-chief_dispatcher: "J. B. Barnes"
-```
-
-In `sample_layout.yaml`, stations and trains are enriched with prototypical TT&TO metadata:
-
-```yaml
-stations:
-  - id: "guadalupe"
-    name: "Guadalupe"
-    milepost: 275.9
-    call_code: "GPE"
-    train_order_office: true
-    facilities: "R B TO P W F T"  # Train order office, Register, Water, Fuel, Turntable
-    tracks:
-      - name: "Passing Siding"
-        track_type: "siding"
-        capacity_cars: 45
-      ...
-
-  - id: "surf"
-    name: "Surf"
-    milepost: 303.7
-    call_code: "SRF"
-    train_order_office: true
-    facilities: "TO P"            # Train order office, Telephone
-    tracks:
-      - name: "Passing Siding"
-        track_type: "siding"
-        capacity_cars: 52
-      ...
-
-trains:
-  - train_id: "501"
-    name: "Local 501"
-    train_number: 501
-    class_type: "Fourth Class"
-    direction: "Westward"
-    origin: "Guadalupe"
-    destination: "Surf"
-    scheduled_departure: "08:15 AM"
-    scheduled_arrival: "11:45 AM"
-    default_engine: "SP 2814 (2-8-0)"
-    default_conductor: "O. Nelson"
-```
-
-#### Facility Symbols Legend (Southern Pacific Standard)
-- **TO**: Train Order Office
-- **R**: Train Register Station
-- **B**: Bulletin Station
-- **P**: Telephone Station
-- **W**: Water Column
-- **F**: Fuel Oil Station
-- **T**: Turntable / Wye
-
----
-
-### Step B: Employee Timetable (`ops timetable` / `ops ett`)
-
-Generate the official subdivision timetable matrix:
-
-```bash
-# Standard Letter full-sheet
-ops timetable --output output/employee_timetable.html
-
-# Tall & narrow timetable half-sheet (4.25" x 11", 2 side-by-side per page)
-ops timetable --half-sheet --output output/employee_timetable_half.html
-
-# Short alias
-ops ett
-```
-
-- **Westward vs. Eastward Schedule Matrix**: Displays scheduled trains arranged symmetrically around the central station list, with mileposts, telegraph call codes, facilities, and passing siding capacities (in 40-foot cars).
-- **Directional Superiority Rule**: Explicitly notes operating superiority (e.g. *Westward trains are superior to Eastward trains of the same class under Rule S-72*).
-- **Special Operating Rules & Yard Limits**: Documents Rule 93 yard limits, marine apron idler flatcar mandates, and timetable speed restrictions.
-- **Half-Sheet Timetable Format**: Formatted to 4.25" x 11" so operators can fold or cut the sheets and slip them into prototype timetable leather covers or clipboards alongside their conductor switch lists.
-
----
-
-### Step C: Dispatcher's Train Sheet (`ops train-sheet` / `ops dispatcher`)
-
-The **SP Form 2611** Train Sheet is the centerpiece of the dispatcher's desk:
-
-```bash
-ops train-sheet --output output/dispatcher_train_sheet.html
-
-# Short alias
-ops dispatcher
-```
-
-- **Landscape Operating Ledger**: Designed to print cleanly on landscape 8.5" x 11" (or Tabloid 11" x 17") paper.
-- **Motive Power & Crew Columns**: Designated entry blocks for Engine number, Engineer, Fireman, Conductor, Brakemen, initial terminal departure time, caboose number, loaded cars, empty cars, and gross tonnage.
-- **Station-by-Station OS Grid**: Horizontal rows for every station on the subdivision with dual arrival/departure cells beneath each train column, allowing the dispatcher to record OS telegraph reports in real time during the session.
-
----
-
-### Step D: Blank Form 19 Train Order Pads (`ops train-orders` / `ops form19`)
-
-In real operations, train orders were not pre-printed—operators copied them down by hand in telegraphic pencil or typewriter as the dispatcher dictated them simultaneously across the circuit:
-
-```bash
-# Generate 2 Letter pages (4 blank 8.5" x 5.5" operator half-sheets, 1 center cut per page)
-ops train-orders --sheets 2 --output output/train_orders_form19.html
-
-# Short alias
-ops form19
-```
-
-- **Authentic Form 19 Headers**: Formatted with telegraph call codes, shorthand check boxes (`X`, `Opr.`, `Time`, `M.`), an addressee line (`To C. & E. ___ at ___`), and operator/`Made` blocks (`Made ___ at ___ M.`, `Opr.`). The date is deliberately omitted — operators write it in the body when copying the order.
-- **Faint Ruled Writing Lines**: Faint blue ruled lines provide neat spacing for operators copying meet orders (e.g., `No 501 Eng 2814 meet Extra 2742 East at Santa Maria`).
-- **Pre-colored Paper (Canary / Yellow Onion-skin)**: Click the **"Pre-colored Paper (Plain Background)"** checkbox in the top toolbar when feeding physical canary yellow paper or onion-skin stock to suppress CSS background fills and print crisp black borders and text.
-
----
-
-### Step E: Blank Clearance Cards Form A (`ops clearance` / `ops form-a`)
-
-Under TT&TO rules, a train order board displayed at "stop" may only be passed if the train receives a **Clearance Card (Form A)** certifying how many train orders are addressed to that train:
-
-```bash
-# Generate 1 Letter page (4 blank 4.25" x 5.5" clearance slips)
-ops clearance --sheets 1 --output output/clearance_form_a.html
-
-# Short alias
-ops form-a
-```
-
-- **Prototypical Clearance Statement**: Features the classic prototype phrasing: *"I have (0 / number) orders for your train, Nos. [ ]"*.
-- **Dispatcher OK & Operator Signature Blocks**: Blank fields for time repeated, dispatcher initials, and operator signature.
-- **4 Cards per Letter Sheet**: Trim along cut guidelines to produce four 4.25" x 5.5" cards per page.
-
----
-
-### Step F: Track Warrant Control Forms (`ops track-warrant` / `ops twc`)
-
-> **Era note:** Track Warrant Control is a modern practice (it largely replaced TT&TO from the 1980s onward). It is *not* period-correct for the sample 1953 Southern Pacific layout — use Form 19 / Form A above for that. The layout of this form follows the common GCOR condition list and has not been checked against a specific railroad's official form.
-
-On modern railroads operating under the **General Code of Operating Rules (GCOR)**, **Track Warrant Control (TWC)** replaced train order telegraphy with direct radio transmission between train dispatchers and train crews or maintenance forces.
-
-Under GCOR Rule 14, the dispatcher verbally transmits instructions using standard numbered condition check-boxes ("X-boxes"), which the conductor or engineer copies down onto a standardized Track Warrant form and repeats back before the dispatcher issues the authorizing "OK" timestamp.
-
-```bash
-# Standard 8.5" x 5.5" half-sheet pads (2 per Letter page, standard for clipboards)
-ops track-warrant --sheets 2 --output output/track_warrants.html
-
-# Roomy full-sheet format (1 per Letter page)
-ops track-warrant --full-sheet --sheets 1 --output output/track_warrants_full.html
-
-# Short aliases
-ops twc
-ops warrant
-```
-
-- **17 Prototypical GCOR Condition Checkboxes**:
-  1. Voiding previous warrants (`Box 1: Track warrant No. ___ is void`)
-  2. Directional proceed authority (`Box 2 & 3: Proceed from ___ to ___ on ___ track`)
-  3. Work extra bidirectional authority (`Box 4: Work between ___ and ___ on ___ track`)
-  4. Time-delay and expiration limits (`Box 5 & 6: Not in effect until ___ / Authority expires at ___`)
-  5. Conditional meet authority (`Box 7: Not in effect until after the arrival of ___ at ___`)
-  6. Main track authority at limits (`Box 8: Hold main track / Box 10: Clear main track`)
-  7. Protection against following trains and preceding limits (`Box 9 & 15`)
-  8. Joint occupancy & restricted speed (`Box 11: Train/engine / Box 12: Men or equipment`)
-  9. Main track hand-throw switch alignment (`Box 13: Restore to normal / Box 14: Leave open`)
-  10. Bulletins & special instructions (`Box 16 & 17`)
-- **Dual-Row Validation & Clearance Footer**:
-  - `OK: ___ M. • DISPATCHER: ___ • COPIED BY: ___ • RELAYED TO/BY: ___`
-  - `LIMITS REPORTED CLEAR AT: ___ M. • BY: ___ • DISPATCHER: ___`
-- **Pre-colored Canary Paper Toggle**: Just like Form 19, check **"Pre-colored Paper (Plain Background)"** when feeding yellow paper into your printer to print crisp black typewriter borders and text.
-
----
-
-## 13. Layout Topology & Track Schematic (`ops topology`)
-
-`opsTools` can generate an operational diagram and track schematic directly from your `sample_layout.yaml`:
+`opsTools` can generate an operational diagram and track schematic directly from your `layout.yaml`:
 
 ```bash
 # Interactive HTML schematic page (with route statistics & embedded SVG)
@@ -1030,17 +555,18 @@ ops topology --output output/layout_topology.html
 # Standalone vector SVG track chart
 ops topology --format svg --output output/layout_topology.svg
 
-# Mermaid flowchart source for docs / Markdown
-ops topology --format mermaid --output output/layout_topology.mmd
-
 # Short aliases
 ops schematic
 ops track-chart
 ```
 
-Or view it live in the local web app at [`http://localhost:8000/topology`](http://localhost:8000/topology) (with one-click SVG and Mermaid downloads). The schematic highlights **Active Staging ("The Mole")** tracks, **Interchanges**, and **Marine Car Float slips** along your modeled corridor.
+Or view it live in the local web app at [`http://localhost:8000/topology`](http://localhost:8000/topology) (with one-click SVG download). The schematic highlights **Active Staging ("The Mole")** tracks, **Interchanges**, and **Marine Car Float slips** along your modeled corridor.
 
+---
 
+## Related Guides
 
-
-
+- **[Using the OpSIG Industry Database](OPSIG_DATABASE.md)** - download 40,000+ real off-layout industries and generate traffic from them.
+- **[Car Cards, Supplies & Printing](CAR_CARDS_AND_PRINTING.md)** - sleeve labels, backers, and card assembly.
+- **[Marine Car Floats](CAR_FLOATS.md)** and **[Staging Yards](STAGING_GUIDE.md)** - float manifests and The Mole (Form 2610).
+- **[Timetable & Train Orders](TIMETABLE_AND_TRAIN_ORDERS.md)** - ETT, dispatcher train sheet, Form 19, Form A, track warrants.

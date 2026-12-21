@@ -72,7 +72,9 @@ Every web screen, switch list, waybill card, and PDF packet in **opsTools** is g
 | **[Installation Guide](docs/INSTALL.md)** | First-time setup: global `pipx` / `uv`, Windows PowerShell, and macOS/Linux |
 | **[Small Shelf Layout Tutorial](docs/SHELF_LAYOUT_TUTORIAL.md)** | New users with a 1' × 8' switching lead (step-by-step from blank folder to Session #1) |
 | **[Car Cards, Supplies & Printing](docs/CAR_CARDS_AND_PRINTING.md)** | Choosing Gaming Card Sized Waybills vs. Micro-Mark pockets, shopping list, trimming, and duplex calibration |
-| **[Full Operations Tutorial](docs/TUTORIAL.md)** | Deep dive into YAML/CSV setup, 40,000+ OpSIG industries, varied waybill decks, and TT&TO dispatching |
+| **[Full Operations Tutorial](docs/TUTORIAL.md)** | Core setup: YAML/CSV files, industries, traffic, roster, paperwork, and varied waybill decks |
+| **[OpSIG Industry Database](docs/OPSIG_DATABASE.md)** | Downloading 40,000+ real industries and generating traffic from them |
+| **[Timetable & Train Orders](docs/TIMETABLE_AND_TRAIN_ORDERS.md)** | TT&TO paperwork: ETT, dispatcher train sheet, Form 19, Form A, track warrants |
 | **[Staging Yards & Active Staging](docs/STAGING_GUIDE.md)** | Designing staging yards, why waybills omit staging, and running "The Mole" (Form 2610) |
 | **[Marine Car Float Operations](docs/CAR_FLOATS.md)** | Port/Starboard tonnage balancing, idler reach flatcars, and barge manifests (Form 3201) |
 | **[CLI Command Reference](docs/CLI_REFERENCE.md)** | Every `ops` terminal command, flag, CSV import/export, and output directory option |
@@ -84,7 +86,7 @@ Every web screen, switch list, waybill card, and PDF packet in **opsTools** is g
 
 When the local server is running, you have six interactive web views:
 
-- **OpsTools Dashboard (`/`)**: Railroad workspace switcher (`~/Documents/opsTools/`), card system switcher, **Export PDF Packet**, roster snapshot, and one-click print links for every form.
+- **OpsTools Dashboard (`/`)**: Railroad workspace switcher (`~/Documents/opsTools/`), card system switcher, **Export Paperwork** (one-click PDF packet in a dated `<Layout>_Paperwork_<date>` folder), roster snapshot, and one-click print links for every form.
 - **Visual Layout & Traffic Editor (`/editor`)**: Create new railroads in `~/Documents/opsTools/` or switch between existing ones, edit stations, tracks, trains, cars, and waybills in your browser, import CSVs, run `ops validate`, or download OpSIG regions without touching YAML by hand.
 - **Card Sleeve Simulator (`/simulator`)**: Dedicated 1:1 alignment & overlay reference page for 2.5" × 3.5" gaming card sleeves.
 - **TrainMaster Dashboard (`/trainmaster` or `/tm`)**: Session-wide train completion, yard occupancy, car float trim, and bad-order rip-track holds.

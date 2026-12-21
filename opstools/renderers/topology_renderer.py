@@ -1,7 +1,7 @@
 """
 Layout Topology and Schematic Track Chart Renderer for opsTools.
 Produces prototypical railroad schematic track charts (SVG), interactive HTML dashboards,
-and standard Mermaid graph diagrams calling out Staging Yards ('The Mole') and Marine Car Floats.
+and schematic diagrams calling out Staging Yards ('The Mole') and Marine Car Floats.
 """
 
 from typing import List, Dict, Any
@@ -98,80 +98,6 @@ def compute_topology_stats(layout: Layout) -> Dict[str, Any]:
         "route_miles": round(line_miles, 1),
         "marine_transfers_count": len(layout.marine_transfers),
     }
-
-
-def generate_topology_mermaid(layout: Layout) -> str:
-    """
-    Generates standard Mermaid flowchart syntax (graph LR) representing
-    the layout's mainline topology, passing sidings, industry spurs,
-    with prominent callouts for Active Staging Yards and Marine Car Floats.
-    """
-    lines = [
-        "graph LR",
-        "  %% opsTools Layout Topology Diagram",
-        f"  %% Railroad: {layout.railroad_name}",
-        "  classDef mainTrack fill:#1e3a8a,stroke:#60a5fa,stroke-width:3px,color:#fff,font-weight:bold;",
-        "  classDef sidingTrack fill:#0f172a,stroke:#38bdf8,stroke-width:2px,color:#e2e8f0;",
-        "  classDef stagingTrack fill:#450a0a,stroke:#f87171,stroke-width:2px,color:#fee2e2,font-weight:bold;",
-        "  classDef floatTrack fill:#042f2e,stroke:#2dd4bf,stroke-width:2px,color:#ccfbf1,font-weight:bold;",
-        "  classDef yardTrack fill:#334155,stroke:#94a3b8,stroke-width:1px,color:#f8fafc;",
-        "  classDef interchangeTrack fill:#451a03,stroke:#fbbf24,stroke-width:2px,color:#fef3c7,font-weight:bold;",
-        "  classDef industryTrack fill:#064e3b,stroke:#34d399,stroke-width:1px,color:#ecfdf5;",
-    ]
-
-    stn_nodes = []
-    sorted_stns = sorted(layout.stations, key=lambda s: (s.order, s.milepost or 0.0))
-
-    for idx, stn in enumerate(sorted_stns):
-        stn_id = f"STN_{idx}"
-        code_str = f" [{stn.code}]" if stn.code else ""
-        mp_str = f" - MP {stn.milepost:.1f}" if stn.milepost is not None else ""
-        lines.append(f'  subgraph {stn_id} ["{stn.name}{code_str}{mp_str}"]')
-        lines.append("    direction TB")
-
-        main_id = f"{stn_id}_MAIN"
-        to_flag = " 🚩TO" if stn.train_order_office else ""
-        fac_str = f" ({''.join(stn.facilities)})" if stn.facilities else ""
-        lines.append(f'    {main_id}["══ Mainline{to_flag}{fac_str} ══"]:::mainTrack')
-        stn_nodes.append(main_id)
-
-        for t_idx, trk in enumerate(stn.tracks):
-            t_id = f"{stn_id}_T{t_idx}"
-            cap_str = f" ({trk.capacity_cars} cars)"
-            t_type = trk.track_type.value if hasattr(trk.track_type, "value") else str(trk.track_type)
-
-            if t_type == "staging":
-                rrs = f" [{', '.join(trk.connecting_railroads)}]" if trk.connecting_railroads else ""
-                lines.append(f'    {t_id}[/"🦔 STAGING: {trk.name}{rrs}{cap_str}"/]:::stagingTrack')
-                lines.append(f"    {main_id} -.-> {t_id}")
-            elif t_type == "car_float":
-                rrs = f" [{', '.join(trk.connecting_railroads)}]" if trk.connecting_railroads else ""
-                idler = " ⚠️Idler" if trk.idler_required else ""
-                lines.append(f'    {t_id}[["🚢 CAR FLOAT: {trk.name}{rrs}{idler}{cap_str}"]]:::floatTrack')
-                lines.append(f"    {main_id} === {t_id}")
-            elif t_type == "interchange":
-                rrs = f" [{', '.join(trk.connecting_railroads)}]" if trk.connecting_railroads else ""
-                lines.append(f'    {t_id}(["🔄 INTERCHANGE: {trk.name}{rrs}{cap_str}"]):::interchangeTrack')
-                lines.append(f"    {main_id} --- {t_id}")
-            elif t_type == "siding":
-                lines.append(f'    {t_id}["⏸️ Siding: {trk.name}{cap_str}"]:::sidingTrack')
-                lines.append(f"    {main_id} === {t_id}")
-            elif t_type == "yard":
-                lines.append(f'    {t_id}["🏢 Yard: {trk.name}{cap_str}"]:::yardTrack')
-                lines.append(f"    {main_id} --- {t_id}")
-            else:
-                ind_label = f" ({trk.industry_name})" if trk.industry_name else ""
-                icon = "📦" if t_type == "team" else "🏭"
-                lines.append(f'    {t_id}["{icon} {trk.name}{ind_label}{cap_str}"]:::industryTrack')
-                lines.append(f"    {main_id} --- {t_id}")
-
-        lines.append("  end")
-
-    # Connect mainlines along the route
-    for i in range(len(stn_nodes) - 1):
-        lines.append(f"  {stn_nodes[i]} ===== {stn_nodes[i+1]}")
-
-    return "\n".join(lines)
 
 
 def _xml_esc(val: Any) -> str:
@@ -474,13 +400,12 @@ def generate_topology_svg(layout: Layout) -> str:
 def render_layout_topology_html(layout: Layout) -> str:
     """
     Renders a standalone interactive HTML page containing the layout topology,
-    condensed profile schematic track chart (SVG), Mermaid graph export,
+    condensed profile schematic track chart (SVG),
     and comprehensive track roll call cards.
     """
     env = get_topology_env()
     stats = compute_topology_stats(layout)
     svg_chart = generate_topology_svg(layout)
-    mermaid_code = generate_topology_mermaid(layout)
     sorted_stns = sorted(layout.stations, key=lambda s: (s.order, s.milepost or 0.0))
 
     template = env.get_template("layout_topology.html.j2")
@@ -488,7 +413,6 @@ def render_layout_topology_html(layout: Layout) -> str:
         layout=layout,
         stats=stats,
         svg_chart=svg_chart,
-        mermaid_code=mermaid_code,
         stations=sorted_stns,
     )
 
@@ -498,12 +422,9 @@ def render_layout_topology(layout: Layout, format: str = "html") -> str:
     Primary entry point to render the layout topology in requested format.
     - 'html': Full responsive HTML dashboard with SVG schematic, statistics, and station breakdown.
     - 'svg': Standalone vector SVG schematic track chart.
-    - 'mermaid' / 'mmd': Raw Mermaid graph code.
     """
     fmt = format.lower()
-    if fmt in ("mermaid", "mmd"):
-        return generate_topology_mermaid(layout)
-    elif fmt == "svg":
+    if fmt == "svg":
         return generate_topology_svg(layout)
     else:
         return render_layout_topology_html(layout)

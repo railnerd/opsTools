@@ -29,7 +29,7 @@ ops waybills --separate-perishable --pdf
 ops inventory -o audit.pdf
 
 # Batch-export a complete operating session PDF packet
-ops packet                                   # Exports all ops, waybills, and dispatch PDFs to <out-dir>/packet
+ops packet                                   # Exports all ops, waybills, and dispatch PDFs to ~/Documents/opsTools/<Layout>_Paperwork_<date>/
 ops packet --section ops -d ./session_pdfs   # Export only switch lists, yard, inventory, pairs, float, staging
 ops packet --section waybills --card-system micromark-4cycle-duplex
 ops packet --html                            # Export HTML files instead of PDFs
@@ -85,7 +85,6 @@ ops float-manifest --all                     # All scheduled marine transfers
 # Layout Topology & Track Schematic
 ops topology                                 # Interactive HTML schematic + stats
 ops topology --format svg -o chart.svg       # Standalone vector SVG
-ops topology --format mermaid -o chart.mmd   # Mermaid flowchart source
 ```
 
 ---

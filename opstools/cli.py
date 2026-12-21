@@ -681,8 +681,6 @@ def cmd_topology(args):
     ext_map = {
         "html": "layout_topology.html",
         "svg": "layout_topology.svg",
-        "mermaid": "layout_topology.mmd",
-        "mmd": "layout_topology.mmd",
     }
     default_name = ext_map.get(fmt, "layout_topology.html")
     out = _resolve_out(args, default_name, layout=layout)
@@ -1559,9 +1557,9 @@ def build_parser():
         "topology",
         parents=[p_layout_opts, p_pdf_opts],
         aliases=["schematic", "track-chart", "map"],
-        help="Generate schematic track chart and topology diagram (HTML, SVG, or Mermaid)",
+        help="Generate schematic track chart and topology diagram (HTML or SVG)",
     )
-    p_topo.add_argument("--format", "-f", choices=["html", "svg", "mermaid", "mmd"], default="html", help="Output format (default: html)")
+    p_topo.add_argument("--format", "-f", choices=["html", "svg"], default="html", help="Output format (default: html)")
     p_topo.add_argument("--output", "-o", default=None, help="Output file path (default: <out-dir>/layout_topology.<ext>)")
     p_topo.set_defaults(func=cmd_topology)
 
@@ -1657,7 +1655,7 @@ def build_parser():
         aliases=["export-pdf", "pdf-packet"],
         help="Batch-export a complete operating session paperwork packet to PDF (or HTML with --html)",
     )
-    p_pkt.add_argument("--dir", "-d", default=None, help="Destination directory (defaults to <out-dir>/packet)")
+    p_pkt.add_argument("--dir", "-d", default=None, help="Destination directory (defaults to <Documents>/opsTools/<Layout>_Paperwork_<date>)")
     p_pkt.add_argument(
         "--section",
         "--only",

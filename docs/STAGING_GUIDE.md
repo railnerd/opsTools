@@ -190,5 +190,5 @@ stations:
 | :--- | :--- | :--- |
 | **Prototype Waybill** | Authentic shipping contract inserted into gaming card sleeve. | **NO.** Shows real shippers, consignees, cities, and railroads. |
 | **Conductor Switch List** (`ops switchlist`) | Switching instructions for the on-layout train crew. | **Operational Gateway only** (`Ex East Staging` or `To Interchange`). |
-| **Master Staging Board** (`ops staging-board`) | Master occupancy chart for traditional multi-track staging. | **YES.** Shows physical staging tracks 1..N and staged train consists. |
+| **Master Staging Board** (staging occupancy chart, kept by the dispatcher) | Master occupancy chart for traditional multi-track staging. | **YES.** Shows physical staging tracks 1..N and staged train consists. |
 | **Active Staging Sheet** (`ops active-staging`) | Work orders and turnover checklist for "The Mole". | **YES.** Shows staging track turnover, block cuts, and sleeve cycling. |

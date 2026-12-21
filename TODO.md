@@ -20,7 +20,7 @@ Tracking upcoming enhancements, completed features, prototypical paperwork forms
 
 ### Layout Topology, Marine Car Floats & Active Staging
 - [x] **Layout Topology & Schematic Track Chart (`ops topology` / `/topology`)**:
-  - [x] Condensed profile SVG track chart, route statistics, Mermaid diagram export, and callouts for Active Staging Moles and Car Float Slips.
+  - [x] Condensed profile SVG track chart, route statistics, and callouts for Active Staging Moles and Car Float Slips.
 - [x] **Marine Car Float & Active Staging Paperwork**:
   - [x] Marine Car Float Transfer Manifest (Form 3201, `ops float-manifest`) with Port/Starboard tonnage balance and idler reach warnings.
   - [x] Active Staging Yardmaster Sheet ("The Mole", Form 2610, `ops active-staging`) with blocking order and turnover checklist.
