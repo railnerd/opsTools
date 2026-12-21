@@ -268,32 +268,13 @@
 
 <header>
   <div>
-    <div class="brand-title">OpsTools</div>
-    <div class="brand-sub">Gaming Card Sized Waybills (2.5" x 3.5") & Prototypical Switch Lists</div>
+    <div class="brand-title">Print Paperwork &mdash; {{ layout.railroad_name }}</div>
+    <div class="brand-sub">Gaming Card Sized &amp; Micro-Mark waybills, switch lists, and dispatch forms for the active layout</div>
   </div>
   <div style="display: flex; gap: 0.75rem; align-items: center; flex-wrap: wrap;">
-    <div style="display: flex; gap: 0.4rem; align-items: center; background: rgba(255,255,255,0.12); padding: 0.3rem 0.55rem; border-radius: 6px;">
-      <label for="workspace-select" style="font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.5px; opacity: 0.9; font-weight: 700;">Railroad:</label>
-      <select id="workspace-select" onchange="switchWorkspace(this.value)" style="background: #0f172a; color: #f8fafc; border: 1px solid #475569; border-radius: 4px; padding: 0.3rem 0.45rem; font-size: 0.82rem; font-weight: 600; max-width: 220px;">
-        <option value="__sample__">{{ layout.railroad_name }}</option>
-      </select>
-      <button type="button" onclick="openNewRailroadModal()" style="background: #2563eb; color: #fff; border: 1px solid #60a5fa; border-radius: 4px; padding: 0.32rem 0.6rem; font-size: 0.78rem; font-weight: 700; cursor: pointer;">+ New</button>
-    </div>
     <button type="button" onclick="openExportPacketModal()" class="nav-btn" style="background: #15803d; border: 1px solid #4ade80; cursor: pointer;">
-      Export PDF Packet
+      Export Paperwork
     </button>
-    <a href="/editor" class="nav-btn" style="background: #7c3aed; border: 1px solid #a78bfa;">
-      Layout &amp; Traffic Editor
-    </a>
-    <a href="/topology" class="nav-btn" style="background: #0f766e; border: 1px solid #14b8a6;">
-      Layout Topology
-    </a>
-    <a href="/trainmaster" class="nav-btn" style="background: linear-gradient(135deg, #b45309, #d97706); border: 1px solid #f59e0b;">
-      TrainMaster Dashboard
-    </a>
-    <a href="/conductor" class="nav-btn">
-      Mobile Conductor
-    </a>
   </div>
 </header>
 
@@ -804,13 +785,12 @@ function resetPrintPrefs() {
 
 async function loadWorkspaces() {
   var sel = document.getElementById('workspace-select');
-  if (!sel) return;
   try {
     var resp = await fetch('/api/workspaces');
     var data = await resp.json();
     if (!resp.ok || !data.ok) return;
-    sel.innerHTML = '';
-    (data.workspaces || []).forEach(function (w) {
+    if (sel) sel.innerHTML = '';
+    (sel ? (data.workspaces || []) : []).forEach(function (w) {
       var opt = document.createElement('option');
       opt.value = w.path;
       opt.textContent = w.name;
@@ -885,7 +865,10 @@ async function createNewRailroad() {
   }
 }
 
-document.addEventListener('DOMContentLoaded', loadWorkspaces);
+document.addEventListener('DOMContentLoaded', function () {
+  loadWorkspaces();
+  if (/[?&]export=1/.test(window.location.search)) openExportPacketModal();
+});
 
 var _packetCloseTimer = null;
 

@@ -622,3 +622,38 @@ def load_traffic_bundle(path: Path) -> dict:
         "bad_orders": [BadOrderRecord(**item) for item in data.get("bad_orders", [])],
         "overlay_slips": [OverlaySlipRecord(**item) for item in data.get("overlay_slips", [])],
     }
+
+
+def summarize_layout_dir(directory: Union[str, Path, None]) -> Dict[str, object]:
+    """
+    Cheap, failure-tolerant summary of a layout folder for the web home page.
+    Returns railroad name, era, and station/train/car/waybill counts plus last-modified time.
+    """
+    import datetime as _dt
+
+    summary: Dict[str, object] = {"ok": False}
+    try:
+        l_path, r_path, t_path = resolve_layout_files(layout_dir=str(directory) if directory else None)
+        layout = load_layout_file(l_path)
+        cars = load_roster_file(r_path) if r_path.exists() else []
+        bundle = load_traffic_bundle(t_path) if t_path.exists() else {}
+        mtimes = [
+            p.stat().st_mtime
+            for p in l_path.parent.iterdir()
+            if p.is_file() and p.suffix.lower() in (".yaml", ".yml", ".csv")
+        ]
+        summary.update(
+            {
+                "ok": True,
+                "railroad_name": getattr(layout, "railroad_name", "") or "",
+                "era": getattr(layout, "era", "") or "",
+                "stations": len(layout.stations),
+                "trains": len(getattr(layout, "trains", []) or []),
+                "cars": len(cars),
+                "waybills": len((bundle or {}).get("waybills", []) or []),
+                "modified": _dt.datetime.fromtimestamp(max(mtimes)).strftime("%Y-%m-%d") if mtimes else "",
+            }
+        )
+    except Exception as exc:  # a broken layout should still show up as a card
+        summary["error"] = str(exc)[:200]
+    return summary

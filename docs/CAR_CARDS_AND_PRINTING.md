@@ -2,7 +2,7 @@
 
 > **Navigation:** [Home](../README.md) &bull; [Shelf Layout Tutorial](SHELF_LAYOUT_TUTORIAL.md) &bull; [Full Operations Tutorial](TUTORIAL.md) &bull; [CLI Reference](CLI_REFERENCE.md)
 
-OpsTools supports two physical car-card systems. Pick whichever fits your fascia boxes and club standards—or filter the Web Dashboard to hide the one you don't use.
+OpsTools supports two physical car-card systems. Pick whichever fits your fascia boxes and club standards—or filter the Print Paperwork page (`/print`) to hide the one you don't use.
 
 ---
 
@@ -13,7 +13,7 @@ OpsTools supports two physical car-card systems. Pick whichever fits your fascia
 - Each car gets a permanent **Sleeve Backer** (`9/sheet`) plus an adhesive **Sleeve Label** (**Avery Presta 94200 / 5160**, `30/sheet`) on the outside of the sleeve.
 - Active waybills (`9/sheet`) slip inside the sleeve in front of the backer in **varied decks of 3–5 shipments** per car.
 - **Label Placement**: Defaults to **Top / Below Heading** (`CAR INITIAL | CAR NUMBER` + `AAR CLASS | LENGTH/CAPY`) so overlay slips and waybills leave the car ID unobstructed. Classic **Bottom** placement (`SP 94821 [XM]`) is also selectable in the toolbar.
-- Use the **Card Sleeve Simulator** page (`/simulator`, linked from the Web Dashboard) to check alignment before printing.
+- Use the **Card Sleeve Simulator** page (`/simulator`, linked in the top navigation) to check alignment before printing.
 
 ### Option B: Micro-Mark Car Card Pockets (`2.0" × 3.0"`)
 - Sized for **Micro-Mark** `2" × 3"` car card pockets (`12/sheet` on 4×3 Letter grid):

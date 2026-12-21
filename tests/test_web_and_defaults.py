@@ -30,20 +30,20 @@ def base_url():
 @pytest.mark.parametrize(
     "path, marker",
     [
-        ("/", "<title>OpsTools</title>"),
-        ("/", "/simulator"),
+        ("/print", "<title>OpsTools</title>"),
+        ("/print", "/simulator"),
         ("/simulator", "simLabelPos"),
         ("/simulator", "simShowLabel"),
         ("/simulator", "simShowStamps"),
         ("/simulator", "Prototypical Waybill (Standard)"),
         ("/simulator", "Prototypical Waybill (Perishable)"),
         ("/simulator", "PERISHABLE WAYBILL"),
-        ("/", 'Gaming Card Sized Waybills (2.5" x 3.5")'),
-        ("/", 'Micro-Mark Pocket Waybills (2" x 3" Single-Move)'),
-        ("/", 'Micro-Mark Single Cycle Waybills (2" x 3")'),
-        ("/", 'Micro-Mark 4-Cycle Waybills (2" x 3" Pockets)'),
-        ("/", "Micro-Mark 4-Cycle Waybills — Foldover"),
-        ("/", "Micro-Mark 4-Cycle Waybills — Double-Sided Duplex"),
+        ("/print", 'Gaming Card Sized Waybills (2.5" x 3.5")'),
+        ("/print", 'Micro-Mark Pocket Waybills (2" x 3" Single-Move)'),
+        ("/print", 'Micro-Mark Single Cycle Waybills (2" x 3")'),
+        ("/print", 'Micro-Mark 4-Cycle Waybills (2" x 3" Pockets)'),
+        ("/print", "Micro-Mark 4-Cycle Waybills — Foldover"),
+        ("/print", "Micro-Mark 4-Cycle Waybills — Double-Sided Duplex"),
         ("/trainmaster", "TrainMaster"),
         ("/tm", "Master Operating Control"),
         ("/conductor", "Mobile Conductor"),
@@ -73,12 +73,12 @@ def base_url():
         ("/print/inventory", "FORM 2608"),
         ("/print/pairs-list", "FORM 2612"),
         ("/api/inventory", '"total_tracks"'),
-        ("/", "Sleeve Overlay Slips"),
-        ("/", "dashboard-filter-bar"),
-        ("/", "setDashboardView"),
-        ("/", 'data-section-group="sleeves"'),
-        ("/", 'data-section-group="micromark"'),
-        ("/", 'data-section-group="paperwork"'),
+        ("/print", "Sleeve Overlay Slips"),
+        ("/print", "dashboard-filter-bar"),
+        ("/print", "setDashboardView"),
+        ("/print", 'data-section-group="sleeves"'),
+        ("/print", 'data-section-group="micromark"'),
+        ("/print", 'data-section-group="paperwork"'),
         ("/print/labels", '<body class="label-top">'),
         ("/print/labels?label=bottom", '<body class="">'),
         ("/print/labels?label=top", '<body class="label-top">'),
@@ -348,7 +348,7 @@ stations:
             assert exc_info.value.code == 404
 
             # 2. Index page must NOT include the Car Float Transfer Manifest card
-            with urllib.request.urlopen(f"{srv_url}/") as resp:
+            with urllib.request.urlopen(f"{srv_url}/print") as resp:
                 index_html = resp.read().decode("utf-8")
                 assert "Car Float Transfer Manifest" not in index_html
                 assert "/print/float-manifest" not in index_html
@@ -413,7 +413,7 @@ stations:
             assert exc_info2.value.code == 404
 
             # 2. Index page must NOT include the Active Staging Yardmaster Sheet card
-            with urllib.request.urlopen(f"{srv_url}/") as resp:
+            with urllib.request.urlopen(f"{srv_url}/print") as resp:
                 index_html = resp.read().decode("utf-8")
                 assert "Active Staging Yardmaster Sheet" not in index_html
                 assert "/print/active-staging" not in index_html
@@ -486,3 +486,23 @@ def test_conductor_and_trainmaster_do_not_deadlock_on_cold_cache(base_url):
         assert resp.status == 200
         tm_html = resp.read().decode("utf-8")
         assert "TrainMaster Dashboard" in tm_html
+
+
+def test_home_page_lists_layouts_and_nav(base_url):
+    import json as _json
+
+    with urllib.request.urlopen(base_url + "/") as resp:
+        html = resp.read().decode("utf-8")
+    assert "Your Layouts" in html
+    assert "opsnav" in html  # shared top navigation
+    assert "Print Paperwork" in html
+    # Paperwork dashboard moved to /print, and carries the nav too
+    with urllib.request.urlopen(base_url + "/print") as resp:
+        assert "opsnav" in resp.read().decode("utf-8")
+    with urllib.request.urlopen(base_url + "/paperwork") as resp:
+        assert resp.status == 200
+    with urllib.request.urlopen(base_url + "/api/workspaces/summaries") as resp:
+        data = _json.loads(resp.read().decode("utf-8"))
+    assert data["ok"] is True
+    assert data["summaries"]["__sample__"]["ok"] is True
+    assert data["summaries"]["__sample__"]["stations"] > 0

@@ -73,6 +73,7 @@ from opstools.discovery import (
     load_traffic_bundle,
     resolve_cache_dir,
     resolve_layout_files,
+    summarize_layout_dir,
     resolve_output_dir,
     resolve_trains_file,
     set_last_active_layout_dir,
@@ -375,21 +376,29 @@ class OpsHttpHandler(http.server.BaseHTTPRequestHandler):
             self.end_headers()
             return
 
-        data = load_app_data()
         query = parse_qs(parsed.query)
         env = WEB_JINJA_ENV
 
         try:
+            if path in ("/", "/api/workspaces", "/api/workspaces/summaries"):
+                data = {}
+            else:
+                data = load_app_data()
+
             if path == "/":
-                template = env.get_template("index.html.j2")
+                self._send_html(self._with_nav(env.get_template("home.html.j2").render(), path))
+            elif path in ("/print", "/paperwork"):
+                template = env.get_template("print.html.j2")
                 html = template.render(**data)
-                self._send_html(html)
+                self._send_html(self._with_nav(html, "/print"))
+            elif path == "/api/workspaces/summaries":
+                self._send_json(self._build_summaries_payload())
             elif path in ("/editor", "/builder", "/setup"):
                 self._serve_editor(env, data)
             elif path in ("/simulator", "/sleeve-simulator", "/docs/simulator"):
                 template = env.get_template("simulator.html.j2")
                 html = template.render(**data)
-                self._send_html(html)
+                self._send_html(self._with_nav(html, "/simulator"))
             elif path == "/api/validate":
                 l_path = Path(data["paths"]["layout"])
                 r_path = Path(data["paths"]["roster"])
@@ -416,7 +425,7 @@ class OpsHttpHandler(http.server.BaseHTTPRequestHandler):
                     "mole_sheet": data["mole_sheet"],
                 }
                 html = template.render(**tm_ctx)
-                self._send_html(html)
+                self._send_html(self._with_nav(html, "/trainmaster"))
             elif path == "/conductor":
                 train_name = query.get("train", [None])[0]
                 if train_name:
@@ -425,7 +434,7 @@ class OpsHttpHandler(http.server.BaseHTTPRequestHandler):
                     conductor_sheet = data["sheet"]
                 template = env.get_template("conductor.html.j2")
                 html = template.render(sheet=conductor_sheet, trains=data["trains"])
-                self._send_html(html)
+                self._send_html(self._with_nav(html, "/conductor"))
             elif path == "/print/backers":
                 label_pos = query.get("label_position", query.get("label", ["top"]))[0].lower()
                 html = render_sleeve_backers(data["cars"], label_position=label_pos)
@@ -630,7 +639,7 @@ class OpsHttpHandler(http.server.BaseHTTPRequestHandler):
                     self.end_headers()
                     self.wfile.write(encoded)
                 else:
-                    self._send_html(content)
+                    self._send_html(self._with_nav(content, "/topology") if path == "/topology" else content)
             else:
                 self.send_error(404, f"Path not found: {self.path}")
         except Exception as e:
@@ -675,7 +684,7 @@ class OpsHttpHandler(http.server.BaseHTTPRequestHandler):
             track_types=[t.value for t in TrackType],
             initial_state_json=initial_state_json,
         )
-        self._send_html(html)
+        self._send_html(self._with_nav(html, "/editor"))
 
     def _handle_export(self, filename: str, data: dict):
         layout = data["layout"]
@@ -963,6 +972,56 @@ class OpsHttpHandler(http.server.BaseHTTPRequestHandler):
         )
 
     @staticmethod
+    def _build_summaries_payload() -> dict:
+        """Per-layout stats for the home page cards (keyed by workspace path)."""
+        summaries = {"__sample__": summarize_layout_dir(SAMPLE_LAYOUT_DIR)}
+        for w in list_user_layouts():
+            summaries[str(w["path"])] = summarize_layout_dir(w["path"])
+        active = CONFIGURED_PATHS.get("layout_dir")
+        if active and str(Path(active).resolve()) not in summaries and not is_inside_repo(active):
+            summaries[str(Path(active).resolve())] = summarize_layout_dir(active)
+        return {"ok": True, "summaries": summaries}
+
+    @staticmethod
+    def _with_nav(html: str, path: str) -> str:
+        """Inject the shared top navigation bar right after the opening <body> tag."""
+        import html as _html
+        import re as _re
+
+        try:
+            layout_name = load_app_data()["layout"].railroad_name
+        except Exception:
+            layout_name = ""
+        items = [
+            ("/", "Layouts"),
+            ("/editor", "Edit Layout"),
+            ("/print", "Print Paperwork"),
+            ("/topology", "Topology"),
+            ("/trainmaster", "TrainMaster"),
+            ("/conductor", "Conductor"),
+            ("/simulator", "Sleeve Simulator"),
+        ]
+        links = "".join(
+            f'<a href="{href}"{" class=active" if href == path else ""}>{label}</a>' for href, label in items
+        )
+        active = (
+            f'<a class="opsnav-layout" href="/" title="Switch layout">{_html.escape(layout_name)} &#9662;</a>'
+            if layout_name
+            else ""
+        )
+        nav = (
+            "<style>.opsnav{display:flex;align-items:center;gap:.25rem;flex-wrap:wrap;background:#0b1220;"
+            "padding:.35rem .9rem;font:600 13px -apple-system,Segoe UI,Roboto,sans-serif;border-bottom:1px solid #1e293b}"
+            ".opsnav .brand{color:#f8fafc;font-weight:800;margin-right:.8rem;text-decoration:none;letter-spacing:.3px}"
+            ".opsnav a{color:#cbd5e1;text-decoration:none;padding:.3rem .65rem;border-radius:5px}"
+            ".opsnav a:hover{background:#1e293b;color:#fff}.opsnav a.active{background:#2563eb;color:#fff}"
+            ".opsnav .sp{flex:1}.opsnav a.opsnav-layout{border:1px solid #334155;color:#e2e8f0}"
+            "@media print{.opsnav{display:none!important}}</style>"
+            f'<nav class="opsnav"><a class="brand" href="/">OpsTools</a>{links}<span class="sp"></span>{active}</nav>'
+        )
+        return _re.sub(r"(<body[^>]*>)", lambda m: m.group(1) + nav, html, count=1)
+
+    @staticmethod
     def _build_workspaces_payload() -> dict:
         l_path, _, _ = resolve_layout_files(
             layout_dir=CONFIGURED_PATHS.get("layout_dir"),
@@ -1045,9 +1104,10 @@ class OpsHttpHandler(http.server.BaseHTTPRequestHandler):
     def _handle_browse_folder(self, body: dict):
         """Open a native OS folder chooser on the local machine (macOS/Windows/Linux)."""
         initial = str(body.get("initial_dir") or "").strip()
+        prompt = "".join(c for c in str(body.get("prompt") or "Select Output Folder for opsTools Packet") if c not in "\"'`$\\")[:120]
         try:
             if sys.platform == "darwin":
-                script = 'POSIX path of (choose folder with prompt "Select Output Folder for opsTools Packet")'
+                script = f'POSIX path of (choose folder with prompt "{prompt}")'
                 proc = subprocess.run(
                     ["osascript", "-e", script],
                     capture_output=True,
@@ -1070,7 +1130,7 @@ class OpsHttpHandler(http.server.BaseHTTPRequestHandler):
                 ps_cmd = (
                     "Add-Type -AssemblyName System.Windows.Forms; "
                     "$f = New-Object System.Windows.Forms.FolderBrowserDialog; "
-                    "$f.Description = 'Select Output Folder for opsTools Packet'; "
+                    f"$f.Description = '{prompt}'; "
                     "if ($f.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) { Write-Output $f.SelectedPath }"
                 )
                 proc = subprocess.run(
@@ -1089,7 +1149,7 @@ class OpsHttpHandler(http.server.BaseHTTPRequestHandler):
 
             # Linux: zenity or kdialog
             if shutil.which("zenity"):
-                cmd = ["zenity", "--file-selection", "--directory", "--title=Select Output Folder for opsTools Packet"]
+                cmd = ["zenity", "--file-selection", "--directory", f"--title={prompt}"]
                 if initial:
                     cmd.append(f"--filename={initial}/")
                 proc = subprocess.run(cmd, capture_output=True, text=True, timeout=120, check=False)

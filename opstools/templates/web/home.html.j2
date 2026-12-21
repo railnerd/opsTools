@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OpsTools</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #f1f5f9; color: #0f172a; font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+  .wrap { max-width: 1100px; margin: 0 auto; padding: 2rem 1.25rem 3rem; }
+  h1 { margin: 0 0 .25rem; font-size: 1.7rem; }
+  .lede { color: #475569; margin: 0 0 1.75rem; max-width: 720px; line-height: 1.5; }
+  h2 { font-size: .8rem; text-transform: uppercase; letter-spacing: .8px; color: #64748b; margin: 2rem 0 .75rem; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 1rem; }
+  .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.1rem 1.15rem; display: flex; flex-direction: column; gap: .55rem; }
+  .card.active { border-color: #2563eb; box-shadow: 0 0 0 2px rgba(37,99,235,.15); }
+  .card h3 { margin: 0; font-size: 1.05rem; display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; }
+  .badge { font-size: .65rem; font-weight: 800; text-transform: uppercase; letter-spacing: .5px; background: #dbeafe; color: #1d4ed8; padding: .15rem .4rem; border-radius: 4px; }
+  .badge.gray { background: #e2e8f0; color: #475569; }
+  .meta { color: #64748b; font-size: .8rem; }
+  .stats { display: flex; gap: 1rem; font-size: .82rem; color: #334155; flex-wrap: wrap; }
+  .stats b { font-size: 1.05rem; display: block; color: #0f172a; }
+  .err { color: #b91c1c; font-size: .8rem; }
+  .desc { color: #475569; font-size: .86rem; line-height: 1.4; }
+  .actions { display: flex; gap: .45rem; flex-wrap: wrap; margin-top: auto; padding-top: .35rem; }
+  .btn { border: 1px solid #cbd5e1; background: #fff; color: #0f172a; border-radius: 6px; padding: .4rem .75rem; font-size: .82rem; font-weight: 600; cursor: pointer; text-decoration: none; }
+  .btn:hover { background: #f1f5f9; }
+  .btn.primary { background: #1e3a8a; border-color: #1e3a8a; color: #fff; }
+  .btn.primary:hover { background: #1e40af; }
+  .card.new { border-style: dashed; align-items: flex-start; justify-content: center; background: #f8fafc; }
+  .empty { color: #64748b; font-size: .9rem; padding: .5rem 0; }
+  .toolbar { display: flex; gap: .5rem; flex-wrap: wrap; margin-top: 1rem; }
+  .modal { display: none; position: fixed; inset: 0; background: rgba(15,23,42,.58); z-index: 200; align-items: center; justify-content: center; padding: 1rem; }
+  .modal .box { background: #fff; border-radius: 10px; max-width: 460px; width: 100%; padding: 1.35rem; box-shadow: 0 20px 50px rgba(0,0,0,.35); }
+  .modal label { display: block; font-size: .76rem; font-weight: 700; text-transform: uppercase; color: #475569; margin: .75rem 0 .25rem; }
+  .modal input, .modal select { width: 100%; padding: .5rem .65rem; border: 1px solid #cbd5e1; border-radius: 6px; font-size: .9rem; }
+  .modal .row { display: flex; justify-content: flex-end; gap: .5rem; margin-top: 1.15rem; }
+  #toast { position: fixed; right: 1.25rem; bottom: 1.25rem; background: #0f172a; color: #fff; padding: .7rem 1rem; border-radius: 8px; display: none; font-size: .85rem; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Your Layouts</h1>
+  <p class="lede">Choose a layout to edit or print paperwork for, or start a new one. Each layout is a folder of plain YAML files in <span id="root-path">your Documents/opsTools folder</span>.</p>
+
+  <div class="grid" id="layout-grid"><div class="empty">Loading layouts&hellip;</div></div>
+  <div class="toolbar">
+    <button type="button" class="btn" onclick="chooseFolder()">Open a layout folder elsewhere&hellip;</button>
+  </div>
+
+  <h2>Start from an example</h2>
+  <div class="grid">
+    <div class="card">
+      <h3>Alameda Switching Lead</h3>
+      <div class="desc">A 1&prime; &times; 8&prime; shelf switching layout. The example used in the Small Shelf Layout Tutorial.</div>
+      <div class="actions"><button type="button" class="btn" onclick="newFrom('alameda','Alameda Switching Lead')">Create a copy</button></div>
+    </div>
+    <div class="card">
+      <h3>Southern Pacific Full Sample</h3>
+      <div class="desc">A larger division with stations, trains, car floats, staging, and a full traffic file.</div>
+      <div class="actions"><button type="button" class="btn" onclick="newFrom('sample','Southern Pacific Sample')">Create a copy</button></div>
+    </div>
+    <div class="card">
+      <h3>Minimal Starter</h3>
+      <div class="desc">Two stations and a handful of cars &mdash; the quickest way to see how the files fit together.</div>
+      <div class="actions"><button type="button" class="btn" onclick="newFrom('starter','My Railroad')">Create a copy</button></div>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="new-modal">
+  <div class="box">
+    <h3 style="margin:0 0 .3rem">Create New Layout</h3>
+    <div class="meta" id="new-hint"></div>
+    <label for="new-name">Layout name</label>
+    <input id="new-name" type="text" placeholder="e.g. Pacific Coast Branch" onkeydown="if(event.key==='Enter')createLayout()">
+    <label for="new-template">Starting point</label>
+    <select id="new-template">
+      <option value="blank">Blank (empty)</option>
+      <option value="starter">Minimal starter (2 stations)</option>
+      <option value="alameda">Alameda Switching Lead (shelf layout)</option>
+      <option value="sample">Southern Pacific full sample</option>
+    </select>
+    <div class="row">
+      <button type="button" class="btn" onclick="closeNew()">Cancel</button>
+      <button type="button" class="btn primary" id="new-go" onclick="createLayout()">Create &amp; Edit</button>
+    </div>
+  </div>
+</div>
+<div id="toast"></div>
+
+<script>
+function esc(s) { var d = document.createElement('div'); d.textContent = s == null ? '' : String(s); return d.innerHTML; }
+function toast(msg) { var t = document.getElementById('toast'); t.textContent = msg; t.style.display = 'block'; setTimeout(function () { t.style.display = 'none'; }, 3500); }
+async function post(url, body) {
+  var r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) });
+  var d = await r.json();
+  if (!r.ok || d.ok === false) throw new Error(d.error || 'Request failed');
+  return d;
+}
+async function openLayout(path, dest) {
+  try { await post('/api/workspaces/select', { path: path }); window.location.href = dest; }
+  catch (e) { alert(e.message); }
+}
+function openNew(template, name) {
+  document.getElementById('new-name').value = name || '';
+  if (template) document.getElementById('new-template').value = template;
+  document.getElementById('new-modal').style.display = 'flex';
+  document.getElementById('new-name').focus();
+}
+function closeNew() { document.getElementById('new-modal').style.display = 'none'; }
+function newFrom(template, name) { openNew(template, name); }
+async function createLayout() {
+  var name = document.getElementById('new-name').value.trim();
+  var template = document.getElementById('new-template').value;
+  if (!name) { alert('Please enter a layout name.'); return; }
+  var btn = document.getElementById('new-go'); btn.disabled = true; btn.textContent = 'Creating\u2026';
+  try { await post('/api/workspaces/create', { name: name, template: template, sample: template === 'sample' }); window.location.href = '/editor'; }
+  catch (e) { alert(e.message); btn.disabled = false; btn.textContent = 'Create & Edit'; }
+}
+async function chooseFolder() {
+  try {
+    var d = await post('/api/browse-folder', { prompt: 'Select a layout folder (containing layout.yaml)' });
+    if (!d.path) return;
+    await openLayout(d.path, '/editor');
+  } catch (e) { alert(e.message); }
+}
+function card(w, active, summ) {
+  var s = summ || {};
+  var title = (s.ok && s.railroad_name) ? s.railroad_name : w.name;
+  var h = '<div class="card' + (active ? ' active' : '') + '"><h3>' + esc(title) +
+    (active ? '<span class="badge">Active</span>' : '') + (w.is_sample ? '<span class="badge gray">Built-in</span>' : '') + '</h3>';
+  h += '<div class="meta">' + esc(w.is_sample ? 'Read-only sample; edits are saved to a separate working copy' : w.path) + '</div>';
+  if (s.ok) {
+    h += '<div class="stats"><div><b>' + s.stations + '</b>stations</div><div><b>' + s.trains + '</b>trains</div><div><b>' + s.cars + '</b>cars</div><div><b>' + s.waybills + '</b>waybills</div></div>';
+    h += '<div class="meta">' + esc([s.era, s.modified ? 'edited ' + s.modified : ''].filter(Boolean).join(' \u00b7 ')) + '</div>';
+  } else if (s.error) {
+    h += '<div class="err">Could not read this layout: ' + esc(s.error) + '</div>';
+  }
+  var p = JSON.stringify(w.path).replace(/"/g, '&quot;');
+  h += '<div class="actions">' +
+    '<button class="btn primary" onclick="openLayout(' + p + ',\'/editor\')">Edit</button>' +
+    '<button class="btn" onclick="openLayout(' + p + ',\'/print\')">Print Paperwork</button>' +
+    '<button class="btn" onclick="openLayout(' + p + ',\'/print?export=1\')">Export</button></div></div>';
+  return h;
+}
+async function load() {
+  var grid = document.getElementById('layout-grid');
+  try {
+    var ws = await (await fetch('/api/workspaces')).json();
+    document.getElementById('root-path').textContent = ws.root || 'your Documents/opsTools folder';
+    document.getElementById('new-hint').textContent = 'Saved in: ' + (ws.root || '');
+    var html = (ws.workspaces || []).map(function (w) { return card(w, w.path === ws.active_path, null); }).join('');
+    html += '<div class="card new"><h3>New layout</h3><div class="desc">Start blank or from an example.</div><div class="actions"><button class="btn primary" onclick="openNew()">+ New Layout</button></div></div>';
+    grid.innerHTML = html;
+    var sm = await (await fetch('/api/workspaces/summaries')).json();
+    html = (ws.workspaces || []).map(function (w) { return card(w, w.path === ws.active_path, (sm.summaries || {})[w.path]); }).join('');
+    html += '<div class="card new"><h3>New layout</h3><div class="desc">Start blank or from an example.</div><div class="actions"><button class="btn primary" onclick="openNew()">+ New Layout</button></div></div>';
+    grid.innerHTML = html;
+  } catch (e) { grid.innerHTML = '<div class="empty">Could not load layouts: ' + esc(e.message) + '</div>'; }
+}
+document.addEventListener('DOMContentLoaded', load);
+</script>
+</body>
+</html>
