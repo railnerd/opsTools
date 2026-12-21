@@ -206,8 +206,7 @@ def resolve_writable_paths():
         CONFIGURED_PATHS.get("layout_dir") is None
         and (is_inside_repo(l_path) or is_inside_repo(r_path) or is_inside_repo(t_path))
     ):
-        ws_dir = get_default_workspace_dir()
-        ws_dir.mkdir(parents=True, exist_ok=True)
+        ws_dir = get_default_workspace_dir()  # created lazily on first save
         return (
             ws_dir / "layout.yaml",
             ws_dir / "trains.yaml",
