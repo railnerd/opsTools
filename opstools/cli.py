@@ -53,6 +53,7 @@ from opstools.renderers.pdf_renderer import (
     PDFBackendError,
     SUPPORTED_PDF_ENGINES,
 )
+from opstools.renderers.packet_builder import build_session_packet_items
 from opstools.engine.ops_engine import OpsEngine
 from opstools.engine.timetable_engine import TimetableEngine
 from opstools.engine.traffic_generator import (
@@ -72,7 +73,10 @@ from opstools.discovery import (
     resolve_output_file,
     resolve_output_dir,
     resolve_cache_dir,
+    resolve_trains_file,
+    default_packet_dir,
     load_yaml_file,
+    ALAMEDA_EXAMPLE_DIR,
     load_layout_file,
     load_roster_file as _shared_load_roster_file,
     load_traffic_bundle,
@@ -106,7 +110,7 @@ def _get_layout(args) -> Optional[Layout]:
             layout_file=getattr(args, "layout", None),
         )
         if layout_path.exists():
-            return load_layout_file(layout_path)
+            return load_layout_file(layout_path, trains_file=getattr(args, "trains", None))
     except Exception:
         pass
     return None
@@ -174,7 +178,7 @@ def _load_ops_engine(args) -> tuple:
         roster_file=args.roster,
         traffic_file=args.traffic,
     )
-    layout = load_layout_file(layout_path)
+    layout = load_layout_file(layout_path, trains_file=getattr(args, "trains", None))
     cars = load_roster_file(roster_path)
     traffic = load_traffic_bundle(traffic_path)
     engine = OpsEngine(
@@ -207,10 +211,34 @@ def cmd_init(args):
     target = Path(args.dir)
     target.mkdir(parents=True, exist_ok=True)
 
-    if getattr(args, "sample", False):
-        # Populate with rich Southern Pacific Coast Division sample data
+    if getattr(args, "alameda", False):
+        for fname in ("layout.yaml", "trains.yaml", "roster.yaml", "traffic.yaml"):
+            src = ALAMEDA_EXAMPLE_DIR / fname
+            dst = target / fname
+            if not dst.exists() or args.force:
+                shutil.copyfile(src, dst)
+                print(f"Created: {dst}")
+            else:
+                print(f"Skipped (already exists): {dst}")
+        print(f"\nInitialized Alameda Switching Lead (1'x8' shelf layout) in '{target}'.")
+    elif getattr(args, "sample", False):
+        # Populate with rich Southern Pacific Coast Division sample data (splitting trains into trains.yaml)
+        raw_layout = load_yaml_file(SAMPLE_LAYOUT_DIR / "sample_layout.yaml")
+        trains_list = raw_layout.pop("trains", []) if isinstance(raw_layout, dict) else []
+        layout_dst = target / "layout.yaml"
+        trains_dst = target / "trains.yaml"
+        if not layout_dst.exists() or args.force:
+            layout_dst.write_text(yaml.safe_dump(raw_layout, sort_keys=False), encoding="utf-8")
+            print(f"Created: {layout_dst}")
+        else:
+            print(f"Skipped (already exists): {layout_dst}")
+        if not trains_dst.exists() or args.force:
+            trains_dst.write_text(yaml.safe_dump({"trains": trains_list}, sort_keys=False), encoding="utf-8")
+            print(f"Created: {trains_dst}")
+        else:
+            print(f"Skipped (already exists): {trains_dst}")
+
         sample_files = [
-            ("sample_layout.yaml", "layout.yaml"),
             ("sample_roster.yaml", "roster.yaml"),
             ("sample_roster.csv", "roster.csv"),
             ("sample_traffic.yaml", "traffic.yaml"),
@@ -226,7 +254,7 @@ def cmd_init(args):
         print(f"\nInitialized opsTools rich sample layout in '{target}'.")
     else:
         # Create a clean, commented starter template for the user's layout
-        template_files = ["layout.yaml", "roster.yaml", "traffic.yaml"]
+        template_files = ["layout.yaml", "trains.yaml", "roster.yaml", "traffic.yaml"]
         for tf in template_files:
             src = INIT_TEMPLATES_DIR / tf
             dst = target / tf
@@ -241,7 +269,7 @@ def cmd_init(args):
 
     if getattr(args, "csv", False):
         layout_path, roster_path, traffic_path = resolve_layout_files(layout_dir=str(target))
-        layout_obj = load_layout_file(layout_path)
+        layout_obj = load_layout_file(layout_path, trains_file=getattr(args, "trains", None))
         cars_list = load_roster_file(roster_path)
         traffic_bundle = load_traffic_bundle(traffic_path)
         export_layout_tracks_csv(layout_obj, target / "layout_tracks.csv")
@@ -298,7 +326,7 @@ def cmd_waybills(args):
         layout_file=args.layout,
         traffic_file=args.traffic,
     )
-    layout = load_layout_file(layout_path) if layout_path.exists() else None
+    layout = load_layout_file(layout_path, trains_file=getattr(args, "trains", None)) if layout_path.exists() else None
     waybills = load_waybills_file(traffic_path)
     if getattr(args, "mow", False):
         mow_bills = [w for w in waybills if w.is_mow]
@@ -440,7 +468,7 @@ def cmd_caboose_cards(args):
         layout_file=args.layout,
         roster_file=args.roster,
     )
-    layout = load_layout_file(layout_path) if layout_path.exists() else None
+    layout = load_layout_file(layout_path, trains_file=getattr(args, "trains", None)) if layout_path.exists() else None
     cars = load_roster_file(roster_path) if roster_path.exists() else []
     home_road = infer_home_road_code(layout.railroad_name) if layout else "SP"
     home_term = f"{layout.stations[0].name} Yard" if (layout and layout.stations) else "Guadalupe Yard"
@@ -574,7 +602,7 @@ def cmd_mole_sheet(args):
 
 def cmd_timetable(args):
     layout_path, _, _ = resolve_layout_files(layout_dir=getattr(args, "layout_dir", None), layout_file=args.layout)
-    layout = load_layout_file(layout_path)
+    layout = load_layout_file(layout_path, trains_file=getattr(args, "trains", None))
     engine = TimetableEngine(layout)
     tt = engine.generate_employee_timetable(
         timetable_number=getattr(args, "number", "154"),
@@ -590,7 +618,7 @@ def cmd_timetable(args):
 
 def cmd_train_sheet(args):
     layout_path, _, _ = resolve_layout_files(layout_dir=getattr(args, "layout_dir", None), layout_file=args.layout)
-    layout = load_layout_file(layout_path)
+    layout = load_layout_file(layout_path, trains_file=getattr(args, "trains", None))
     engine = TimetableEngine(layout)
     date_str = getattr(args, "date", None)
     dispatcher = getattr(args, "dispatcher", None)
@@ -603,7 +631,7 @@ def cmd_train_sheet(args):
 
 def cmd_train_orders(args):
     layout_path, _, _ = resolve_layout_files(layout_dir=getattr(args, "layout_dir", None), layout_file=args.layout)
-    layout = load_layout_file(layout_path)
+    layout = load_layout_file(layout_path, trains_file=getattr(args, "trains", None))
     engine = TimetableEngine(layout)
     date_str = getattr(args, "date", "")
     sheets = getattr(args, "sheets", 2)
@@ -616,7 +644,7 @@ def cmd_train_orders(args):
 
 def cmd_clearance(args):
     layout_path, _, _ = resolve_layout_files(layout_dir=getattr(args, "layout_dir", None), layout_file=args.layout)
-    layout = load_layout_file(layout_path)
+    layout = load_layout_file(layout_path, trains_file=getattr(args, "trains", None))
     engine = TimetableEngine(layout)
     date_str = getattr(args, "date", None)
     sheets = getattr(args, "sheets", 1)
@@ -629,7 +657,7 @@ def cmd_clearance(args):
 
 def cmd_track_warrant(args):
     layout_path, _, _ = resolve_layout_files(layout_dir=getattr(args, "layout_dir", None), layout_file=args.layout)
-    layout = load_layout_file(layout_path)
+    layout = load_layout_file(layout_path, trains_file=getattr(args, "trains", None))
     engine = TimetableEngine(layout)
     sheets = getattr(args, "sheets", 1)
     full_sheet = getattr(args, "full_sheet", False)
@@ -643,7 +671,7 @@ def cmd_track_warrant(args):
 
 def cmd_topology(args):
     layout_path, _, _ = resolve_layout_files(layout_dir=getattr(args, "layout_dir", None), layout_file=args.layout)
-    layout = load_layout_file(layout_path)
+    layout = load_layout_file(layout_path, trains_file=getattr(args, "trains", None))
     fmt = getattr(args, "format", "html").lower()
     if getattr(args, "pdf", False) and fmt != "html":
         print(f"Error: --pdf is only supported for HTML topology output (got --format {fmt}).", file=sys.stderr)
@@ -707,7 +735,7 @@ def cmd_opsig_generate(args):
         roster_file=args.roster,
     )
 
-    layout = load_layout_file(layout_path)
+    layout = load_layout_file(layout_path, trains_file=getattr(args, "trains", None))
     cars = load_roster_file(roster_path)
 
     if getattr(args, "include_empty", None) is None:
@@ -843,7 +871,7 @@ def cmd_traffic_local(args):
         layout_file=args.layout,
         roster_file=args.roster,
     )
-    layout = load_layout_file(layout_path)
+    layout = load_layout_file(layout_path, trains_file=getattr(args, "trains", None))
     cars = load_roster_file(roster_path) if roster_path.exists() else []
     bundle = generate_local_traffic(
         layout=layout,
@@ -878,7 +906,7 @@ def cmd_traffic_bridge(args):
         layout_file=args.layout,
         roster_file=args.roster,
     )
-    layout = load_layout_file(layout_path)
+    layout = load_layout_file(layout_path, trains_file=getattr(args, "trains", None))
     cars = load_roster_file(roster_path) if roster_path.exists() else []
     records = _load_opsig_records(getattr(args, "file", None), cache_dir=getattr(args, "cache_dir", None))
     bundle = generate_bridge_traffic(
@@ -934,7 +962,7 @@ def cmd_traffic_build(args):
         layout_file=args.layout,
         roster_file=args.roster,
     )
-    layout = load_layout_file(layout_path)
+    layout = load_layout_file(layout_path, trains_file=getattr(args, "trains", None))
     cars = load_roster_file(roster_path) if roster_path.exists() else []
 
     opsig_count = getattr(args, "opsig", 0) or 0
@@ -1109,15 +1137,16 @@ def cmd_import_layout_csv(args):
 
 def cmd_import_trains_csv(args):
     trains = import_trains_csv(Path(args.csv_file))
-    yaml_out = _resolve_yaml_target(args, "layout.yaml", args.yaml_out)
-    if yaml_out.exists() and yaml_out.suffix.lower() in (".yaml", ".yml"):
+    yaml_out = _resolve_yaml_target(args, "trains.yaml", args.yaml_out)
+    yaml_out.parent.mkdir(parents=True, exist_ok=True)
+    if yaml_out.name == "layout.yaml" and yaml_out.exists():
         layout = Layout(**load_yaml_file(yaml_out))
         layout.trains = trains
+        payload = layout.model_dump(exclude_none=True, mode="json")
     else:
-        layout = Layout(trains=trains)
-    yaml_out.parent.mkdir(parents=True, exist_ok=True)
+        payload = {"trains": [t.model_dump(exclude_none=True, mode="json") for t in trains]}
     with open(yaml_out, "w", encoding="utf-8") as f:
-        yaml.safe_dump(layout.model_dump(exclude_none=True, mode="json"), f, sort_keys=False)
+        yaml.safe_dump(payload, f, sort_keys=False)
     print(f"Imported {len(trains)} trains from CSV to YAML: {yaml_out}")
 
 
@@ -1128,7 +1157,7 @@ def cmd_export_csv(args):
         roster_file=args.roster,
         traffic_file=args.traffic,
     )
-    layout = load_layout_file(layout_path)
+    layout = load_layout_file(layout_path, trains_file=getattr(args, "trains", None))
     cars = load_roster_file(roster_path)
     traffic = load_traffic_bundle(traffic_path)
 
@@ -1158,12 +1187,16 @@ def cmd_validate(args):
         roster_file=args.roster,
         traffic_file=args.traffic,
     )
-    report = validate_files(layout_path, roster_path, traffic_path)
+    trains_arg = Path(args.trains).expanduser().resolve() if getattr(args, "trains", None) else None
+    resolved_trains = resolve_trains_file(layout_path, trains_arg)
+    report = validate_files(layout_path, roster_path, traffic_path, trains_path=trains_arg)
     if getattr(args, "json", False):
         print(report.model_dump_json(indent=2))
     else:
         print("opsTools Configuration Check")
         print(f"  Layout:  {layout_path}")
+        if resolved_trains is not None:
+            print(f"  Trains:  {resolved_trains}")
         print(f"  Roster:  {roster_path}")
         print(f"  Traffic: {traffic_path}")
         s = report.summary
@@ -1191,6 +1224,7 @@ def cmd_serve(args):
         port=args.port,
         layout_dir=args.layout_dir,
         layout=args.layout,
+        trains=getattr(args, "trains", None),
         roster=args.roster,
         traffic=args.traffic,
     )
@@ -1204,29 +1238,16 @@ def cmd_packet(args):
         roster_file=args.roster,
         traffic_file=args.traffic,
     )
-    layout = load_layout_file(layout_path)
+    layout = load_layout_file(layout_path, trains_file=getattr(args, "trains", None))
     cars = load_roster_file(roster_path)
     traffic = load_traffic_bundle(traffic_path)
-    engine = OpsEngine(
-        layout=layout,
-        cars=cars,
-        waybills=traffic["waybills"],
-        empty_cars=traffic["empty_cars"],
-        bad_orders=traffic["bad_orders"],
-    )
 
     if getattr(args, "dir", None):
         dest_dir = Path(args.dir).expanduser().resolve()
+    elif getattr(args, "out_dir", None):
+        dest_dir = Path(args.out_dir).expanduser().resolve()
     else:
-        dest_dir = (
-            resolve_output_dir(
-                out_dir=getattr(args, "out_dir", None),
-                layout_dir=getattr(args, "layout_dir", None),
-                layout=layout,
-            )
-            / "packet"
-        )
-    dest_dir.mkdir(parents=True, exist_ok=True)
+        dest_dir = default_packet_dir(layout)
 
     section = getattr(args, "section", "all")
     card_system = getattr(args, "card_system", "gaming")
@@ -1234,81 +1255,23 @@ def cmd_packet(args):
     half_sheet = getattr(args, "half_sheet", False)
     html_only = getattr(args, "html", False)
 
-    items = []  # list of (label, stem, html)
-
-    if section in ("all", "ops"):
-        sheets = engine.generate_all_switch_lists()
-        if sheets:
-            items.append(
-                ("Switch Lists (All Trains)", "01_switch_lists", render_switch_list(sheets, half_sheet=half_sheet))
-            )
-        try:
-            yard_sheet = engine.generate_yard_list()
-            items.append(("Yardmaster Classification Sheet", "02_yard_list", render_yard_list(yard_sheet)))
-        except Exception:
-            pass
-        inv_sheet = engine.generate_inventory_audit()
-        items.append(("Layout Car Inventory Audit", "03_inventory_audit", render_inventory_sheet(inv_sheet)))
-        pairs_sheet = engine.generate_pairs_list()
-        items.append(("Shipper-Consignee Pairs List", "04_pairs_list", render_pairs_list(pairs_sheet)))
-        if layout.has_car_float:
-            manifests = engine.generate_all_car_float_manifests()
-            if manifests:
-                items.append(("Marine Car Float Manifests", "05_car_float_manifests", render_car_float_manifest(manifests)))
-        if layout.has_staging:
-            mole_sheet = engine.generate_mole_staging_sheet()
-            items.append(("Active Staging Sheet (The Mole)", "06_active_staging_sheet", render_mole_staging_sheet(mole_sheet)))
-
-    if section in ("all", "waybills"):
-        waybills = traffic["waybills"]
-        empty_cars = traffic["empty_cars"]
-        bad_orders = traffic["bad_orders"]
-        std_wbs = [w for w in waybills if not w.is_perishable]
-        per_wbs = [w for w in waybills if w.is_perishable]
-        home_road = infer_home_road_code(layout.railroad_name)
-        home_stations = [s.name for s in layout.stations]
-
-        def _render_wbs(wbs):
-            if card_system == "micromark-4cycle-duplex":
-                return render_micromark_4cycle_waybills(wbs, double_sided=True)
-            if card_system == "micromark-4cycle":
-                return render_micromark_4cycle_waybills(wbs, double_sided=False)
-            if card_system == "micromark":
-                return render_micromark_waybills(wbs)
-            return render_prototype_waybills(
-                wbs,
-                label_position=label_pos,
-                home_road=home_road,
-                home_stations=home_stations,
-            )
-
-        if std_wbs:
-            items.append(("Standard Freight Waybills", "07_waybills_standard", _render_wbs(std_wbs)))
-        if per_wbs:
-            items.append(("Perishable Reefer Waybills", "08_waybills_perishable", _render_wbs(per_wbs)))
-        if empty_cars:
-            if card_system.startswith("micromark"):
-                mt_html = render_micromark_empty_car_bills(empty_cars)
-            else:
-                mt_html = render_empty_car_bills(empty_cars, label_position=label_pos)
-            items.append(("Empty Car Bills", "09_empty_car_bills", mt_html))
-        if bad_orders:
-            items.append(("Bad Order Slips", "10_bad_order_slips", render_bad_orders(bad_orders, label_position=label_pos)))
-        if section == "waybills" and card_system == "gaming" and cars:
-            items.append(("Sleeve Backer Cards", "11_sleeve_backers", render_sleeve_backers(cars, label_position=label_pos)))
-            items.append(("Sleeve Labels", "12_sleeve_labels", render_sleeve_labels(cars, label_position=label_pos)))
-
-    if section in ("all", "dispatch"):
-        tt_engine = TimetableEngine(layout)
-        tt = tt_engine.generate_employee_timetable()
-        items.append(("Employee Timetable", "13_employee_timetable", render_employee_timetable(tt, half_sheet=half_sheet)))
-        ts = tt_engine.generate_dispatcher_train_sheet()
-        items.append(("Dispatcher's Train Sheet", "14_dispatcher_train_sheet", render_dispatcher_train_sheet(ts)))
-        items.append(("Layout Topology Schematic", "15_layout_topology", render_layout_topology(layout, format="html")))
+    items = build_session_packet_items(
+        layout=layout,
+        cars=cars,
+        waybills=traffic["waybills"],
+        empty_cars=traffic["empty_cars"],
+        bad_orders=traffic["bad_orders"],
+        section=section,
+        card_system=card_system,
+        label_position=label_pos,
+        half_sheet=half_sheet,
+    )
 
     if not items:
         print("No documents matched the selected packet section and layout data.")
         return
+
+    dest_dir.mkdir(parents=True, exist_ok=True)
 
     if html_only:
         written_files = []
@@ -1345,6 +1308,7 @@ def build_parser():
     p_layout_opts = argparse.ArgumentParser(add_help=False)
     p_layout_opts.add_argument("--layout-dir", "-L", help="Path to layout directory (containing layout.yaml, roster.yaml, traffic.yaml)")
     p_layout_opts.add_argument("--layout", "-l", help="Override path to layout YAML")
+    p_layout_opts.add_argument("--trains", help="Override path to trains YAML or CSV (defaults to trains.yaml in layout dir)")
     p_layout_opts.add_argument("--roster", "-r", help="Override path to roster YAML or CSV")
     p_layout_opts.add_argument("--traffic", "-t", help="Override path to traffic YAML or CSV")
     p_layout_opts.add_argument("--out-dir", "-O", "--output-dir", dest="out_dir", help="Directory where generated output files should be saved (defaults to <layout_dir>/output or ~/.opstools/output)")
@@ -1367,6 +1331,7 @@ def build_parser():
     p_init = subparsers.add_parser("init", help="Initialize sample config files")
     p_init.add_argument("dir", nargs="?", default=".", help="Directory to initialize (default: current directory)")
     p_init.add_argument("--sample", "-s", action="store_true", help="Initialize with rich pre-filled sample layout data instead of clean starter templates")
+    p_init.add_argument("--alameda", action="store_true", help="Initialize with the precooked Alameda Switching Lead (1'x8' shelf layout tutorial)")
     p_init.add_argument("--csv", action="store_true", help="Also generate starter CSV spreadsheet templates alongside YAML files")
     p_init.add_argument("--force", "-f", action="store_true", help="Overwrite existing files")
     p_init.set_defaults(func=cmd_init)

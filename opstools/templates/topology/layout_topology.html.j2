@@ -352,28 +352,6 @@
   .badge-industry { background: #064e3b; color: #a7f3d0; }
   .badge-team { background: #4c1d95; color: #ddd6fe; }
 
-  /* Mermaid Modal / Drawer */
-  #mermaid-view {
-    display: none;
-    margin-bottom: 1.5rem;
-    background: #0f172a;
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    padding: 1rem;
-  }
-  .mermaid-code-box {
-    background: #111827;
-    border: 1px solid var(--border);
-    border-radius: 6px;
-    padding: 1rem;
-    font-family: monospace;
-    font-size: 0.8rem;
-    color: #38bdf8;
-    overflow-x: auto;
-    white-space: pre;
-    max-height: 400px;
-  }
-
   @media print {
     body { background: #fff; color: #000; padding: 0; }
     .controls-bar, .btn-group, .header-actions, .nav-btn { display: none !important; }
@@ -405,9 +383,6 @@
     </div>
   </div>
   <div class="btn-group">
-    <button type="button" class="btn btn-print" onclick="return opsPrintPage(this);">Print Track Chart</button>
-    <button class="btn" id="btn-toggle-mermaid" onclick="toggleMermaid()">View Mermaid Code</button>
-    <button class="btn" onclick="copyMermaid()">Copy Mermaid</button>
     <a href="/trainmaster" class="btn" style="background: #b45309; border-color: #f59e0b;">TrainMaster</a>
     <a href="/" class="btn">&larr; Web Dashboard</a>
   </div>
@@ -519,15 +494,6 @@
     {% endif %}
   </div>
 
-  <!-- Mermaid Code Drawer (Hidden by default) -->
-  <div id="mermaid-view">
-    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
-      <span style="font-weight: 800; font-size: 0.85rem; color: #fff;">Mermaid Flowchart Diagram Syntax (graph LR)</span>
-      <button class="btn" style="padding: 2px 8px; font-size: 0.72rem;" onclick="copyMermaid()">Copy to Clipboard</button>
-    </div>
-    <div class="mermaid-code-box" id="mermaid-text">{{ mermaid_code }}</div>
-  </div>
-
   <!-- Interactive SVG Track Chart Section -->
   <div class="schematic-section">
     <div class="schematic-hdr">
@@ -625,28 +591,6 @@
 
 </div>
 
-<script>
-  function toggleMermaid() {
-    const el = document.getElementById('mermaid-view');
-    const btn = document.getElementById('btn-toggle-mermaid');
-    if (el.style.display === 'none' || el.style.display === '') {
-      el.style.display = 'block';
-      btn.innerText = '✕ Hide Mermaid';
-    } else {
-      el.style.display = 'none';
-      btn.innerText = 'View Mermaid Code';
-    }
-  }
-
-  function copyMermaid() {
-    const text = document.getElementById('mermaid-text').innerText;
-    navigator.clipboard.writeText(text).then(() => {
-      alert('Mermaid diagram code copied to clipboard!');
-    }).catch(err => {
-      console.error('Failed to copy', err);
-    });
-  }
-</script>
 {% include "shared/safari_print_fix.html.j2" %}
 </body>
 </html>

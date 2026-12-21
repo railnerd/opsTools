@@ -266,7 +266,7 @@ def test_cli_packet_html_and_pdf_modes(tmp_path):
         assert (pdf_dir / "01_switch_lists.pdf").exists()
         assert (pdf_dir / "07_waybills_standard.pdf").exists()
         assert (pdf_dir / "13_employee_timetable.pdf").exists()
-        assert (pdf_dir / "15_layout_topology.pdf").exists()
+        assert not (pdf_dir / "15_layout_topology.pdf").exists()
 
 
 @pytest.mark.skipif(not _has_live_pdf_engine(), reason="No live headless PDF engine installed")

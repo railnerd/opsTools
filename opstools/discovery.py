@@ -2,6 +2,7 @@
 Data discovery, layout directory resolution, and output path helpers for opsTools.
 """
 
+import datetime
 import os
 import re
 import shutil
@@ -14,6 +15,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 _BUNDLED_SAMPLE_LAYOUT = Path(__file__).resolve().parent / "sample_layout"
 SAMPLE_LAYOUT_DIR = _BUNDLED_SAMPLE_LAYOUT if _BUNDLED_SAMPLE_LAYOUT.exists() else (REPO_ROOT / "sample_layout")
 INIT_TEMPLATES_DIR = Path(__file__).resolve().parent / "templates" / "init"
+ALAMEDA_EXAMPLE_DIR = Path(__file__).resolve().parent / "templates" / "examples" / "alameda_shelf"
 
 
 _WINDOWS_RESERVED_NAMES = {
@@ -163,7 +165,11 @@ def set_last_active_layout_dir(path: Optional[Path]) -> None:
     marker.write_text(value, encoding="utf-8")
 
 
-def create_user_layout(name: str, sample: bool = False) -> Path:
+def create_user_layout(
+    name: str,
+    sample: bool = False,
+    template: Optional[str] = None,
+) -> Path:
     """Create a new railroad workspace folder inside get_user_data_root()."""
     raw_name = (name or "").strip()
     safe_name = re.sub(r"[^A-Za-z0-9._-]+", "_", raw_name).strip("_.")
@@ -176,16 +182,48 @@ def create_user_layout(name: str, sample: bool = False) -> Path:
     if target.exists() and has_layout_file(target):
         raise FileExistsError(f"A railroad workspace named '{safe_name}' already exists at {target}.")
 
+    mode = (template or ("sample" if sample else "starter")).strip().lower()
     target.mkdir(parents=True, exist_ok=True)
-    if sample:
+    if mode == "blank":
+        import yaml
+
+        (target / "layout.yaml").write_text(
+            yaml.safe_dump(
+                {
+                    "railroad_name": raw_name,
+                    "era": "1950s",
+                    "session_date": "OCTOBER 15, 1953",
+                    "division_name": "",
+                    "chief_dispatcher": "",
+                    "stations": [],
+                },
+                sort_keys=False,
+            ),
+            encoding="utf-8",
+        )
+        (target / "trains.yaml").write_text(yaml.safe_dump({"trains": []}, sort_keys=False), encoding="utf-8")
+        (target / "roster.yaml").write_text(yaml.safe_dump({"cars": []}, sort_keys=False), encoding="utf-8")
+        (target / "traffic.yaml").write_text(
+            yaml.safe_dump({"waybills": [], "empty_cars": [], "bad_orders": []}, sort_keys=False),
+            encoding="utf-8",
+        )
+    elif mode in ("alameda", "shelf", "alameda_shelf"):
+        for fname in ("layout.yaml", "trains.yaml", "roster.yaml", "traffic.yaml"):
+            shutil.copyfile(ALAMEDA_EXAMPLE_DIR / fname, target / fname)
+    elif mode == "sample":
+        import yaml
+
+        raw_layout = yaml.safe_load((SAMPLE_LAYOUT_DIR / "sample_layout.yaml").read_text(encoding="utf-8")) or {}
+        trains_list = raw_layout.pop("trains", []) if isinstance(raw_layout, dict) else []
+        (target / "layout.yaml").write_text(yaml.safe_dump(raw_layout, sort_keys=False), encoding="utf-8")
+        (target / "trains.yaml").write_text(yaml.safe_dump({"trains": trains_list}, sort_keys=False), encoding="utf-8")
         for src_name, dst_name in (
-            ("sample_layout.yaml", "layout.yaml"),
             ("sample_roster.yaml", "roster.yaml"),
             ("sample_traffic.yaml", "traffic.yaml"),
         ):
             shutil.copyfile(SAMPLE_LAYOUT_DIR / src_name, target / dst_name)
     else:
-        for fname in ("layout.yaml", "roster.yaml", "traffic.yaml"):
+        for fname in ("layout.yaml", "trains.yaml", "roster.yaml", "traffic.yaml"):
             shutil.copyfile(INIT_TEMPLATES_DIR / fname, target / fname)
         # Personalize railroad_name in starter layout.yaml
         import yaml
@@ -313,6 +351,7 @@ def resolve_output_dir(
     out_dir: Optional[Union[str, Path]] = None,
     layout_dir: Optional[Union[str, Path]] = None,
     layout: Optional[object] = None,
+    create: bool = True,
 ) -> Path:
     """
     Resolves the directory where generated paperwork documents should be saved.
@@ -326,19 +365,21 @@ def resolve_output_dir(
     5. If current working directory is outside the source repository:
        `<cwd> / "output"`
     6. Default fallback (when running directly in the source repository without an external layout):
-       `~/.opstools/output` (strictly preventing output from generating into the source tree).
+       `~/Documents/opsTools/output` or `~/.opstools/output` (strictly preventing output from generating into the source tree).
     """
     # 1. Explicit CLI out_dir
     if out_dir:
         p = Path(out_dir).expanduser().resolve()
-        p.mkdir(parents=True, exist_ok=True)
+        if create:
+            p.mkdir(parents=True, exist_ok=True)
         return p
 
     # 2. Environment variable
     env_out = os.environ.get("OPSTOOLS_OUTPUT_DIR") or os.environ.get("OPS_OUTPUT_DIR")
     if env_out:
         p = Path(env_out).expanduser().resolve()
-        p.mkdir(parents=True, exist_ok=True)
+        if create:
+            p.mkdir(parents=True, exist_ok=True)
         return p
 
     # 3. Layout config attribute (layout.output_dir)
@@ -349,7 +390,8 @@ def resolve_output_dir(
             base = resolve_layout_dir(str(layout_dir) if layout_dir else None)
             p = base / p
         p = p.resolve()
-        p.mkdir(parents=True, exist_ok=True)
+        if create:
+            p.mkdir(parents=True, exist_ok=True)
         return p
 
     # 4. If layout_dir was explicitly passed or resolved outside the source repo
@@ -357,20 +399,40 @@ def resolve_output_dir(
         base = Path(layout_dir).expanduser().resolve()
         if not is_inside_repo(base):
             p = base / "output"
-            p.mkdir(parents=True, exist_ok=True)
+            if create:
+                p.mkdir(parents=True, exist_ok=True)
             return p
 
     cwd = Path.cwd().resolve()
     # 5. If current working directory is outside the repo
     if not is_inside_repo(cwd):
         p = cwd / "output"
-        p.mkdir(parents=True, exist_ok=True)
+        if create:
+            p.mkdir(parents=True, exist_ok=True)
         return p
 
     # 6. Fallback outside the source tree: ~/Documents/opsTools/output (or ~/.opstools/output)
     fallback = (get_user_data_root() / "output").resolve()
-    fallback.mkdir(parents=True, exist_ok=True)
+    if create:
+        fallback.mkdir(parents=True, exist_ok=True)
     return fallback
+
+
+def default_packet_dir(
+    layout: Optional[object] = None,
+    date_str: Optional[str] = None,
+) -> Path:
+    """
+    Returns a flat, dated paperwork folder directly under get_user_data_root(),
+    e.g. ``~/Documents/opsTools/Southern_Pacific_Paperwork_2026-12-20``.
+    Does not create the directory on disk.
+    """
+    raw_name = getattr(layout, "railroad_name", None) or "OpsTools"
+    slug = re.sub(r"[^A-Za-z0-9]+", "_", str(raw_name)).strip("_") or "OpsTools"
+    if len(slug) > 48:
+        slug = slug[:48].rstrip("_")
+    stamp = date_str or datetime.date.today().isoformat()
+    return (get_user_data_root() / f"{slug}_Paperwork_{stamp}").resolve()
 
 
 def resolve_output_file(
@@ -443,16 +505,76 @@ def load_yaml_file(path: Path) -> dict:
         return yaml.safe_load(f) or {}
 
 
-def load_layout_file(path: Path):
-    """Loads a Layout model from either YAML or CSV (plus sibling trains.csv if present)."""
+def resolve_trains_file(
+    layout_path: Path,
+    trains_file: Optional[Union[str, Path]] = None,
+) -> Optional[Path]:
+    """
+    Resolves an optional separate trains YAML/CSV file for the given layout_path.
+    Returns None if no separate trains file exists (legacy inline trains in layout.yaml).
+    """
+    if trains_file:
+        return Path(trains_file).expanduser().resolve()
+
+    base_dir = layout_path.parent
+    candidates = [base_dir / "trains.yaml", base_dir / "trains.yml"]
+    if layout_path.name.startswith("sample_"):
+        candidates.append(base_dir / "sample_trains.yaml")
+    if layout_path.suffix.lower() == ".csv":
+        candidates.append(base_dir / "trains.csv")
+
+    for cand in candidates:
+        if cand.exists():
+            return cand
+    return None
+
+
+def load_trains_file(path: Path) -> list:
+    """Loads Train models from either YAML (dict with 'trains:' or bare list) or CSV."""
+    from opstools.models.layout import Train
+
+    if path.suffix.lower() == ".csv":
+        from opstools.importers.csv_importer import import_trains_csv
+
+        return import_trains_csv(path)
+
+    import yaml
+
+    if not path.exists():
+        raise FileNotFoundError(f"File not found: {path}")
+    with open(path, "r", encoding="utf-8") as f:
+        raw = yaml.safe_load(f)
+    if raw is None:
+        return []
+    if isinstance(raw, list):
+        raw_trains = raw
+    elif isinstance(raw, dict):
+        raw_trains = raw.get("trains", [])
+    else:
+        raise ValueError(f"Invalid trains YAML structure in {path}: expected mapping or list.")
+    return [Train(**t) for t in raw_trains]
+
+
+def load_layout_file(path: Path, trains_file: Optional[Union[str, Path]] = None):
+    """Loads a Layout model from YAML or CSV, overlaying sibling/explicit trains file if present."""
     from opstools.models.layout import Layout
 
     if path.suffix.lower() == ".csv":
         from opstools.importers.csv_importer import import_layout_csv
 
-        trains_csv = path.parent / "trains.csv"
-        return import_layout_csv(path, trains_path=trains_csv if trains_csv.exists() else None)
-    return Layout(**load_yaml_file(path))
+        t_path = resolve_trains_file(path, trains_file)
+        if t_path is not None and t_path.exists() and t_path.suffix.lower() == ".csv":
+            return import_layout_csv(path, trains_path=t_path)
+        layout = import_layout_csv(path, trains_path=None)
+        if t_path is not None and t_path.exists():
+            layout.trains = load_trains_file(t_path)
+        return layout
+
+    layout = Layout(**load_yaml_file(path))
+    t_path = resolve_trains_file(path, trains_file)
+    if t_path is not None and t_path.exists():
+        layout.trains = load_trains_file(t_path)
+    return layout
 
 
 def load_roster_file(path: Path) -> list:

@@ -2,13 +2,16 @@ import json
 import threading
 import urllib.request
 from pathlib import Path
+from unittest.mock import MagicMock, patch
 
 from opstools.discovery import (
     create_user_layout,
+    default_packet_dir,
     get_default_workspace_dir,
     get_last_active_layout_dir,
     get_user_data_root,
     list_user_layouts,
+    resolve_output_dir,
     set_last_active_layout_dir,
 )
 from opstools.web import server
@@ -84,8 +87,48 @@ def test_create_list_and_remember_user_layouts(tmp_path, monkeypatch):
     assert p2 == (tmp_path / "SP_Demo").resolve()
     assert get_last_active_layout_dir() == p2
 
+    # Create truly blank layout
+    import yaml
+    p3 = create_user_layout("Empty RR", template="blank")
+    assert p3 == (tmp_path / "Empty_RR").resolve()
+    l_blank = yaml.safe_load((p3 / "layout.yaml").read_text(encoding="utf-8"))
+    tr_blank = yaml.safe_load((p3 / "trains.yaml").read_text(encoding="utf-8"))
+    r_blank = yaml.safe_load((p3 / "roster.yaml").read_text(encoding="utf-8"))
+    t_blank = yaml.safe_load((p3 / "traffic.yaml").read_text(encoding="utf-8"))
+    assert l_blank["railroad_name"] == "Empty RR"
+    assert l_blank["stations"] == []
+    assert tr_blank["trains"] == []
+    assert r_blank["cars"] == []
+    assert t_blank["waybills"] == []
+
+    # Create precooked Alameda shelf layout and validate it cleanly
+    from opstools.cli import build_parser
+    from opstools.discovery import load_layout_file
+    from opstools.validator import validate_files
+
+    p4 = create_user_layout("Alameda Lead", template="alameda")
+    assert p4 == (tmp_path / "Alameda_Lead").resolve()
+    alameda_layout = load_layout_file(p4 / "layout.yaml")
+    assert alameda_layout.railroad_name == "Southern Pacific - Alameda Lead"
+    assert len(alameda_layout.trains) == 1
+    report = validate_files(p4 / "layout.yaml", p4 / "roster.yaml", p4 / "traffic.yaml")
+    assert report.is_valid is True
+    assert report.error_count == 0
+
+    cli_alameda = tmp_path / "cli_alameda"
+    args_al = build_parser().parse_args(["init", "--alameda", str(cli_alameda)])
+    args_al.func(args_al)
+    assert (cli_alameda / "layout.yaml").exists()
+    assert (cli_alameda / "trains.yaml").exists()
+
     listed = list_user_layouts()
-    assert [item["name"] for item in listed] == ["Coast_Line_Branch", "SP_Demo"]
+    assert [item["name"] for item in listed] == [
+        "Alameda_Lead",
+        "cli_alameda",
+        "Coast_Line_Branch",
+        "Empty_RR",
+        "SP_Demo",
+    ]
 
     # Switch active marker back to built-in sample
     set_last_active_layout_dir(None)
@@ -138,6 +181,101 @@ def test_web_workspace_apis_create_and_select(tmp_path, monkeypatch):
                     selected = json.loads(resp.read().decode("utf-8"))
                     assert selected["ok"] is True
                     assert selected["active_is_sample"] is True
+            finally:
+                httpd.shutdown()
+    finally:
+        server.CONFIGURED_PATHS.update(old_paths)
+        server.clear_app_data_cache()
+
+
+def test_on_demand_output_dir_and_web_packet_export(tmp_path, monkeypatch):
+    monkeypatch.setenv("OPSTOOLS_HOME", str(tmp_path))
+    monkeypatch.delenv("OPSTOOLS_OUTPUT_DIR", raising=False)
+    monkeypatch.delenv("OPS_OUTPUT_DIR", raising=False)
+
+    # 1. create=False must NOT create the directory on disk
+    nonexistent_out = resolve_output_dir(out_dir=str(tmp_path / "never_created"), create=False)
+    assert not nonexistent_out.exists()
+
+    # default_packet_dir places dated layout packet directly in OPSTOOLS_HOME without creating it
+    from opstools.models.layout import Layout
+
+    pkt_dir = default_packet_dir(Layout(railroad_name="Southern Pacific - Alameda Lead"), date_str="2026-12-20")
+    assert pkt_dir == (tmp_path / "Southern_Pacific_Alameda_Lead_Paperwork_2026-12-20").resolve()
+    assert not pkt_dir.exists()
+
+    old_paths = dict(server.CONFIGURED_PATHS)
+    try:
+        server.CONFIGURED_PATHS.update(
+            {"layout_dir": None, "layout": None, "roster": None, "traffic": None}
+        )
+        server.clear_app_data_cache()
+        with server.ThreadingOpsServer(("127.0.0.1", 0), server.OpsHttpHandler) as httpd:
+            port = httpd.server_address[1]
+            thread = threading.Thread(target=httpd.serve_forever, daemon=True)
+            thread.start()
+            base_url = f"http://127.0.0.1:{port}"
+            try:
+                # 2. /api/browse-folder mocked
+                with patch(
+                    "opstools.web.server.subprocess.run",
+                    return_value=MagicMock(returncode=0, stdout=str(tmp_path / "chosen_dir") + "\n", stderr=""),
+                ), patch("opstools.web.server.shutil.which", return_value="/usr/bin/zenity"):
+                    browse_req = urllib.request.Request(
+                        f"{base_url}/api/browse-folder",
+                        data=json.dumps({}).encode("utf-8"),
+                        headers={"Content-Type": "application/json"},
+                        method="POST",
+                    )
+                    with urllib.request.urlopen(browse_req) as resp:
+                        bdata = json.loads(resp.read().decode("utf-8"))
+                        assert bdata["ok"] is True
+                        assert bdata["path"] == str(tmp_path / "chosen_dir")
+
+                # 3. /api/export/packet (HTML mode) creates chosen folder on demand
+                html_out = tmp_path / "custom_packet_html"
+                assert not html_out.exists()
+                exp_html_req = urllib.request.Request(
+                    f"{base_url}/api/export/packet",
+                    data=json.dumps(
+                        {"output_dir": str(html_out), "section": "ops", "format": "html"}
+                    ).encode("utf-8"),
+                    headers={"Content-Type": "application/json"},
+                    method="POST",
+                )
+                with urllib.request.urlopen(exp_html_req) as resp:
+                    edata = json.loads(resp.read().decode("utf-8"))
+                    assert edata["ok"] is True
+                    assert edata["output_dir"] == str(html_out.resolve())
+                    assert html_out.exists()
+                    assert any(f["name"] == "01_switch_lists.html" for f in edata["files"])
+                    assert (html_out / "01_switch_lists.html").exists()
+
+                # 4. /api/export/packet (PDF mode with mocked batch renderer)
+                pdf_out = tmp_path / "custom_packet_pdf"
+
+                def fake_pdf_batch(items, engine="auto", timeout=60):
+                    written = []
+                    for _, p in items:
+                        p.parent.mkdir(parents=True, exist_ok=True)
+                        p.write_bytes(b"%PDF-1.4\n%mock\n")
+                        written.append(p)
+                    return written
+
+                with patch("opstools.web.server.export_html_batch_to_pdfs", side_effect=fake_pdf_batch):
+                    exp_pdf_req = urllib.request.Request(
+                        f"{base_url}/api/export/packet",
+                        data=json.dumps(
+                            {"output_dir": str(pdf_out), "section": "dispatch", "format": "pdf"}
+                        ).encode("utf-8"),
+                        headers={"Content-Type": "application/json"},
+                        method="POST",
+                    )
+                    with urllib.request.urlopen(exp_pdf_req) as resp:
+                        pdata = json.loads(resp.read().decode("utf-8"))
+                        assert pdata["ok"] is True
+                        assert any(f["name"] == "13_employee_timetable.pdf" for f in pdata["files"])
+                        assert (pdf_out / "13_employee_timetable.pdf").read_bytes().startswith(b"%PDF-")
             finally:
                 httpd.shutdown()
     finally:

@@ -1,0 +1,21 @@
+# ==============================================================================
+# Model Railroad Scheduled Trains Specification (trains.yaml)
+# ==============================================================================
+# Defines the operating lineup for Conductor Switch Lists & Employee Timetables.
+# Each train references station names from layout.yaml.
+# ==============================================================================
+
+trains:
+  - name: "Local Turn (Job 1)"
+    train_number: "101"
+    class_type: "4th Class (Local Freight)"
+    description: "Daily local freight serving all on-line industries"
+    engine: "2-8-0 Consolidation"
+    caboose: "C-40"
+    conductor: "J. Conductor"
+    engineer: "E. Engineer"
+    staging_track: "Yard Track 1"
+    departure_time: "08:00 AM"
+    arrival_time: "11:30 AM"
+    direction: "WESTBOUND"
+    stations: ["Valley Yard", "Oak Grove"]

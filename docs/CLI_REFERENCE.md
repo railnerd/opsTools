@@ -10,12 +10,12 @@ Every `ops` command works with your own layout directory (`-L` / `--layout-dir`)
 
 | Flag | Meaning |
 | :--- | :--- |
-| `-L DIR`, `--layout-dir DIR` | Point command at a layout folder containing `layout.yaml`, `roster.yaml`, and `traffic.yaml` |
+| `-L DIR`, `--layout-dir DIR` | Point command at a layout folder containing `layout.yaml`, `trains.yaml`, `roster.yaml`, and `traffic.yaml` |
 | `-O DIR`, `--out-dir DIR` | Override output directory (defaults to `<layout_dir>/output`, or `~/Documents/opsTools/output` when running from the source repo; also configurable via `OPSTOOLS_OUTPUT_DIR` or `OPSTOOLS_HOME`) |
 | `-o FILE`, `--output FILE` | Custom output filename (or explicit path; `.pdf` extension triggers direct PDF export) |
 | `--pdf` | Render output directly to PDF using headless Chrome/Chromium/Edge (or Playwright/WeasyPrint) |
 | `--pdf-engine ENGINE` | Force a specific PDF backend (`auto`, `chrome`, `playwright`, `weasyprint`) |
-| `--layout`, `--roster`, `--traffic` | Override individual YAML or CSV files |
+| `--layout`, `--trains`, `--roster`, `--traffic` | Override individual YAML or CSV files |
 
 ```bash
 # Scaffold a blank workspace or pre-filled Southern Pacific sample workspace
@@ -111,7 +111,8 @@ ops track-warrant --full-sheet --sheets 1    # Full-page Track Warrants (1/sheet
 ops export -L my_railroad --dir my_spreadsheets/
 
 # Convert CSVs back to YAML
-ops import layout-csv my_spreadsheets/layout_tracks.csv --trains-csv my_spreadsheets/trains.csv --yaml-out layout.yaml
+ops import layout-csv my_spreadsheets/layout_tracks.csv --yaml-out layout.yaml
+ops import trains-csv my_spreadsheets/trains.csv --yaml-out trains.yaml
 ops import roster-csv my_spreadsheets/roster.csv --yaml-out roster.yaml
 ops import waybills-csv my_spreadsheets/waybills.csv --yaml-out traffic.yaml
 ops import empty-csv my_spreadsheets/empty_cars.csv --yaml-out traffic.yaml

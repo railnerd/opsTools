@@ -1,0 +1,55 @@
+railroad_name: "Southern Pacific - Alameda Lead"
+era: "1953"
+session_date: "OCT 15 1953"
+division_name: "Western Division"
+chief_dispatcher: "J. B. Barnes"
+
+stations:
+  - name: "Alameda"
+    code: "ALM"
+    order: 1
+    milepost: 0.0
+    train_order_office: false
+    tracks:
+      - name: "Interchange Cassette"
+        track_type: "interchange"
+        capacity_cars: 3
+        industry_name: "SP / ATSF Oakland Interchange"
+        connecting_railroads: ["SP", "ATSF", "UP"]
+        junction_name: "Oakland Jct"
+
+      - name: "Runaround / Team Track"
+        track_type: "team"
+        capacity_cars: 3
+        industry_name: "Public Team Track"
+        commodities_received: ["Machinery", "Bagged Cement", "Lumber"]
+        commodities_shipped: ["Scrap Iron"]
+
+      - name: "Pacific Cold Storage"
+        track_type: "industry"
+        capacity_cars: 2
+        industry_name: "Pacific Cold Storage Co."
+        commodities_received: ["Ice", "Empty Crates"]
+        commodities_shipped: ["Chilled Produce", "Frozen Fish"]
+        spots:
+          - name: "Door 1 (Ice)"
+          - name: "Door 2 (Produce)"
+
+      - name: "Bayview Lumber"
+        track_type: "industry"
+        capacity_cars: 2
+        industry_name: "Bayview Lumber & Supply"
+        commodities_received: ["Douglas Fir Lumber", "Plywood"]
+
+      - name: "Coastline Cannery"
+        track_type: "industry"
+        capacity_cars: 2
+        industry_name: "Coastline Cannery"
+        commodities_received: ["Tin Plate", "Empty Cans", "Salt"]
+        commodities_shipped: ["Canned Tomatoes"]
+
+      - name: "Acme Fuel & Oil"
+        track_type: "industry"
+        capacity_cars: 1
+        industry_name: "Acme Fuel & Oil Co."
+        commodities_received: ["Fuel Oil & Lubricants"]

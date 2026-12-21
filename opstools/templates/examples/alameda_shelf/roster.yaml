@@ -1,0 +1,80 @@
+cars:
+  - reporting_marks: "PFE"
+    car_number: "41982"
+    aar_type: "RS"
+    length: 40
+    car_type_desc: "40' Ice Bunker Reefer"
+    color: "PFE Orange"
+    home_road: "PFE"
+
+  - reporting_marks: "PFE"
+    car_number: "44105"
+    aar_type: "RS"
+    length: 40
+    car_type_desc: "40' Ice Bunker Reefer"
+    color: "PFE Orange"
+    home_road: "PFE"
+
+  - reporting_marks: "SP"
+    car_number: "94821"
+    aar_type: "XM"
+    length: 40
+    car_type_desc: "40' Boxcar"
+    color: "Boxcar Red"
+    home_road: "SP"
+
+  - reporting_marks: "ATSF"
+    car_number: "148220"
+    aar_type: "XM"
+    length: 40
+    car_type_desc: "40' Boxcar"
+    color: "Boxcar Red"
+    home_road: "ATSF"
+
+  - reporting_marks: "UP"
+    car_number: "192410"
+    aar_type: "XM"
+    length: 40
+    car_type_desc: "40' Boxcar"
+    color: "Boxcar Red"
+    home_road: "UP"
+
+  - reporting_marks: "SP"
+    car_number: "56104"
+    aar_type: "FM"
+    length: 50
+    car_type_desc: "50' Flatcar"
+    color: "Boxcar Red"
+    home_road: "SP"
+
+  - reporting_marks: "GN"
+    car_number: "38410"
+    aar_type: "XM"
+    length: 40
+    car_type_desc: "40' Double-Door Boxcar"
+    color: "Mineral Red"
+    home_road: "GN"
+
+  - reporting_marks: "GATX"
+    car_number: "84120"
+    aar_type: "TM"
+    length: 40
+    car_type_desc: "10,000 Gal Tank Car"
+    color: "Black"
+    home_road: "GATX"
+
+  - reporting_marks: "SP"
+    car_number: "53180"
+    aar_type: "XM"
+    length: 40
+    car_type_desc: "40' Boxcar"
+    color: "Boxcar Red"
+    home_road: "SP"
+
+  - reporting_marks: "SP"
+    car_number: "31290"
+    aar_type: "GS"
+    length: 40
+    car_type_desc: "40' Drop-Bottom Gondola"
+    color: "Boxcar Red"
+    home_road: "SP"

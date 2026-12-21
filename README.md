@@ -15,24 +15,26 @@ Whether you run a 1' × 8' shelf switching lead or a basement-filling division w
 
 ---
 
-## How It Works: Three Files Drive Everything
+## How It Works: Four Files Drive Everything
 
-Every web screen, switch list, waybill card, and PDF packet in **opsTools** is generated from **three single-source-of-truth files** in your layout folder (and you can swap in CSV spreadsheets for any of them):
+Every web screen, switch list, waybill card, and PDF packet in **opsTools** is generated from **four single-source-of-truth files** in your layout folder (and you can swap in CSV spreadsheets for any of them):
 
 ```text
-  layout.yaml  (Stations, Tracks, Trains)  ──┐                        ┌──▶ Car Cards & Waybills (2.5"x3.5" & Micro-Mark 2"x3")
-  roster.yaml  (Cars, AAR Types, Spots)    ──┼──▶ [ opsTools Engine ] ┼──▶ Switch Lists, Audits & Timetables (HTML / --pdf)
-  traffic.yaml (Waybills, Empties, BOs)    ──┘                        └──▶ Web Screens (Dashboard, Conductor, TrainMaster)
+  layout.yaml  (Stations, Tracks, Industries) ──┐                        ┌──▶ Car Cards & Waybills (2.5"x3.5" & Micro-Mark 2"x3")
+  trains.yaml  (Scheduled Trains & Crews)     ──┼──▶ [ opsTools Engine ] ┼──▶ Switch Lists, Audits & Timetables (HTML / --pdf)
+  roster.yaml  (Cars, AAR Types, Spots)       ──┤                        └──▶ Web Screens (Dashboard, Conductor, TrainMaster)
+  traffic.yaml (Waybills, Empties, BOs)       ──┘
 ```
 
 | File | Role | What It Contains | What It Drives |
 | :--- | :--- | :--- | :--- |
-| **`layout.yaml`** | *The Railroad* | Railroad name, era/date, stations, tracks & industries (capacities, AAR types, staging/car floats), and scheduled trains | Employee Timetables, Dispatcher Train Sheets, Topology diagrams, Yard/Staging/Float sheets, and train routing |
+| **`layout.yaml`** | *The Railroad* | Railroad name, era/date, stations, tracks & industries (capacities, AAR types, staging/car floats) | Topology diagrams, Yard/Staging/Float sheets, Inventory Audits, and physical track capacities |
+| **`trains.yaml`** | *The Operating Lineup* | Scheduled trains, numbers, engines, cabooses, crews, directions, times, and station routes *(legacy inline `trains:` in `layout.yaml` is also supported)* | Employee Timetables, Dispatcher Train Sheets, Switch List routing, and Mobile Conductor views |
 | **`roster.yaml`** | *The Rolling Stock* | Freight cars and cabooses (reporting marks, numbers, AAR types, lengths, home roads, and current spotted locations) | Sleeve Backers, Avery 94200 Labels, Caboose Cards, Inventory Audits, and car matching on switch lists |
 | **`traffic.yaml`** | *The Shipments* | Loaded freight waybills (shipper, consignee, commodity, route, weights, stamps), SP Form 151 Empty Car Bills, Form 156 Bad Orders, and Overlay Slips | Gaming Card & Micro-Mark Waybills, Special Slips, Agent's Pairs List, and every pickup/setout move on Switch Lists & Mobile Conductor |
 
 **The 3-step workflow (without hand-editing traffic):**
-1. Define your **`layout.yaml`** and **`roster.yaml`** once (via `/editor`, CSV spreadsheets, or YAML).
+1. Define your **`layout.yaml`**, **`trains.yaml`**, and **`roster.yaml`** (via `/editor`, CSV spreadsheets, or YAML).
 2. **Auto-generate `traffic.yaml`** from the 40,000+ OpSIG database + local & bridge traffic:
    - **In the browser (`/editor`)**: Click **Auto-Generate from OpSIG**, download any OpSIG region (`WST`, `MWC`, `STH`, `EST`, or `All`), pick your off-layout / local / bridge counts, and click **Generate Traffic**.
    - **In the terminal**:
@@ -58,7 +60,7 @@ Every web screen, switch list, waybill card, and PDF packet in **opsTools** is g
    ```
 3. **Open [http://localhost:8000](http://localhost:8000)** in your browser:
    - Use the top **View Filter Bar** to focus on *Gaming Card Sized Waybills*, *Micro-Mark*, or *Operations & Dispatch*.
-   - Preview card alignment in the **Virtual Gaming Card Sleeve Simulator**.
+   - Preview card alignment anytime in the dedicated **Sleeve Simulator** (`/simulator`).
    - Click any **Print** button — your preferences (Label Position, Pre-colored Paper, Rubber Stamps, Duplex Back X/Y offsets) are saved automatically in your browser.
 
 ---
@@ -80,13 +82,14 @@ Every web screen, switch list, waybill card, and PDF packet in **opsTools** is g
 
 ## Browser Tools (`ops serve`)
 
-When the local server is running, you have five interactive web views:
+When the local server is running, you have six interactive web views:
 
-- **OpsTools Dashboard (`/`)**: Railroad workspace switcher (`~/Documents/opsTools/`), card system switcher, 1:1 Virtual Sleeve Simulator, roster snapshot, and one-click print links for every form.
+- **OpsTools Dashboard (`/`)**: Railroad workspace switcher (`~/Documents/opsTools/`), card system switcher, **Export PDF Packet**, roster snapshot, and one-click print links for every form.
 - **Visual Layout & Traffic Editor (`/editor`)**: Create new railroads in `~/Documents/opsTools/` or switch between existing ones, edit stations, tracks, trains, cars, and waybills in your browser, import CSVs, run `ops validate`, or download OpSIG regions without touching YAML by hand.
+- **Card Sleeve Simulator (`/simulator`)**: Dedicated 1:1 alignment & overlay reference page for 2.5" × 3.5" gaming card sleeves.
 - **TrainMaster Dashboard (`/trainmaster` or `/tm`)**: Session-wide train completion, yard occupancy, car float trim, and bad-order rip-track holds.
 - **Mobile Conductor (`/conductor`)**: Touch-friendly digital switch list for phones and tablets with large check-off buttons.
-- **Layout Topology (`/topology`)**: Auto-generated schematic track chart (`?format=svg` and `?format=mermaid` also supported).
+- **Layout Topology (`/topology`)**: Auto-generated schematic track chart (`?format=svg` also supported).
 
 ---
 

@@ -5,8 +5,8 @@
 # - Era, operating session date, division name, and chief dispatcher
 # - Stations, mileposts, siding capacities, and station telegraph/phone facilities
 # - On-layout tracks (industries, team tracks, yards, passing sidings, interchanges)
-# - Scheduled trains (train numbers, engines, cabooses, crews, directions, times)
 # - Marine transfers (car float barges, tugboats, float bridge aprons - optional)
+# (Scheduled trains are defined separately in trains.yaml)
 # ==============================================================================
 
 railroad_name: "My Model Railroad"
@@ -69,24 +69,6 @@ stations:
         industry_name: "Public Delivery Track"
         commodities_received: ["Lumber", "Coal", "Machinery"]
         commodities_shipped: ["Bagged Beans"]
-
-# ------------------------------------------------------------------------------
-# Scheduled Trains (Conductor Switch Lists & Employee Timetable)
-# ------------------------------------------------------------------------------
-trains:
-  - name: "Local Turn (Job 1)"
-    train_number: "101"
-    class_type: "4th Class (Local Freight)"
-    description: "Daily local freight serving all on-line industries"
-    engine: "2-8-0 Consolidation"
-    caboose: "C-40"
-    conductor: "J. Conductor"
-    engineer: "E. Engineer"
-    staging_track: "Yard Track 1"
-    departure_time: "08:00 AM"
-    arrival_time: "11:30 AM"
-    direction: "WESTBOUND"
-    stations: ["Valley Yard", "Oak Grove"]
 
 # ------------------------------------------------------------------------------
 # Optional: Marine Transfers (Car Float Barges)

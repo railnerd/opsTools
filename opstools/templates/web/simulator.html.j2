@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OpsTools &bull; Card Sleeve Alignment Simulator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Special+Elite&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<noscript><link href="https://fonts.googleapis.com/css2?family=Special+Elite&display=swap" rel="stylesheet"></noscript>
+<style>
+  :root {
+    --primary: #1e3a8a;
+    --primary-hover: #1d4ed8;
+    --bg: #f8fafc;
+    --card-bg: #ffffff;
+    --text: #1e293b;
+    --border: #cbd5e1;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    margin: 0;
+    padding: 0;
+  }
+  header {
+    background: linear-gradient(135deg, #0f172a, #1e3a8a);
+    color: white;
+    padding: 1.15rem 2rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 1rem;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+  }
+  .brand-title { font-size: 1.4rem; font-weight: 800; letter-spacing: -0.3px; }
+  .brand-sub { font-size: 0.88rem; opacity: 0.85; }
+  .nav-btn {
+    background: rgba(255,255,255,0.18);
+    color: white;
+    border: 1px solid rgba(255,255,255,0.28);
+    padding: 0.48rem 0.9rem;
+    border-radius: 6px;
+    text-decoration: none;
+    font-weight: 600;
+    font-size: 0.86rem;
+    transition: background 0.15s;
+  }
+  .nav-btn:hover { background: rgba(255,255,255,0.28); }
+  main {
+    max-width: 1240px;
+    margin: 1.75rem auto 3rem;
+    padding: 0 1.5rem;
+  }
+  .preview-section {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 1.5rem;
+    margin-bottom: 1.75rem;
+  }
+  .section-title {
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: #0f172a;
+    margin-bottom: 0.45rem;
+  }
+  .sim-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 0.75rem;
+    padding: 0.6rem 0.9rem;
+    background: #f8fafc;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-size: 0.85rem;
+  }
+  .sim-controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    align-items: center;
+  }
+  .sim-controls label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    cursor: pointer;
+    font-weight: 600;
+    color: #334155;
+  }
+  .sleeves-container {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1.5rem;
+    justify-content: center;
+    margin-top: 1.25rem;
+  }
+  .sim-slot {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  .sim-caption {
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: #475569;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+  }
+  .virtual-sleeve {
+    width: 248px;
+    height: 344px;
+    border: 3px solid rgba(255, 255, 255, 0.75);
+    outline: 2px solid #94a3b8;
+    border-radius: 8px;
+    background: rgba(240, 249, 255, 0.35);
+    box-shadow: 0 10px 20px rgba(0,0,0,0.12), inset 0 0 15px rgba(255,255,255,0.65);
+    position: relative;
+    padding: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .sleeve-notch {
+    position: absolute;
+    top: -2px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 60px;
+    height: 6px;
+    background: #cbd5e1;
+    border-bottom-left-radius: 4px;
+    border-bottom-right-radius: 4px;
+    z-index: 12;
+  }
+  .sim-card {
+    position: relative;
+    width: 240px;
+    height: 336px;
+    background: #ffffff;
+    border: 1px solid #1e293b;
+    padding: 5px 6px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    overflow: hidden;
+    font-size: 6.5pt;
+    line-height: 1.1;
+    color: #000;
+  }
+  .sim-card.canary { background: #fef08a; }
+  .sim-card.coral { background: #fecaca; }
+  .sim-card.overlay { background: #fffbeb; }
+  .sim-card-header {
+    height: 41px;
+    border-bottom: 1.5px double #000;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .sim-card-road { font-size: 6pt; font-weight: 800; letter-spacing: 0.3px; text-transform: uppercase; }
+  .sim-card-title { font-family: Georgia, "Times New Roman", serif; font-size: 9.5pt; font-weight: 900; letter-spacing: 0.5px; text-transform: uppercase; }
+  .sim-top-band { flex-shrink: 0; }
+  .sim-top-id-row { display: grid; grid-template-columns: 1fr 1fr; height: 34.5px; border-bottom: 1px solid #000; }
+  .sim-top-spec-row { display: grid; grid-template-columns: 1fr 1fr; height: 21px; border-bottom: 1.5px double #000; }
+  .sim-col-left { border-right: 1px solid #000; padding: 1.5px 3px; }
+  .sim-col-right { padding: 1.5px 3px; }
+  .sim-box-lbl { font-size: 4.5pt; font-weight: 800; text-transform: uppercase; display: block; line-height: 1; }
+  .sim-card-body { flex: 1; display: flex; flex-direction: column; justify-content: space-between; padding-top: 3px; overflow: hidden; }
+  .sim-field { border-bottom: 1px solid #334155; padding: 2px 2px; font-size: 6.2pt; }
+  .sim-field-lbl { font-size: 4.6pt; font-weight: 800; text-transform: uppercase; color: #334155; margin-right: 4px; }
+  .sim-bottom-clear { display: none; height: 52px; flex-shrink: 0; }
+  .sim-label-bottom .sim-top-band { display: none; }
+  .sim-label-bottom .sim-bottom-clear { display: block; }
+  .sim-sleeve-label {
+    position: absolute;
+    left: 6px;
+    right: 6px;
+    top: 46px;
+    height: 56px;
+    background: rgba(255, 255, 255, 0.55);
+    border: 1.5px dashed rgba(15, 118, 110, 0.75);
+    border-radius: 3px;
+    z-index: 10;
+    pointer-events: none;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+  .sim-hide-label .sim-sleeve-label { display: none; }
+  .sim-hide-guides .sim-sleeve-label { border-color: transparent; background: transparent; }
+  .sim-lbl-top-grid { display: block; width: 100%; }
+  .sim-lbl-id-row { display: grid; grid-template-columns: 1fr 1fr; height: 34.5px; align-items: end; padding-bottom: 2px; }
+  .sim-lbl-id-val { font-family: "Special Elite", "American Typewriter", "Courier New", Courier, monospace; font-size: 13pt; line-height: 1; text-align: center; color: #000; }
+  .sim-lbl-spec-row { display: grid; grid-template-columns: 1fr 1fr; height: 21px; align-items: center; }
+  .sim-lbl-spec-val { font-family: "Special Elite", "American Typewriter", "Courier New", Courier, monospace; font-size: 8.5pt; line-height: 1; text-align: right; padding-right: 4px; color: #000; }
+  .sim-lbl-bottom-row { display: none; align-items: baseline; justify-content: space-between; padding: 0 8px; font-family: "Special Elite", "American Typewriter", "Courier New", Courier, monospace; font-size: 12.5pt; color: #000; }
+  .sim-label-bottom .sim-sleeve-label { top: auto; bottom: 5px; height: 48px; }
+  .sim-label-bottom .sim-lbl-top-grid { display: none; }
+  .sim-label-bottom .sim-lbl-bottom-row { display: flex; }
+  .sim-wb-card { padding: 3px 5px 4px 5px; justify-content: space-between; }
+  .sim-label-bottom .sim-wb-card { padding: 3px 5px 0 5px; }
+  .sim-wb-header { text-align: center; border-bottom: 1px solid #000; padding-bottom: 2px; }
+  .sim-wb-form-no { text-align: right; font-size: 4pt; font-weight: 700; line-height: 1; color: #222; }
+  .sim-wb-carrier { display: flex; justify-content: space-between; font-size: 6.5pt; font-weight: 900; letter-spacing: 0.2px; text-transform: uppercase; }
+  .sim-wb-title { font-family: Georgia, "Times New Roman", serif; font-size: 9.5pt; font-weight: 900; letter-spacing: 0.5px; text-transform: uppercase; margin: 1px 0; line-height: 1.02; }
+  .sim-wb-sub { font-size: 3.4pt; font-weight: 800; text-transform: uppercase; white-space: nowrap; }
+  .sim-wb-row-2 { display: grid; grid-template-columns: 1fr 1fr; border-bottom: 1px solid #000; }
+  .sim-wb-to-from { height: 27px; }
+  .sim-wb-consignee { height: 44px; overflow: hidden; }
+  .sim-wb-lbl-split { display: flex; justify-content: space-between; font-size: 4.5pt; font-weight: 800; text-transform: uppercase; line-height: 1; margin-bottom: 1px; }
+  .sim-wb-val { font-family: "Special Elite", "American Typewriter", "Courier New", Courier, monospace; font-size: 6.8pt; line-height: 1.05; }
+  .sim-wb-val-sm { font-family: "Special Elite", "American Typewriter", "Courier New", Courier, monospace; font-size: 5.8pt; line-height: 1.05; }
+  .sim-wb-pkgs { display: flex; gap: 10px; border-bottom: 1px solid #000; padding: 1px 2px; font-size: 4.5pt; font-weight: 800; text-transform: uppercase; }
+  .sim-wb-articles { border-bottom: 1px solid #000; padding: 2px; flex: 1; display: flex; align-items: center; }
+  .sim-wb-weights { display: grid; grid-template-columns: 1fr 1fr 1fr; border-bottom: 1px solid #000; }
+  .sim-wb-wt-cell { padding: 1px 2px; border-right: 1px solid #000; display: flex; justify-content: space-between; font-size: 4.5pt; font-weight: 800; }
+  .sim-wb-wt-cell:last-child { border-right: none; }
+  .sim-wb-instr { border-bottom: 1px solid #000; padding: 1.5px 2px; height: 30px; overflow: hidden; }
+  .sim-wb-stamp { position: absolute; right: 6px; border: 1.5px solid currentColor; border-radius: 3px; padding: 1px 4px; font-family: "Arial Black", Impact, sans-serif; font-size: 6pt; font-weight: 900; text-transform: uppercase; pointer-events: none; background: rgba(255,255,255,0.35); z-index: 4; }
+  .sim-wb-stamp.stamp-slot-0 { top: 148px; }
+  .sim-wb-stamp.stamp-slot-1 { top: 242px; }
+  .sim-label-bottom .sim-wb-stamp.stamp-slot-0 { top: 88px; }
+  .sim-label-bottom .sim-wb-stamp.stamp-slot-1 { top: 188px; }
+  .stamp-red { color: #b91c1c; }
+  .stamp-blue { color: #1d4ed8; }
+  .stamp-purple { color: #6d28d9; }
+  .sim-ic-stamp { position: absolute; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; border: 1.5px solid currentColor; border-radius: 50%; box-shadow: inset 0 0 0 1px currentColor; font-family: "Helvetica Neue", Arial, sans-serif; text-transform: uppercase; pointer-events: none; background: rgba(255, 255, 255, 0.25); z-index: 4; padding: 2px 4px; line-height: 1.05; }
+  .sim-ic-stamp.stamp-circle { width: 60px; height: 60px; }
+  .sim-ic-stamp.stamp-oval { width: 78px; height: 44px; }
+  .sim-ic-stamp .ic-top { font-size: 4.2pt; font-weight: 800; }
+  .sim-ic-stamp .ic-jct { font-size: 5.5pt; font-weight: 900; margin: 1px 0; }
+  .sim-ic-stamp .ic-date { font-size: 4pt; font-weight: 700; }
+  .ic-stamp-blue { color: #1d4ed8; }
+  .ic-stamp-teal { color: #0f766e; }
+  .ic-stamp-indigo { color: #3730a3; }
+  .sim-ic-stamp.ic-slot-0 { left: 12px; bottom: 12px; }
+  .sim-ic-stamp.ic-slot-1 { left: 96px; bottom: 18px; }
+  .sim-label-bottom .sim-ic-stamp.ic-slot-0 { left: 12px; bottom: 62px; }
+  .sim-label-bottom .sim-ic-stamp.ic-slot-1 { left: 96px; bottom: 68px; }
+  .sim-hide-stamps .sim-wb-stamp, .sim-hide-stamps .sim-ic-stamp { display: none; }
+  .sim-wb-stop-box { display: flex; flex-direction: column; justify-content: space-between; }
+  .sim-label-bottom .sim-wb-stop-box { display: none; }
+  .sim-wb-route-right { display: none; flex-direction: column; }
+  .sim-label-bottom .sim-wb-route-right { display: flex; }
+  .typewriter, strong.typewriter { font-family: "Special Elite", "American Typewriter", "Courier New", Courier, monospace; font-weight: normal; }
+  .guide-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 1rem;
+    margin-top: 1rem;
+  }
+  .guide-box {
+    background: #f8fafc;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 1rem;
+    font-size: 0.88rem;
+    line-height: 1.5;
+  }
+  .guide-box h3 { margin: 0 0 0.4rem 0; font-size: 0.98rem; color: #0f172a; }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <div class="brand-title">OpsTools &bull; Card Sleeve Simulator</div>
+    <div class="brand-sub">1:1 Alignment &amp; Overlay Reference for 2.5" &times; 3.5" Gaming Card Sleeves</div>
+  </div>
+  <div style="display: flex; gap: 0.6rem; flex-wrap: wrap;">
+    <a href="/" class="nav-btn">&larr; Dashboard</a>
+    <a href="/print/labels" target="_blank" class="nav-btn">Print Labels</a>
+    <a href="/print/waybills" target="_blank" class="nav-btn">Print Waybills</a>
+    <a href="/editor" class="nav-btn">Layout Editor</a>
+  </div>
+</header>
+
+<main>
+  <div class="preview-section">
+    <div class="section-title">
+      <span>Virtual Gaming Card Sleeve Simulator (Alignment Check)</span>
+    </div>
+    <p style="font-size: 0.9rem; color: #475569; margin: 0;">
+      Stacked 2.5" &times; 3.5" preview showing the clear sleeve label overlaid on your Loaded Waybill, Empty Car Bill, Bad Order Slip, and Overlay Slip. Toggle Top vs. Bottom placement to verify alignment before printing.
+    </p>
+
+    <div class="sim-toolbar">
+      <div class="sim-controls">
+        <label>
+          <span>Label Position:</span>
+          <select id="simLabelPos" onchange="document.getElementById('simSleevesContainer').classList.toggle('sim-label-bottom', this.value === 'bottom')" style="padding: 4px 8px; border-radius: 4px; border: 1px solid #cbd5e1; font-size: 0.85rem;">
+            <option value="top" selected>Top / Below Heading (Default)</option>
+            <option value="bottom">Bottom (Classic)</option>
+          </select>
+        </label>
+        <label>
+          <input type="checkbox" id="simShowLabel" checked onchange="document.getElementById('simSleevesContainer').classList.toggle('sim-hide-label', !this.checked)">
+          Show Clear Sleeve Label
+        </label>
+        <label>
+          <input type="checkbox" id="simShowGuides" checked onchange="document.getElementById('simSleevesContainer').classList.toggle('sim-hide-guides', !this.checked)">
+          Show Label Alignment Outline
+        </label>
+        <label>
+          <input type="checkbox" id="simShowStamps" checked onchange="document.getElementById('simSleevesContainer').classList.toggle('sim-hide-stamps', !this.checked)">
+          Show Rubber Stamps
+        </label>
+      </div>
+      <span style="color: #64748b; font-size: 0.8rem;">Scale: 1:1 CSS inch (240px &times; 336px)</span>
+    </div>
+
+    {% set sim_wb_std = namespace(val=None) %}
+    {% set sim_wb_per = namespace(val=None) %}
+    {% for w in waybills %}
+      {% if not w.is_perishable %}
+        {% if sim_wb_std.val is none %}
+          {% set sim_wb_std.val = w %}
+        {% elif w.get_interchange_stamps(home_road=home_road, home_stations=home_stations) and not sim_wb_std.val.get_interchange_stamps(home_road=home_road, home_stations=home_stations) %}
+          {% set sim_wb_std.val = w %}
+        {% endif %}
+      {% elif sim_wb_per.val is none %}
+        {% set sim_wb_per.val = w %}
+      {% endif %}
+    {% endfor %}
+    {% if sim_wb_std.val is none and waybills %}{% set sim_wb_std.val = waybills[0] %}{% endif %}
+
+    {% set sim_eb = empty_cars[0] if empty_cars else None %}
+    {% set sim_bo = bad_orders[0] if bad_orders else None %}
+    {% set sim_ov = overlay_slips[0] if (overlay_slips is defined and overlay_slips) else None %}
+    {% set sim_car = cars[0] if cars else None %}
+
+    {% macro sim_proto_waybill(wb, caption) %}
+      {% set style = wb.road_style %}
+      {% set marks = wb.car_reporting_marks or (sim_car.reporting_marks if sim_car else 'SP') %}
+      {% set num = wb.car_number or (sim_car.car_number if sim_car else '94821') %}
+      {% set wts = wb.weight_summary %}
+      <div class="sim-slot">
+        <div class="virtual-sleeve">
+          <div class="sleeve-notch"></div>
+          <div class="sim-card sim-wb-card" style="background: {{ style.paper_tint }};">
+            {% for st in wb.effective_stamps %}
+            <div class="sim-wb-stamp {{ st.color_class }} stamp-slot-{{ loop.index0 }}" style="transform: translate({{ st.dx_px }}px, {{ st.dy_px }}px) rotate({{ st.angle }}); opacity: {{ st.opacity }};">{{ st.text }}</div>
+            {% endfor %}
+            {% for ic in wb.get_interchange_stamps(home_road=home_road, home_stations=home_stations) %}
+            <div class="sim-ic-stamp {{ ic.shape_class }} {{ ic.color_class }} ic-slot-{{ loop.index0 }}" style="transform: translate({{ ic.dx_px }}px, {{ ic.dy_px }}px) rotate({{ ic.angle }}); opacity: {{ ic.opacity }};">
+              <span class="ic-top">{{ ic.top_text }}</span>
+              <span class="ic-jct">{{ ic.junction }}</span>
+              <span class="ic-date">{{ ic.date_text }}</span>
+            </div>
+            {% endfor %}
+            <div style="display: flex; flex-direction: column; flex: 1;">
+              <div class="sim-wb-header">
+                <div class="sim-wb-form-no">{{ style.form_no }}</div>
+                <div class="sim-wb-carrier">
+                  <span>{{ style.road_code }}</span>
+                  <span>{{ style.carrier_name }}</span>
+                  <span>{{ style.road_code }}</span>
+                </div>
+                <div class="sim-wb-title">{{ style.title_override }}</div>
+                <div class="sim-wb-sub">TO BE USED FOR SINGLE CONSIGNMENTS, CARLOAD AND LESS CARLOAD</div>
+              </div>
+              <div class="sim-top-band">
+                <div class="sim-top-id-row">
+                  <div class="sim-col-left"><span class="sim-box-lbl">CAR INITIAL</span></div>
+                  <div class="sim-col-right"><span class="sim-box-lbl">CAR NUMBER</span></div>
+                </div>
+                <div class="sim-top-spec-row">
+                  <div class="sim-col-left"><span class="sim-box-lbl">AAR CLASS</span></div>
+                  <div class="sim-col-right"><span class="sim-box-lbl">LENGTH / CAPY</span></div>
+                </div>
+              </div>
+              <div class="sim-wb-row-2 sim-wb-to-from">
+                <div class="sim-col-left">
+                  <div class="sim-wb-lbl-split"><span>TO</span><span>STATION</span><span>STATE</span></div>
+                  <div class="sim-wb-val">{{ wb.destination_station }}</div>
+                </div>
+                <div class="sim-col-right">
+                  <div class="sim-wb-lbl-split"><span>FROM</span><span>STATION</span><span>STATE</span></div>
+                  <div class="sim-wb-val">{{ wb.origin_station }}</div>
+                </div>
+              </div>
+              <div class="sim-wb-row-2 sim-wb-consignee">
+                <div class="sim-col-left">
+                  <span class="sim-box-lbl">CONSIGNEE AND ADDRESS</span>
+                  <div class="sim-wb-val-sm">{{ wb.consignee }}</div>
+                </div>
+                <div class="sim-col-right">
+                  <span class="sim-box-lbl">SHIPPER</span>
+                  <div class="sim-wb-val-sm">{{ wb.shipper }}</div>
+                </div>
+              </div>
+              <div class="sim-wb-row-2">
+                <div class="sim-col-left">
+                  <span class="sim-box-lbl">ROUTE <small style="font-weight:600;text-transform:none;">Show in route order</small></span>
+                  <div class="sim-wb-val-sm">{{ wb.route }}</div>
+                </div>
+                <div class="sim-wb-stop-box">
+                  <div style="border-bottom: 1px solid #000; padding: 1px 2px; font-size: 3.3pt; line-height: 1.08;">Indicate how weights were obtained<br>E-Est S-Shipper R-Scale T-Tariff</div>
+                  <div style="padding: 1px 2px; font-size: 4.5pt; font-weight: 800;">STOP THIS CAR AT</div>
+                </div>
+                <div class="sim-wb-route-right">
+                  <div style="border-bottom: 1px solid #000; padding: 1px 2px; display: flex; justify-content: space-between; font-size: 3.8pt; font-weight: 800;">
+                    <span>AAR CLASS</span><span class="typewriter" style="font-size:6.5pt;">{{ wb.car_aar_type }}</span>
+                  </div>
+                  <div style="padding: 1px 2px; display: flex; justify-content: space-between; font-size: 3.8pt; font-weight: 800;">
+                    <span>LENGTH/CAPY</span><span class="typewriter" style="font-size:6.5pt;">40' 50T</span>
+                  </div>
+                </div>
+              </div>
+              <div class="sim-wb-pkgs"><span>NO. PKGS.</span><span>DESCRIPTION OF ARTICLES</span></div>
+              <div class="sim-wb-articles"><div class="sim-wb-val">{{ wb.commodity }}</div></div>
+            </div>
+            <div>
+              {% if wts.net %}
+              <div class="sim-wb-weights">
+                <div class="sim-wb-wt-cell"><span>GROSS</span><span class="typewriter">{{ wts.gross }}</span></div>
+                <div class="sim-wb-wt-cell"><span>TARE</span><span class="typewriter">{{ wts.tare }}</span></div>
+                <div class="sim-wb-wt-cell"><span>NET</span><span class="typewriter">{{ wts.net }}</span></div>
+              </div>
+              {% endif %}
+              <div class="sim-wb-instr">
+                <div style="font-size: 4pt; font-weight: 800; line-height: 1.05;">ON C.L. TRAFFIC - INSTRUCTIONS &amp; EXCEPTIONS</div>
+                {% if wb.special_instructions %}<div class="sim-wb-val-sm">{{ wb.special_instructions }}</div>{% endif %}
+              </div>
+              <div class="sim-bottom-clear"></div>
+            </div>
+            <div class="sim-sleeve-label">
+              <div class="sim-lbl-top-grid">
+                <div class="sim-lbl-id-row">
+                  <span class="sim-lbl-id-val">{{ marks }}</span>
+                  <span class="sim-lbl-id-val">{{ num }}</span>
+                </div>
+                <div class="sim-lbl-spec-row">
+                  <span class="sim-lbl-spec-val">{{ wb.car_aar_type }}</span>
+                  <span class="sim-lbl-spec-val">40' 50T</span>
+                </div>
+              </div>
+              <div class="sim-lbl-bottom-row">
+                <span>{{ marks }} {{ num }}</span>
+                <span style="border: 1px solid #000; padding: 0 3px; font-size: 9pt;">{{ wb.car_aar_type }}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="sim-caption">{{ caption }}</div>
+      </div>
+    {% endmacro %}
+
+    <div class="sleeves-container" id="simSleevesContainer">
+      {% if sim_wb_std.val %}
+        {{ sim_proto_waybill(sim_wb_std.val, "1. Prototypical Waybill (Standard)") }}
+      {% endif %}
+      {% if sim_wb_per.val %}
+        {{ sim_proto_waybill(sim_wb_per.val, "2. Prototypical Waybill (Perishable)") }}
+      {% endif %}
+
+      {% set eb_marks = (sim_eb.reporting_marks if sim_eb else 'PFE') %}
+      {% set eb_num = (sim_eb.car_number if sim_eb else '66120') %}
+      {% set eb_aar = (sim_eb.aar_type if sim_eb else 'RS') %}
+      <div class="sim-slot">
+        <div class="virtual-sleeve">
+          <div class="sleeve-notch"></div>
+          <div class="sim-card canary">
+            <div>
+              <div class="sim-card-header">
+                <div class="sim-card-road">SOUTHERN PACIFIC COMPANY</div>
+                <div class="sim-card-title">EMPTY CAR BILL</div>
+              </div>
+              <div class="sim-top-band">
+                <div class="sim-top-id-row">
+                  <div class="sim-col-left"><span class="sim-box-lbl">CAR INITIAL</span></div>
+                  <div class="sim-col-right"><span class="sim-box-lbl">CAR NUMBER</span></div>
+                </div>
+                <div class="sim-top-spec-row">
+                  <div class="sim-col-left"><span class="sim-box-lbl">AAR CLASS</span></div>
+                  <div class="sim-col-right"><span class="sim-box-lbl">LENGTH / CAPY</span></div>
+                </div>
+              </div>
+              <div class="sim-card-body">
+                <div class="sim-field"><span class="sim-field-lbl">FOR HOME</span><span class="typewriter">{{ sim_eb.home_road if sim_eb else 'PFE' }} ({{ sim_eb.home_junction if sim_eb else 'Roseville, CA' }})</span></div>
+                <div class="sim-field"><span class="sim-field-lbl">FOR LOADING</span><span class="typewriter">{{ sim_eb.destination_station if sim_eb else 'Santa Maria, CA' }}</span></div>
+                <div class="sim-field"><span class="sim-field-lbl">BILLED FROM</span><span class="typewriter">{{ sim_eb.billing_station if sim_eb else 'Guadalupe, CA' }}</span></div>
+                <div class="sim-field" style="border-bottom: none;"><span class="sim-field-lbl">ORDER</span><span class="typewriter">{{ sim_eb.instructions if sim_eb else 'For vegetable loading.' }}</span></div>
+              </div>
+            </div>
+            <div class="sim-bottom-clear"></div>
+            <div class="sim-sleeve-label">
+              <div class="sim-lbl-top-grid">
+                <div class="sim-lbl-id-row">
+                  <span class="sim-lbl-id-val">{{ eb_marks }}</span>
+                  <span class="sim-lbl-id-val">{{ eb_num }}</span>
+                </div>
+                <div class="sim-lbl-spec-row">
+                  <span class="sim-lbl-spec-val">{{ eb_aar }}</span>
+                  <span class="sim-lbl-spec-val">40' 50T</span>
+                </div>
+              </div>
+              <div class="sim-lbl-bottom-row">
+                <span>{{ eb_marks }} {{ eb_num }}</span>
+                <span style="border: 1px solid #000; padding: 0 3px; font-size: 9pt;">{{ eb_aar }}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="sim-caption">Empty Car Bill + Label</div>
+      </div>
+
+      {% set bo_marks = (sim_bo.reporting_marks if sim_bo else 'SP') %}
+      {% set bo_num = (sim_bo.car_number if sim_bo else '53180') %}
+      <div class="sim-slot">
+        <div class="virtual-sleeve">
+          <div class="sleeve-notch"></div>
+          <div class="sim-card coral">
+            <div>
+              <div class="sim-card-header">
+                <div class="sim-card-road">SOUTHERN PACIFIC COMPANY</div>
+                <div class="sim-card-title">BAD ORDER CAR BILL</div>
+              </div>
+              <div class="sim-top-band">
+                <div class="sim-top-id-row">
+                  <div class="sim-col-left"><span class="sim-box-lbl">CAR INITIAL</span></div>
+                  <div class="sim-col-right"><span class="sim-box-lbl">CAR NUMBER</span></div>
+                </div>
+                <div class="sim-top-spec-row">
+                  <div class="sim-col-left"><span class="sim-box-lbl">AAR CLASS</span></div>
+                  <div class="sim-col-right"><span class="sim-box-lbl">LENGTH / CAPY</span></div>
+                </div>
+              </div>
+              <div class="sim-card-body">
+                <div class="sim-field"><span class="sim-field-lbl">DATE</span><span class="typewriter">{{ sim_bo.date if sim_bo else 'OCT 15 1953' }}</span></div>
+                <div class="sim-field"><span class="sim-field-lbl">SET OUT AT</span><span class="typewriter">{{ sim_bo.station_set_out if sim_bo else 'Guadalupe' }}</span></div>
+                <div class="sim-field"><span class="sim-field-lbl">PROBLEM</span><span class="typewriter">{{ sim_bo.defect if sim_bo else 'Bent brake staff' }}</span></div>
+                <div class="sim-field" style="border-bottom: none;"><span class="sim-field-lbl">INSPECTOR</span><span class="typewriter">{{ sim_bo.inspector_signature if sim_bo else 'E. H. Miller' }}</span></div>
+              </div>
+            </div>
+            <div class="sim-bottom-clear"></div>
+            <div class="sim-sleeve-label">
+              <div class="sim-lbl-top-grid">
+                <div class="sim-lbl-id-row">
+                  <span class="sim-lbl-id-val">{{ bo_marks }}</span>
+                  <span class="sim-lbl-id-val">{{ bo_num }}</span>
+                </div>
+                <div class="sim-lbl-spec-row">
+                  <span class="sim-lbl-spec-val">XM</span>
+                  <span class="sim-lbl-spec-val">40' 50T</span>
+                </div>
+              </div>
+              <div class="sim-lbl-bottom-row">
+                <span>{{ bo_marks }} {{ bo_num }}</span>
+                <span style="border: 1px solid #000; padding: 0 3px; font-size: 9pt;">XM</span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="sim-caption">Bad Order Slip + Label</div>
+      </div>
+
+      {% set ov_marks = (sim_car.reporting_marks if sim_car else 'SP') %}
+      {% set ov_num = (sim_car.car_number if sim_car else '94821') %}
+      {% set ov_aar = (sim_car.aar_type if sim_car else 'XM') %}
+      <div class="sim-slot">
+        <div class="virtual-sleeve">
+          <div class="sleeve-notch"></div>
+          <div class="sim-card overlay">
+            <div>
+              <div class="sim-card-header">
+                <div class="sim-card-road">AGENT / YARDMASTER ORDER</div>
+                <div class="sim-card-title">{{ sim_ov.title if sim_ov else 'DIVERSION / RECONSIGNMENT' }}</div>
+              </div>
+              <div class="sim-top-band">
+                <div class="sim-top-id-row">
+                  <div class="sim-col-left"><span class="sim-box-lbl">CAR INITIAL</span></div>
+                  <div class="sim-col-right"><span class="sim-box-lbl">CAR NUMBER</span></div>
+                </div>
+                <div class="sim-top-spec-row">
+                  <div class="sim-col-left"><span class="sim-box-lbl">AAR CLASS</span></div>
+                  <div class="sim-col-right"><span class="sim-box-lbl">LENGTH / CAPY</span></div>
+                </div>
+              </div>
+              <div class="sim-card-body">
+                <div class="sim-field"><span class="sim-field-lbl">STATION</span><span class="typewriter">{{ sim_ov.station if sim_ov and sim_ov.station else 'Guadalupe, CA' }}</span></div>
+                <div class="sim-field"><span class="sim-field-lbl">NEW DEST</span><span class="typewriter">{{ sim_ov.new_destination if sim_ov and sim_ov.new_destination else 'Kansas City, MO' }}</span></div>
+                <div class="sim-field" style="border-bottom: none;"><span class="sim-field-lbl">INSTRUCTIONS</span><span class="typewriter">{{ sim_ov.instructions if sim_ov and sim_ov.instructions else 'Divert en route ahead of primary waybill.' }}</span></div>
+              </div>
+            </div>
+            <div class="sim-bottom-clear"></div>
+            <div class="sim-sleeve-label">
+              <div class="sim-lbl-top-grid">
+                <div class="sim-lbl-id-row">
+                  <span class="sim-lbl-id-val">{{ ov_marks }}</span>
+                  <span class="sim-lbl-id-val">{{ ov_num }}</span>
+                </div>
+                <div class="sim-lbl-spec-row">
+                  <span class="sim-lbl-spec-val">{{ ov_aar }}</span>
+                  <span class="sim-lbl-spec-val">40' 50T</span>
+                </div>
+              </div>
+              <div class="sim-lbl-bottom-row">
+                <span>{{ ov_marks }} {{ ov_num }}</span>
+                <span style="border: 1px solid #000; padding: 0 3px; font-size: 9pt;">{{ ov_aar }}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="sim-caption">Overlay Slip + Label</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="preview-section">
+    <div class="section-title">How the 2.5" &times; 3.5" Gaming Card Sleeve System Works</div>
+    <div class="guide-grid">
+      <div class="guide-box">
+        <h3>1. Physical Supplies</h3>
+        Use standard <strong>2.5" &times; 3.5" Ultra-PRO gaming card sleeves</strong> with <strong>Avery Presta 94200 / 5160 clear labels</strong> (1" &times; 2-5/8", 30 per sheet) applied to the outside of the sleeve.
+      </div>
+      <div class="guide-box">
+        <h3>2. Top vs. Bottom Label Placement</h3>
+        <strong>Top / Below Heading (Default)</strong> puts Car Initial, Number, AAR Class, and Length/Capy right under the waybill header so overlay slips align cleanly. <strong>Bottom (Classic)</strong> places the label at the foot of the sleeve.
+      </div>
+      <div class="guide-box">
+        <h3>3. Stacking Inserts &amp; Overlays</h3>
+        Slide a <strong>Sleeve Backer Card</strong> in the back, then insert the active <strong>Loaded Waybill</strong> (White or Pink reefer stock) or <strong>Empty Car Bill</strong> (Canary) in front — and slip <strong>Bad Order</strong> or <strong>Diversion/Hold</strong> overlays ahead of it as needed.
+      </div>
+    </div>
+  </div>
+</main>
+
+<script>
+(function initSimPrefs() {
+  try {
+    if (!window.localStorage) return;
+    var savedLabel = window.localStorage.getItem('opstools.pref.labelPosition');
+    var simSel = document.getElementById('simLabelPos');
+    if (simSel) {
+      if (savedLabel === 'top' || savedLabel === 'bottom') {
+        simSel.value = savedLabel;
+        document.getElementById('simSleevesContainer').classList.toggle('sim-label-bottom', savedLabel === 'bottom');
+      }
+      simSel.addEventListener('change', function () {
+        try { window.localStorage.setItem('opstools.pref.labelPosition', simSel.value); } catch (e) {}
+      });
+    }
+  } catch (e) {}
+})();
+</script>
+</body>
+</html>

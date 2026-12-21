@@ -119,7 +119,7 @@ def test_render_layout_topology_formats(sample_layout: Layout):
     assert "The Mole" in html
     assert "China Basin Float Slip" in html
     assert "<svg" in html
-    assert "graph LR" in html
+    assert "graph LR" not in html
 
     # SVG format
     svg = render_layout_topology(sample_layout, format="svg")
@@ -170,13 +170,6 @@ def test_web_topology_routes(base_url):
         assert "image/svg+xml" in resp.headers.get("Content-Type", "")
         svg_content = resp.read().decode("utf-8")
         assert svg_content.startswith("<svg")
-
-    # GET /schematic?format=mermaid
-    with urllib.request.urlopen(base_url + "/schematic?format=mermaid") as resp:
-        assert resp.status == 200
-        assert "text/plain" in resp.headers.get("Content-Type", "")
-        mmd_content = resp.read().decode("utf-8")
-        assert mmd_content.startswith("graph LR")
 
     # GET /print/topology alias
     with urllib.request.urlopen(base_url + "/print/topology") as resp:

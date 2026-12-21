@@ -342,6 +342,7 @@
       <button class="btn btn-outline" onclick="toggleDownloadMenu(event)">Download YAML / CSV &#9662;</button>
       <div class="dropdown-menu" id="download-menu">
         <a href="/export/layout.yaml">layout.yaml</a>
+        <a href="/export/trains.yaml">trains.yaml</a>
         <a href="/export/roster.yaml">roster.yaml</a>
         <a href="/export/traffic.yaml">traffic.yaml</a>
         <div class="dropdown-sep"></div>
@@ -1108,9 +1109,9 @@ async function saveAllChanges() {
     clearDirty();
     if (res.saved_paths) {
       document.getElementById("save-path-hint").textContent =
-        `Saved to ${res.saved_paths.layout} (and roster/traffic YAML)`;
+        `Saved to ${res.saved_paths.layout} (and trains/roster/traffic YAML)`;
     }
-    showToast("Saved layout, roster, and traffic YAML successfully!", "ok");
+    showToast("Saved layout, trains, roster, and traffic YAML successfully!", "ok");
   } catch (err) {
     showToast("Save error: " + err.message, "error");
   }
@@ -1368,7 +1369,8 @@ function openNewRailroadModal() {
 
 async function createEditorRailroad() {
   const name = (document.getElementById("editor-new-rr-name").value || "").trim();
-  const sample = document.getElementById("editor-new-rr-template").value === "sample";
+  const template = document.getElementById("editor-new-rr-template").value;
+  const sample = template === "sample";
   if (!name) {
     showToast("Please enter a railroad name.", "error");
     return;
@@ -1377,7 +1379,7 @@ async function createEditorRailroad() {
     const resp = await fetch("/api/workspaces/create", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name, sample }),
+      body: JSON.stringify({ name, template, sample }),
     });
     const data = await resp.json();
     if (resp.ok && data.ok) {
@@ -1406,8 +1408,10 @@ loadEditorWorkspaces();
       <div class="field wide">
         <label>Starting Template</label>
         <select id="editor-new-rr-template">
-          <option value="starter">Blank Starter Layout (Clean Template)</option>
-          <option value="sample">Southern Pacific Sample (Pre-filled)</option>
+          <option value="blank">Truly Blank Railroad (Empty)</option>
+          <option value="starter">Minimal Starter Example (2 Stations)</option>
+          <option value="alameda">Alameda Switching Lead (1'&times;8' Shelf Layout)</option>
+          <option value="sample">Southern Pacific Full Sample</option>
         </select>
       </div>
     </div>

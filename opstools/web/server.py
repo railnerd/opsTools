@@ -1,8 +1,12 @@
 import http.server
 import json
+import shutil
 import socketserver
+import subprocess
+import sys
 import threading
 from pathlib import Path
+from typing import Optional
 from urllib.parse import urlparse, parse_qs
 import yaml
 from jinja2 import Environment, FileSystemLoader
@@ -50,11 +54,14 @@ from opstools.renderers.dispatch_renderer import (
     render_track_warrant,
 )
 from opstools.renderers.topology_renderer import render_layout_topology
+from opstools.renderers.packet_builder import build_session_packet_items
+from opstools.renderers.pdf_renderer import export_html_batch_to_pdfs, PDFBackendError
 from opstools.engine.ops_engine import OpsEngine
 from opstools.engine.timetable_engine import TimetableEngine
 from opstools.discovery import (
     SAMPLE_LAYOUT_DIR,
     create_user_layout,
+    default_packet_dir,
     get_default_workspace_dir,
     get_last_active_layout_dir,
     get_user_data_root,
@@ -66,6 +73,8 @@ from opstools.discovery import (
     load_traffic_bundle,
     resolve_cache_dir,
     resolve_layout_files,
+    resolve_output_dir,
+    resolve_trains_file,
     set_last_active_layout_dir,
 )
 from opstools.validator import validate_files, validate_models, validate_raw_data
@@ -109,6 +118,7 @@ WEB_JINJA_ENV = Environment(
 CONFIGURED_PATHS = {
     "layout_dir": None,
     "layout": None,
+    "trains": None,
     "roster": None,
     "traffic": None,
 }
@@ -162,8 +172,15 @@ def _file_sig(path: Path):
         return (str(path), None, None)
 
 
-def _build_cache_key(layout_path: Path, roster_path: Path, traffic_path: Path):
+def _build_cache_key(
+    layout_path: Path,
+    roster_path: Path,
+    traffic_path: Path,
+    trains_path: Optional[Path] = None,
+):
     sigs = [_file_sig(layout_path), _file_sig(roster_path), _file_sig(traffic_path)]
+    if trains_path is not None:
+        sigs.append(_file_sig(trains_path))
     if layout_path.suffix.lower() == ".csv":
         sigs.append(_file_sig(layout_path.parent / "trains.csv"))
     if traffic_path.suffix.lower() == ".csv":
@@ -174,8 +191,8 @@ def _build_cache_key(layout_path: Path, roster_path: Path, traffic_path: Path):
 
 def resolve_writable_paths():
     """
-    Determines where Web Editor saves should write layout.yaml, roster.yaml,
-    and traffic.yaml without dirtying the bundled sample_layout in the git repo.
+    Determines where Web Editor saves should write layout.yaml, trains.yaml,
+    roster.yaml, and traffic.yaml without dirtying the bundled sample_layout in the git repo.
     """
     l_path, r_path, t_path = resolve_layout_files(
         layout_dir=CONFIGURED_PATHS.get("layout_dir"),
@@ -192,6 +209,7 @@ def resolve_writable_paths():
         ws_dir.mkdir(parents=True, exist_ok=True)
         return (
             ws_dir / "layout.yaml",
+            ws_dir / "trains.yaml",
             ws_dir / "roster.yaml",
             ws_dir / "traffic.yaml",
             True,
@@ -202,8 +220,16 @@ def resolve_writable_paths():
             return p
         return p.parent / default_name
 
+    l_out = _to_yaml_path(l_path, "layout.yaml")
+    explicit_trains = CONFIGURED_PATHS.get("trains")
+    if explicit_trains and Path(explicit_trains).suffix.lower() in (".yaml", ".yml"):
+        tr_out = Path(explicit_trains).expanduser().resolve()
+    else:
+        tr_out = l_out.parent / "trains.yaml"
+
     return (
-        _to_yaml_path(l_path, "layout.yaml"),
+        l_out,
+        tr_out,
         _to_yaml_path(r_path, "roster.yaml"),
         _to_yaml_path(t_path, "traffic.yaml"),
         False,
@@ -261,13 +287,14 @@ def load_app_data():
         roster_file=CONFIGURED_PATHS.get("roster"),
         traffic_file=CONFIGURED_PATHS.get("traffic"),
     )
-    cache_key = _build_cache_key(layout_path, roster_path, traffic_path)
+    trains_path = resolve_trains_file(layout_path, CONFIGURED_PATHS.get("trains"))
+    cache_key = _build_cache_key(layout_path, roster_path, traffic_path, trains_path=trains_path)
     with _CACHE_LOCK:
         if _APP_DATA_CACHE["key"] == cache_key and _APP_DATA_CACHE["data"] is not None:
             return _APP_DATA_CACHE["data"]
 
     cars = load_roster_file(roster_path)
-    layout = load_layout_file(layout_path)
+    layout = load_layout_file(layout_path, trains_file=CONFIGURED_PATHS.get("trains"))
     traffic = load_traffic_bundle(traffic_path)
     waybills = traffic["waybills"]
     empty_cars = traffic["empty_cars"]
@@ -316,6 +343,7 @@ def load_app_data():
             "home_stations": [s.name for s in layout.stations],
             "paths": {
                 "layout": str(layout_path),
+                "trains": str(trains_path) if trains_path else str(layout_path.parent / "trains.yaml"),
                 "roster": str(roster_path),
                 "traffic": str(traffic_path),
             },
@@ -358,6 +386,10 @@ class OpsHttpHandler(http.server.BaseHTTPRequestHandler):
                 self._send_html(html)
             elif path in ("/editor", "/builder", "/setup"):
                 self._serve_editor(env, data)
+            elif path in ("/simulator", "/sleeve-simulator", "/docs/simulator"):
+                template = env.get_template("simulator.html.j2")
+                html = template.render(**data)
+                self._send_html(html)
             elif path == "/api/validate":
                 l_path = Path(data["paths"]["layout"])
                 r_path = Path(data["paths"]["roster"])
@@ -597,13 +629,6 @@ class OpsHttpHandler(http.server.BaseHTTPRequestHandler):
                     self.send_header("Content-Length", str(len(encoded)))
                     self.end_headers()
                     self.wfile.write(encoded)
-                elif fmt in ("mermaid", "mmd", "text", "txt"):
-                    encoded = content.encode("utf-8")
-                    self.send_response(200)
-                    self.send_header("Content-Type", "text/plain; charset=utf-8")
-                    self.send_header("Content-Length", str(len(encoded)))
-                    self.end_headers()
-                    self.wfile.write(encoded)
                 else:
                     self._send_html(content)
             else:
@@ -624,7 +649,7 @@ class OpsHttpHandler(http.server.BaseHTTPRequestHandler):
             data["empty_cars"],
             data["bad_orders"],
         )
-        writable_l, writable_r, writable_t, is_sandbox_ws = resolve_writable_paths()
+        writable_l, writable_tr, writable_r, writable_t, is_sandbox_ws = resolve_writable_paths()
         initial_state = {
             "layout": layout_dict,
             "cars": cars_list,
@@ -660,7 +685,15 @@ class OpsHttpHandler(http.server.BaseHTTPRequestHandler):
         bad_orders = data["bad_orders"]
 
         if filename == "layout.yaml":
-            content = yaml.safe_dump(layout.model_dump(exclude_none=True, mode="json"), sort_keys=False)
+            layout_dump = layout.model_dump(exclude_none=True, mode="json")
+            layout_dump.pop("trains", None)
+            content = yaml.safe_dump(layout_dump, sort_keys=False)
+            self._send_download(content, filename, "text/yaml; charset=utf-8")
+        elif filename == "trains.yaml":
+            content = yaml.safe_dump(
+                {"trains": [t.model_dump(exclude_none=True, mode="json") for t in layout.trains]},
+                sort_keys=False,
+            )
             self._send_download(content, filename, "text/yaml; charset=utf-8")
         elif filename == "roster.yaml":
             content = yaml.safe_dump({"cars": [c.model_dump(exclude_none=True, mode="json") for c in cars]}, sort_keys=False)
@@ -713,6 +746,10 @@ class OpsHttpHandler(http.server.BaseHTTPRequestHandler):
                 self._handle_workspace_select(body)
             elif path == "/api/workspaces/create":
                 self._handle_workspace_create(body)
+            elif path == "/api/browse-folder":
+                self._handle_browse_folder(body)
+            elif path == "/api/export/packet":
+                self._handle_export_packet(body)
             elif path == "/api/editor/import-csv":
                 self._handle_editor_import_csv(body)
             else:
@@ -764,12 +801,16 @@ class OpsHttpHandler(http.server.BaseHTTPRequestHandler):
         eb_objs = [EmptyCarRecord(**e) for e in (body.get("empty_cars") or [])]
         bo_objs = [BadOrderRecord(**b) for b in (body.get("bad_orders") or [])]
 
-        l_out, r_out, t_out, used_user_ws = resolve_writable_paths()
+        l_out, tr_out, r_out, t_out, used_user_ws = resolve_writable_paths()
         l_out.parent.mkdir(parents=True, exist_ok=True)
+        tr_out.parent.mkdir(parents=True, exist_ok=True)
         r_out.parent.mkdir(parents=True, exist_ok=True)
         t_out.parent.mkdir(parents=True, exist_ok=True)
 
-        l_out.write_text(yaml.safe_dump(layout_obj.model_dump(exclude_none=True, mode="json"), sort_keys=False), encoding="utf-8")
+        layout_dump = layout_obj.model_dump(exclude_none=True, mode="json")
+        trains_dump = layout_dump.pop("trains", [])
+        l_out.write_text(yaml.safe_dump(layout_dump, sort_keys=False), encoding="utf-8")
+        tr_out.write_text(yaml.safe_dump({"trains": trains_dump}, sort_keys=False), encoding="utf-8")
         r_out.write_text(
             yaml.safe_dump({"cars": [c.model_dump(exclude_none=True, mode="json") for c in cars_objs]}, sort_keys=False),
             encoding="utf-8",
@@ -784,12 +825,15 @@ class OpsHttpHandler(http.server.BaseHTTPRequestHandler):
         if used_user_ws:
             CONFIGURED_PATHS["layout_dir"] = str(l_out.parent)
             CONFIGURED_PATHS["layout"] = None
+            CONFIGURED_PATHS["trains"] = None
             CONFIGURED_PATHS["roster"] = None
             CONFIGURED_PATHS["traffic"] = None
             set_last_active_layout_dir(l_out.parent)
         else:
             if CONFIGURED_PATHS.get("layout") is not None:
                 CONFIGURED_PATHS["layout"] = str(l_out)
+            if CONFIGURED_PATHS.get("trains") is not None:
+                CONFIGURED_PATHS["trains"] = str(tr_out)
             if CONFIGURED_PATHS.get("roster") is not None:
                 CONFIGURED_PATHS["roster"] = str(r_out)
             if CONFIGURED_PATHS.get("traffic") is not None:
@@ -802,6 +846,7 @@ class OpsHttpHandler(http.server.BaseHTTPRequestHandler):
                 "validation": report.model_dump(mode="json"),
                 "saved_paths": {
                     "layout": str(l_out),
+                    "trains": str(tr_out),
                     "roster": str(r_out),
                     "traffic": str(t_out),
                     "using_user_workspace": used_user_ws,
@@ -945,9 +990,15 @@ class OpsHttpHandler(http.server.BaseHTTPRequestHandler):
                     "is_sample": False,
                 }
             )
+        try:
+            active_layout = load_app_data()["layout"]
+        except Exception:
+            active_layout = None
+        default_out = default_packet_dir(active_layout)
         return {
             "ok": True,
             "root": str(get_user_data_root()),
+            "default_output_dir": str(default_out),
             "active_path": "__sample__" if active_is_sample else active_dir,
             "active_is_sample": active_is_sample,
             "workspaces": workspaces,
@@ -958,6 +1009,7 @@ class OpsHttpHandler(http.server.BaseHTTPRequestHandler):
         if not target or target == "__sample__":
             CONFIGURED_PATHS["layout_dir"] = None
             CONFIGURED_PATHS["layout"] = None
+            CONFIGURED_PATHS["trains"] = None
             CONFIGURED_PATHS["roster"] = None
             CONFIGURED_PATHS["traffic"] = None
             set_last_active_layout_dir(None)
@@ -967,6 +1019,7 @@ class OpsHttpHandler(http.server.BaseHTTPRequestHandler):
                 raise ValueError(f"Workspace directory '{target}' does not contain a layout file.")
             CONFIGURED_PATHS["layout_dir"] = str(p)
             CONFIGURED_PATHS["layout"] = None
+            CONFIGURED_PATHS["trains"] = None
             CONFIGURED_PATHS["roster"] = None
             CONFIGURED_PATHS["traffic"] = None
             set_last_active_layout_dir(p)
@@ -976,9 +1029,11 @@ class OpsHttpHandler(http.server.BaseHTTPRequestHandler):
     def _handle_workspace_create(self, body: dict):
         name = str(body.get("name") or "").strip()
         sample = bool(body.get("sample", False))
-        new_dir = create_user_layout(name=name, sample=sample)
+        template = body.get("template")
+        new_dir = create_user_layout(name=name, sample=sample, template=template)
         CONFIGURED_PATHS["layout_dir"] = str(new_dir)
         CONFIGURED_PATHS["layout"] = None
+        CONFIGURED_PATHS["trains"] = None
         CONFIGURED_PATHS["roster"] = None
         CONFIGURED_PATHS["traffic"] = None
         clear_app_data_cache()
@@ -986,6 +1041,142 @@ class OpsHttpHandler(http.server.BaseHTTPRequestHandler):
         payload["created_path"] = str(new_dir)
         payload["created_name"] = new_dir.name
         self._send_json(payload)
+
+    def _handle_browse_folder(self, body: dict):
+        """Open a native OS folder chooser on the local machine (macOS/Windows/Linux)."""
+        initial = str(body.get("initial_dir") or "").strip()
+        try:
+            if sys.platform == "darwin":
+                script = 'POSIX path of (choose folder with prompt "Select Output Folder for opsTools Packet")'
+                proc = subprocess.run(
+                    ["osascript", "-e", script],
+                    capture_output=True,
+                    text=True,
+                    timeout=120,
+                    check=False,
+                )
+                if proc.returncode != 0:
+                    stderr = (proc.stderr or "").lower()
+                    if "cancel" in stderr or "-128" in stderr:
+                        self._send_json({"ok": True, "cancelled": True})
+                        return
+                    self._send_json({"ok": False, "error": proc.stderr.strip() or "Folder picker failed."})
+                    return
+                selected = proc.stdout.strip().rstrip("/") or "/"
+                self._send_json({"ok": True, "path": selected})
+                return
+
+            if sys.platform.startswith("win"):
+                ps_cmd = (
+                    "Add-Type -AssemblyName System.Windows.Forms; "
+                    "$f = New-Object System.Windows.Forms.FolderBrowserDialog; "
+                    "$f.Description = 'Select Output Folder for opsTools Packet'; "
+                    "if ($f.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) { Write-Output $f.SelectedPath }"
+                )
+                proc = subprocess.run(
+                    ["powershell", "-NoProfile", "-Command", ps_cmd],
+                    capture_output=True,
+                    text=True,
+                    timeout=120,
+                    check=False,
+                )
+                selected = proc.stdout.strip()
+                if not selected:
+                    self._send_json({"ok": True, "cancelled": True})
+                    return
+                self._send_json({"ok": True, "path": selected})
+                return
+
+            # Linux: zenity or kdialog
+            if shutil.which("zenity"):
+                cmd = ["zenity", "--file-selection", "--directory", "--title=Select Output Folder for opsTools Packet"]
+                if initial:
+                    cmd.append(f"--filename={initial}/")
+                proc = subprocess.run(cmd, capture_output=True, text=True, timeout=120, check=False)
+                if proc.returncode != 0:
+                    self._send_json({"ok": True, "cancelled": True})
+                    return
+                self._send_json({"ok": True, "path": proc.stdout.strip()})
+                return
+            if shutil.which("kdialog"):
+                cmd = ["kdialog", "--getexistingdirectory", initial or str(Path.home())]
+                proc = subprocess.run(cmd, capture_output=True, text=True, timeout=120, check=False)
+                if proc.returncode != 0:
+                    self._send_json({"ok": True, "cancelled": True})
+                    return
+                self._send_json({"ok": True, "path": proc.stdout.strip()})
+                return
+
+            self._send_json(
+                {
+                    "ok": False,
+                    "unsupported": True,
+                    "error": "No native folder dialog found on this system. Please type or paste a folder path.",
+                }
+            )
+        except Exception as exc:
+            self._send_json({"ok": False, "error": str(exc)})
+
+    def _handle_export_packet(self, body: dict):
+        data = load_app_data()
+        layout = data["layout"]
+        section = str(body.get("section") or "all").strip().lower()
+        card_system = str(body.get("card_system") or "gaming").strip().lower()
+        fmt = str(body.get("format") or "pdf").strip().lower()
+        label_pos = str(body.get("label_position") or "top").strip().lower()
+        half_sheet = bool(body.get("half_sheet", False))
+        pdf_engine = str(body.get("pdf_engine") or "auto").strip().lower()
+
+        raw_out = str(body.get("output_dir") or "").strip()
+        if raw_out:
+            dest_dir = Path(raw_out).expanduser().resolve()
+        else:
+            dest_dir = default_packet_dir(layout)
+
+        items = build_session_packet_items(
+            layout=layout,
+            cars=data["cars"],
+            waybills=data["waybills"],
+            empty_cars=data["empty_cars"],
+            bad_orders=data["bad_orders"],
+            section=section,
+            card_system=card_system,
+            label_position=label_pos,
+            half_sheet=half_sheet,
+        )
+        if not items:
+            raise ValueError("No documents matched the selected section and layout data.")
+
+        dest_dir.mkdir(parents=True, exist_ok=True)
+        written_files = []
+        if fmt == "html":
+            for _, stem, html in items:
+                out_path = dest_dir / f"{stem}.html"
+                out_path.write_text(html, encoding="utf-8")
+                written_files.append(out_path)
+        else:
+            batch = [(html, dest_dir / f"{stem}.pdf") for _, stem, html in items]
+            try:
+                written_files = export_html_batch_to_pdfs(batch, engine=pdf_engine)
+            except PDFBackendError as exc:
+                self._send_json({"ok": False, "error": str(exc)}, status=400)
+                return
+
+        self._send_json(
+            {
+                "ok": True,
+                "output_dir": str(dest_dir),
+                "format": fmt,
+                "files": [
+                    {
+                        "name": path.name,
+                        "label": label,
+                        "size_kb": round(path.stat().st_size / 1024.0, 1),
+                    }
+                    for (label, _, _), path in zip(items, written_files)
+                ],
+            }
+        )
 
     def _handle_editor_import_csv(self, body: dict):
         kind = (body.get("kind") or "").strip().lower()
@@ -1060,10 +1251,11 @@ def run_server(
     port: int = 8000,
     layout_dir: str = None,
     layout: str = None,
+    trains: str = None,
     roster: str = None,
     traffic: str = None,
 ):
-    if not any([layout_dir, layout, roster, traffic]):
+    if not any([layout_dir, layout, trains, roster, traffic]):
         cwd = Path.cwd()
         cwd_has_layout = any(
             (cwd / fn).exists()
@@ -1076,6 +1268,7 @@ def run_server(
 
     CONFIGURED_PATHS["layout_dir"] = layout_dir
     CONFIGURED_PATHS["layout"] = layout
+    CONFIGURED_PATHS["trains"] = trains
     CONFIGURED_PATHS["roster"] = roster
     CONFIGURED_PATHS["traffic"] = traffic
     clear_app_data_cache()
@@ -1090,6 +1283,8 @@ def run_server(
             print(f"Layout Directory: {layout_dir}")
         if layout:
             print(f"Layout File:      {layout}")
+        if trains:
+            print(f"Trains File:      {trains}")
         if roster:
             print(f"Roster File:      {roster}")
         if traffic:
@@ -1101,6 +1296,7 @@ def run_server(
         print(f"  TrainMaster:      http://{display_host}:{port}/trainmaster")
         print(f"  Mobile Conductor: http://{display_host}:{port}/conductor")
         print(f"  Layout Topology:  http://{display_host}:{port}/topology  (SVG: /topology?format=svg)")
+        print(f"  Sleeve Simulator: http://{display_host}:{port}/simulator")
         print("\nGAMING CARD SIZED WAYBILLS (2.5\" x 3.5\"):")
         print(f"  Sleeve Backers:   http://{display_host}:{port}/print/backers")
         print(f"  Sleeve Labels:    http://{display_host}:{port}/print/labels")

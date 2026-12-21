@@ -28,7 +28,7 @@ GENERIC_TRACK_NAMES = {
 class ValidationIssue(BaseModel):
     severity: Literal["error", "warning"]
     category: Literal["syntax", "schema", "cross_ref", "capacity"]
-    file: Literal["layout", "roster", "traffic"]
+    file: Literal["layout", "trains", "roster", "traffic"]
     location: str
     message: str
     suggestion: Optional[str] = None
@@ -80,7 +80,7 @@ def _available_tracks_hint(stn: Station) -> str:
     return f"Available tracks at {stn.name}: {', '.join(names)}"
 
 
-def _translate_pydantic_error(err: ValidationError, file_label: Literal["layout", "roster", "traffic"], prefix: str = "") -> List[ValidationIssue]:
+def _translate_pydantic_error(err: ValidationError, file_label: Literal["layout", "trains", "roster", "traffic"], prefix: str = "") -> List[ValidationIssue]:
     issues: List[ValidationIssue] = []
     valid_track_types = ", ".join(t.value for t in TrackType)
     for item in err.errors():
@@ -515,8 +515,16 @@ def _load_yaml_checked(
         return None
 
 
-def validate_files(layout_path: Path, roster_path: Path, traffic_path: Path) -> ValidationReport:
+def validate_files(
+    layout_path: Path,
+    roster_path: Path,
+    traffic_path: Path,
+    trains_path: Optional[Path] = None,
+) -> ValidationReport:
     """Loads YAML or CSV files from disk and returns a ValidationReport."""
+    from opstools.discovery import resolve_trains_file
+    from opstools.models.layout import Train
+
     issues: List[ValidationIssue] = []
 
     # Load layout (YAML or CSV)
@@ -535,9 +543,8 @@ def validate_files(layout_path: Path, roster_path: Path, traffic_path: Path) -> 
             )
         else:
             from opstools.importers.csv_importer import import_layout_csv
-            trains_csv = layout_path.parent / "trains.csv"
             try:
-                layout_obj = import_layout_csv(layout_path, trains_path=trains_csv if trains_csv.exists() else None)
+                layout_obj = import_layout_csv(layout_path, trains_path=None)
                 layout_data = layout_obj.model_dump()
             except Exception as exc:
                 issues.append(
@@ -552,6 +559,64 @@ def validate_files(layout_path: Path, roster_path: Path, traffic_path: Path) -> 
                 )
     else:
         layout_data = _load_yaml_checked(layout_path, "layout", issues)
+
+    # Load optional/separate trains file (YAML or CSV)
+    resolved_trains = resolve_trains_file(layout_path, trains_path)
+    if resolved_trains is not None and (trains_path is not None or resolved_trains.exists()):
+        parsed_trains: Optional[List[Dict[str, Any]]] = None
+        if resolved_trains.suffix.lower() == ".csv":
+            if not resolved_trains.exists():
+                issues.append(
+                    ValidationIssue(
+                        severity="error",
+                        category="syntax",
+                        file="trains",
+                        location=str(resolved_trains),
+                        message=f"Trains CSV file not found: {resolved_trains}",
+                        suggestion="Verify the trains CSV path or run 'ops init --csv'.",
+                    )
+                )
+            else:
+                from opstools.importers.csv_importer import import_trains_csv
+                try:
+                    t_objs = import_trains_csv(resolved_trains)
+                    parsed_trains = [t.model_dump(mode="json") for t in t_objs]
+                except Exception as exc:
+                    issues.append(
+                        ValidationIssue(
+                            severity="error",
+                            category="syntax",
+                            file="trains",
+                            location=str(resolved_trains.name),
+                            message=f"Failed to parse trains CSV: {exc}",
+                            suggestion="Ensure CSV headers include train_name / name.",
+                        )
+                    )
+        else:
+            trains_raw = _load_yaml_checked(resolved_trains, "trains", issues)
+            if trains_raw is not None:
+                raw_list = trains_raw if isinstance(trains_raw, list) else trains_raw.get("trains", [])
+                if not isinstance(raw_list, list):
+                    issues.append(
+                        ValidationIssue(
+                            severity="error",
+                            category="schema",
+                            file="trains",
+                            location="trains",
+                            message="'trains' must be a YAML list.",
+                            suggestion="Define scheduled trains as a list under 'trains:'.",
+                        )
+                    )
+                else:
+                    valid_trains = []
+                    for idx, item in enumerate(raw_list):
+                        try:
+                            valid_trains.append(Train(**item).model_dump(mode="json"))
+                        except ValidationError as exc:
+                            issues.extend(_translate_pydantic_error(exc, "trains", f"trains[{idx}]"))
+                    parsed_trains = valid_trains
+        if parsed_trains is not None and layout_data is not None:
+            layout_data["trains"] = parsed_trains
 
     # Load roster (YAML or CSV)
     roster_data: Optional[Dict[str, Any]] = None
@@ -631,8 +696,8 @@ def validate_files(layout_path: Path, roster_path: Path, traffic_path: Path) -> 
     else:
         traffic_data = _load_yaml_checked(traffic_path, "traffic", issues)
 
-    if layout_data is None or roster_data is None or traffic_data is None:
-        # Validate whatever parsed cleanly alongside syntax errors
+    if issues or layout_data is None or roster_data is None or traffic_data is None:
+        # Validate whatever parsed cleanly alongside syntax/schema errors
         partial = validate_raw_data(
             layout_data or {},
             roster_data or {"cars": []},

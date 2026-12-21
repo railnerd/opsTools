@@ -35,18 +35,21 @@ Pick a folder outside the `opsTools` source repository (for example `~/my-shelf-
 ops init ~/my-shelf-layout
 ```
 
-This creates three clean starter files:
+This creates four clean starter files:
 - `~/my-shelf-layout/layout.yaml`
+- `~/my-shelf-layout/trains.yaml`
 - `~/my-shelf-layout/roster.yaml`
 - `~/my-shelf-layout/traffic.yaml`
 
 *(Prefer spreadsheets or a browser form? Pass `--csv` to edit in Excel/Numbers, or run `ops serve -L ~/my-shelf-layout` and open `/editor`.)*
 
+> **Shortcut:** Want to skip typing the YAML files below? You can scaffold this entire precooked Alameda layout in one command with `ops init --alameda ~/my-shelf-layout`, or choose **Alameda Switching Lead (1'×8' Shelf Layout)** in the browser **+ New Railroad** dialog.
+
 ---
 
-## Step 2: Define the Track Plan & Local Job (`layout.yaml`)
+## Step 2: Define the Track Plan (`layout.yaml`) & Local Job (`trains.yaml`)
 
-Replace `~/my-shelf-layout/layout.yaml` with our shelf layout's stations, track capacities, and single daily switching job:
+Replace `~/my-shelf-layout/layout.yaml` with our shelf layout's stations and track capacities:
 
 ```yaml
 railroad_name: "Southern Pacific - Alameda Lead"
@@ -105,6 +108,11 @@ stations:
         industry_name: "Acme Fuel & Oil Co."
         commodities_received: ["Fuel Oil & Lubricants"]
 
+```
+
+And define your daily local switching job in `~/my-shelf-layout/trains.yaml` (keeping your train schedule separate from your physical track plan so you can swap operating lineups easily):
+
+```yaml
 trains:
   - name: "Alameda Switcher (Job 1)"
     train_number: "SW-1"

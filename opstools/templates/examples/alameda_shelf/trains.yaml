@@ -1,0 +1,10 @@
+trains:
+  - name: "Alameda Switcher (Job 1)"
+    train_number: "SW-1"
+    class_type: "Extra"
+    description: "Daily shelf switching turn working Alameda industries from Interchange Cassette"
+    engine: "SP 1412 (S-12 Switcher)"
+    conductor: "J. D. Thompson"
+    engineer: "W. C. Myers"
+    departure_time: "08:00 AM"
+    stations: ["Alameda"]
