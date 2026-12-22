@@ -33,8 +33,10 @@ from opstools.validator import validate_files, validate_models, validate_raw_dat
 from opstools.web import server
 
 
+from opstools.discovery import SAMPLE_LAYOUT_DIR
+
 REPO_ROOT = Path(__file__).resolve().parent.parent
-SAMPLE_DIR = REPO_ROOT / "sample_layout"
+SAMPLE_DIR = SAMPLE_LAYOUT_DIR
 
 
 def _post_json(url: str, payload: dict) -> tuple:
@@ -59,14 +61,15 @@ def _post_json(url: str, payload: dict) -> tuple:
 
 def test_validator_passes_sample_layout():
     report = validate_files(
-        SAMPLE_DIR / "sample_layout.yaml",
-        SAMPLE_DIR / "sample_roster.yaml",
-        SAMPLE_DIR / "sample_traffic.yaml",
+        SAMPLE_DIR / "layout.yaml",
+        SAMPLE_DIR / "roster.yaml",
+        SAMPLE_DIR / "traffic.yaml",
     )
     assert report.is_valid
     assert report.error_count == 0
     assert report.summary["stations"] == 3
-    assert report.summary["cars"] == 9
+    assert report.summary["cars"] == 10
+    assert report.warning_count == 0
 
 
 def test_validator_reports_yaml_syntax_and_tabs(tmp_path):
@@ -166,9 +169,9 @@ def test_validator_reports_invalid_track_type_and_cross_refs():
 
 
 def test_full_csv_export_import_round_trip(tmp_path):
-    layout = load_layout_file(SAMPLE_DIR / "sample_layout.yaml")
-    cars = load_roster_file(SAMPLE_DIR / "sample_roster.yaml")
-    traffic = load_traffic_bundle(SAMPLE_DIR / "sample_traffic.yaml")
+    layout = load_layout_file(SAMPLE_DIR / "layout.yaml")
+    cars = load_roster_file(SAMPLE_DIR / "roster.yaml")
+    traffic = load_traffic_bundle(SAMPLE_DIR / "traffic.yaml")
 
     tracks_csv = export_layout_tracks_csv(layout, tmp_path / "layout_tracks.csv")
     trains_csv = export_trains_csv(layout.trains, tmp_path / "trains.csv")
@@ -318,9 +321,10 @@ def test_cli_init_csv_export_import_validate(tmp_path):
 def test_web_editor_and_save_workflow(tmp_path):
     ws = tmp_path / "web_ws"
     ws.mkdir()
-    shutil.copyfile(SAMPLE_DIR / "sample_layout.yaml", ws / "layout.yaml")
-    shutil.copyfile(SAMPLE_DIR / "sample_roster.yaml", ws / "roster.yaml")
-    shutil.copyfile(SAMPLE_DIR / "sample_traffic.yaml", ws / "traffic.yaml")
+    shutil.copyfile(SAMPLE_DIR / "layout.yaml", ws / "layout.yaml")
+    shutil.copyfile(SAMPLE_DIR / "trains.yaml", ws / "trains.yaml")
+    shutil.copyfile(SAMPLE_DIR / "roster.yaml", ws / "roster.yaml")
+    shutil.copyfile(SAMPLE_DIR / "traffic.yaml", ws / "traffic.yaml")
 
     prev_paths = dict(server.CONFIGURED_PATHS)
     server.CONFIGURED_PATHS.update(

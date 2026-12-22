@@ -271,9 +271,9 @@ def test_cli_packet_html_and_pdf_modes(tmp_path):
 
 @pytest.mark.skipif(not _has_live_pdf_engine(), reason="No live headless PDF engine installed")
 def test_live_headless_pdf_rendering(tmp_path):
-    layout = load_layout_file(SAMPLE_LAYOUT_DIR / "sample_layout.yaml")
-    cars = load_roster_file(SAMPLE_LAYOUT_DIR / "sample_roster.yaml")
-    traffic = load_traffic_bundle(SAMPLE_LAYOUT_DIR / "sample_traffic.yaml")
+    layout = load_layout_file(SAMPLE_LAYOUT_DIR / "layout.yaml")
+    cars = load_roster_file(SAMPLE_LAYOUT_DIR / "roster.yaml")
+    traffic = load_traffic_bundle(SAMPLE_LAYOUT_DIR / "traffic.yaml")
     engine = OpsEngine(
         layout=layout,
         cars=cars,

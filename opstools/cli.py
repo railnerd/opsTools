@@ -217,26 +217,13 @@ def cmd_init(args):
                 print(f"Skipped (already exists): {dst}")
         print(f"\nInitialized Alameda Switching Lead (1'x8' shelf layout) in '{target}'.")
     elif getattr(args, "sample", False):
-        # Populate with rich Southern Pacific Coast Division sample data (splitting trains into trains.yaml)
-        raw_layout = load_yaml_file(SAMPLE_LAYOUT_DIR / "sample_layout.yaml")
-        trains_list = raw_layout.pop("trains", []) if isinstance(raw_layout, dict) else []
-        layout_dst = target / "layout.yaml"
-        trains_dst = target / "trains.yaml"
-        if not layout_dst.exists() or args.force:
-            layout_dst.write_text(yaml.safe_dump(raw_layout, sort_keys=False), encoding="utf-8")
-            print(f"Created: {layout_dst}")
-        else:
-            print(f"Skipped (already exists): {layout_dst}")
-        if not trains_dst.exists() or args.force:
-            trains_dst.write_text(yaml.safe_dump({"trains": trains_list}, sort_keys=False), encoding="utf-8")
-            print(f"Created: {trains_dst}")
-        else:
-            print(f"Skipped (already exists): {trains_dst}")
-
+        # Populate with rich Southern Pacific Coast Division sample data
         sample_files = [
-            ("sample_roster.yaml", "roster.yaml"),
+            ("layout.yaml", "layout.yaml"),
+            ("trains.yaml", "trains.yaml"),
+            ("roster.yaml", "roster.yaml"),
             ("sample_roster.csv", "roster.csv"),
-            ("sample_traffic.yaml", "traffic.yaml"),
+            ("traffic.yaml", "traffic.yaml"),
         ]
         for src_name, dst_name in sample_files:
             src = SAMPLE_LAYOUT_DIR / src_name
@@ -727,6 +714,7 @@ def cmd_opsig_generate(args):
         include_empty=include_empty,
         max_year=args.max_year,
         seed=args.seed,
+        max_waybills=getattr(args, "max_waybills", None),
     )
     waybills = traffic["waybills"]
     empty_cars = traffic["empty_cars"]
@@ -973,6 +961,7 @@ def cmd_traffic_build(args):
                 include_empty=include_empty,
                 max_year=getattr(args, "max_year", None),
                 seed=getattr(args, "seed", None),
+                max_waybills=getattr(args, "max_waybills", None) if per_car else None,
             )
         )
 
@@ -1588,6 +1577,7 @@ def build_parser():
     p_gen.add_argument("--cache-dir", default=None, help="Directory where OpSIG database files are cached")
     p_gen.add_argument("--count", "-n", type=int, default=9, help="Number of waybills to generate when not using --per-car (default: 9)")
     p_gen.add_argument("--per-car", "--deck-per-car", type=int, help="Generate a varied shipment deck of N prototype waybills for every car in roster")
+    p_gen.add_argument("--max-waybills", type=int, default=None, help="With --per-car, stop after this many total bills (waybills + empty bills)")
     p_gen.add_argument("--max-year", type=int, help="Maximum era year for OpSIG industries (e.g. 1960)")
     p_gen.add_argument("--seed", type=int, help="Random seed for reproducible generation")
     p_gen.add_argument("--yaml-out", help="Optional path to save generated waybills as YAML traffic file")
@@ -1631,6 +1621,7 @@ def build_parser():
     p_tr_build = traffic_subs.add_parser("build", parents=[p_layout_opts, p_pdf_opts], aliases=["session"], help="Generate and concatenate OpSIG, local, and bridge traffic into one session traffic.yaml")
     p_tr_build.add_argument("--opsig", type=int, default=0, help="Number of OpSIG off-layout <-> on-layout waybills (when not using --per-car)")
     p_tr_build.add_argument("--per-car", "--deck-per-car", type=int, default=None, help="Generate a varied N-card OpSIG deck per car")
+    p_tr_build.add_argument("--max-waybills", type=int, default=None, help="With --per-car, stop after this many total bills (waybills + empty bills)")
     p_tr_build.add_argument("--local", type=int, default=0, help="Number of on-layout local waybills to include")
     p_tr_build.add_argument("--bridge", type=int, default=0, help="Number of bridge/overhead waybills to include")
     p_tr_build.add_argument("--include-empty", dest="include_empty", action="store_true", default=None, help="Include SP Form 151 Empty Car Bills")

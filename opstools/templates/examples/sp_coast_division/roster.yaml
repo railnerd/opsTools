@@ -108,3 +108,14 @@ cars:
     home_division: "Coast Division"
     built_date: "BLT 7-29"
     capacity_tons: 50
+
+  - reporting_marks: "NYC"
+    car_number: "154679"
+    aar_type: "XM"
+    length: 40
+    car_type_desc: "40ft Steel Boxcar (Foreign Road)"
+    color: "Boxcar Red"
+    notes: "Interchange car; bad-ordered at Guadalupe (truck not free to swivel)"
+    home_road: "NYC"
+    built_date: "BLT 3-44"
+    capacity_tons: 50

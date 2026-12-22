@@ -136,7 +136,9 @@ def test_generate_waybills_from_opsig():
 
 
 def test_cli_opsig_commands(tmp_path):
-    sample_db = str(Path(__file__).resolve().parent.parent / "opstools" / "data" / "sample_opsig_db.txt")
+    from opstools.discovery import SAMPLE_LAYOUT_DIR
+
+    sample_db = str(SAMPLE_LAYOUT_DIR / "sample_opsig_db.txt")
     # 1. Test search
     res_search = subprocess.run(
         [sys.executable, "-m", "opstools.cli", "opsig", "search", "--file", sample_db, "--commodity", "Celery"],

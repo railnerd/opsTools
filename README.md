@@ -36,7 +36,7 @@ Every web screen, switch list, waybill card, and PDF packet in **opsTools** is g
 **The 3-step workflow (without hand-editing traffic):**
 1. Define your **`layout.yaml`**, **`trains.yaml`**, and **`roster.yaml`** (via `/editor`, CSV spreadsheets, or YAML).
 2. **Auto-generate `traffic.yaml`** from the 40,000+ OpSIG database + local & bridge traffic:
-   - **In the browser (`/editor`)**: Click **Auto-Generate from OpSIG**, download any OpSIG region (`WST`, `MWC`, `STH`, `EST`, or `All`), pick your off-layout / local / bridge counts, and click **Generate Traffic**.
+   - **In the browser (`/editor`)**: Click **Auto-Generate from OpSIG**, download any OpSIG region (`WST`, `MWC`, `STH`, `EST`, or `All`), pick your off-layout / local / bridge counts (in *Varied Deck per Car* mode you can also cap the total with **Max Waybills to Add**), and click **Generate Traffic**.
    - **In the terminal**:
      ```bash
      ops opsig fetch --region all
@@ -79,7 +79,7 @@ Every web screen, switch list, waybill card, and PDF packet in **opsTools** is g
 | **[Staging Yards & Active Staging](docs/STAGING_GUIDE.md)** | Designing staging yards, why waybills omit staging, and running "The Mole" (Form 2610) |
 | **[Marine Car Float Operations](docs/CAR_FLOATS.md)** | Port/Starboard tonnage balancing, idler reach flatcars, and barge manifests (Form 3201) |
 | **[CLI Command Reference](docs/CLI_REFERENCE.md)** | Every `ops` terminal command, flag, CSV import/export, and output directory option |
-| **[Roadmap & TODO](TODO.md)** | Upcoming features (session state engine, Micro-QR labels, JMRI sync, 4-cycle destination shapes) |
+| **[Roadmap & TODO](TODO.md)** | Upcoming features (4-cycle destination shapes, one-way JMRI OperationsPro import) |
 
 ---
 
@@ -91,7 +91,7 @@ When the local server is running, you have seven interactive web views (all auto
 - **Waybills (`/waybills`, alias `/print`)**: Gaming Card Sized & Micro-Mark waybills, sleeve labels, bad orders, overlays, rolling stock roster snapshot, and **Export Paperwork** (one-click PDF packet in a dated `<Layout>_Paperwork_<date>` folder).
 - **Switch Lists (`/switchlists`)**: Conductor's Switch Lists (Form 2603), Yardmaster's Classification Sheet (Form 2605), Car Inventory Audit (Form 2608), Agent's Pairs List (Form 2612), Active Staging (Form 2610), and Car Float Manifest (Form 3201).
 - **Dispatch (`/dispatch`)**: Employee Timetable (ETT No. 154), Dispatcher's Train Sheet (Form 2611), Form 19 Train Order pads, Clearance Card Form A, and Track Warrants (GCOR Rule 14).
-- **Layout & Traffic Editor (`/editor`)**: Edit stations, tracks, trains, cars, and waybills in your browser, import CSVs, run `ops validate`, or download OpSIG regions without touching YAML by hand.
+- **Layout & Traffic Editor (`/editor`)**: Edit stations, tracks, trains, cars, and waybills in your browser, import CSVs, run the **Config Doctor** (with one-click **Auto-Fix** and **Edit →** jump links; CLI: `ops validate --fix`), or download OpSIG regions without touching YAML by hand.
 - **Card Sleeve Simulator (`/simulator`)**: Dedicated 1:1 alignment & overlay reference page for 2.5" × 3.5" gaming card sleeves.
 - **Layout Topology (`/topology`)**: Auto-generated schematic track chart (`?format=svg` also supported).
 

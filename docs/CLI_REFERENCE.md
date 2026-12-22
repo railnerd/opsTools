@@ -119,11 +119,13 @@ ops import bad-orders-csv my_spreadsheets/bad_orders.csv --yaml-out traffic.yaml
 # Validate YAML / CSV files
 ops validate -L my_railroad
 ops validate -L my_railroad --strict
+ops validate -L my_railroad --fix            # Auto-fix safe issues (empty tank cars, AAR mismatches, duplicates, missing roster cars) and save YAML
 
 # OpSIG 40,000+ Industry Database
 ops opsig fetch --region wst                 # Download West region (or mwc, sth, est, all)
 ops opsig search --commodity "Lumber" --direction S --max-year 1960
 ops opsig generate-waybills --per-car 4 --max-year 1960 --yaml-out traffic.yaml -o waybills.html
+ops opsig generate-waybills --per-car 4 --max-waybills 20 --yaml-out traffic.yaml   # Cap total bills in varied-deck mode
 ops opsig generate-waybills --count 6 --yaml-out traffic.yaml --append   # Concatenate onto existing traffic.yaml
 ```
 

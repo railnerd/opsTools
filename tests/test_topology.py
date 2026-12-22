@@ -5,7 +5,7 @@ import urllib.request
 import xml.etree.ElementTree as ET
 from pathlib import Path
 from opstools.models.layout import Layout
-from opstools.discovery import SAMPLE_LAYOUT_DIR
+from opstools.discovery import SAMPLE_LAYOUT_DIR, load_layout_file
 from opstools.renderers.topology_renderer import (
     compute_topology_stats,
     generate_topology_svg,
@@ -13,14 +13,11 @@ from opstools.renderers.topology_renderer import (
 )
 from opstools.web import server
 from opstools.cli import build_parser
-import yaml
 
 
 @pytest.fixture
 def sample_layout() -> Layout:
-    with open(SAMPLE_LAYOUT_DIR / "sample_layout.yaml", "r", encoding="utf-8") as f:
-        data = yaml.safe_load(f)
-    return Layout(**data)
+    return load_layout_file(SAMPLE_LAYOUT_DIR / "layout.yaml")
 
 
 @pytest.fixture(scope="module")

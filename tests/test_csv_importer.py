@@ -1,6 +1,7 @@
 import subprocess
 import sys
 
+from opstools.discovery import SAMPLE_LAYOUT_DIR
 from opstools.importers.csv_importer import import_roster_csv, import_waybills_csv
 
 
@@ -38,6 +39,7 @@ def test_cli_csv_roster_and_import(tmp_path):
     out_html = tmp_path / "cards.html"
 
     # 1. Convert sample_roster.csv to YAML
+    roster_csv = str(SAMPLE_LAYOUT_DIR / "sample_roster.csv")
     res1 = subprocess.run(
         [
             sys.executable,
@@ -45,7 +47,7 @@ def test_cli_csv_roster_and_import(tmp_path):
             "opstools.cli",
             "import",
             "roster-csv",
-            "opstools/data/sample_roster.csv",
+            roster_csv,
             "--yaml-out",
             str(out_yaml),
         ],
@@ -64,7 +66,7 @@ def test_cli_csv_roster_and_import(tmp_path):
             "cards",
             "label",
             "--roster",
-            "opstools/data/sample_roster.csv",
+            roster_csv,
             "--output",
             str(out_html),
         ],

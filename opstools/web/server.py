@@ -200,7 +200,7 @@ def _build_cache_key(
 def resolve_writable_paths():
     """
     Determines where Web Editor saves should write layout.yaml, trains.yaml,
-    roster.yaml, and traffic.yaml without dirtying the bundled sample_layout in the git repo.
+    roster.yaml, and traffic.yaml without dirtying the bundled example layouts in the git repo.
     """
     cfg = _get_configured_paths_snapshot()
     l_path, r_path, t_path = resolve_layout_files(

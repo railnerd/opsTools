@@ -37,11 +37,10 @@ include-package-data = true
 [tool.setuptools.packages.find]
 where = ["."]
 include = ["opstools*"]
-exclude = ["tests*", "sample_layout*"]
+exclude = ["tests*"]
 
 [tool.setuptools.package-data]
 opstools = [
     "templates/**/*",
     "templates/*",
-    "sample_layout/*",
 ]

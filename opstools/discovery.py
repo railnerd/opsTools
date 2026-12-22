@@ -10,12 +10,11 @@ import sys
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple, Union
 
-# Fallback root sample_layout directory and repository root
+# Bundled templates and example layouts
 REPO_ROOT = Path(__file__).resolve().parent.parent
-_BUNDLED_SAMPLE_LAYOUT = Path(__file__).resolve().parent / "sample_layout"
-SAMPLE_LAYOUT_DIR = _BUNDLED_SAMPLE_LAYOUT if _BUNDLED_SAMPLE_LAYOUT.exists() else (REPO_ROOT / "sample_layout")
 INIT_TEMPLATES_DIR = Path(__file__).resolve().parent / "templates" / "init"
 ALAMEDA_EXAMPLE_DIR = Path(__file__).resolve().parent / "templates" / "examples" / "alameda_shelf"
+SAMPLE_LAYOUT_DIR = Path(__file__).resolve().parent / "templates" / "examples" / "sp_coast_division"
 
 
 _WINDOWS_RESERVED_NAMES = {
@@ -211,17 +210,8 @@ def create_user_layout(
         for fname in ("layout.yaml", "trains.yaml", "roster.yaml", "traffic.yaml"):
             shutil.copyfile(ALAMEDA_EXAMPLE_DIR / fname, target / fname)
     elif mode == "sample":
-        import yaml
-
-        raw_layout = yaml.safe_load((SAMPLE_LAYOUT_DIR / "sample_layout.yaml").read_text(encoding="utf-8")) or {}
-        trains_list = raw_layout.pop("trains", []) if isinstance(raw_layout, dict) else []
-        (target / "layout.yaml").write_text(yaml.safe_dump(raw_layout, sort_keys=False), encoding="utf-8")
-        (target / "trains.yaml").write_text(yaml.safe_dump({"trains": trains_list}, sort_keys=False), encoding="utf-8")
-        for src_name, dst_name in (
-            ("sample_roster.yaml", "roster.yaml"),
-            ("sample_traffic.yaml", "traffic.yaml"),
-        ):
-            shutil.copyfile(SAMPLE_LAYOUT_DIR / src_name, target / dst_name)
+        for fname in ("layout.yaml", "trains.yaml", "roster.yaml", "traffic.yaml"):
+            shutil.copyfile(SAMPLE_LAYOUT_DIR / fname, target / fname)
     else:
         for fname in ("layout.yaml", "trains.yaml", "roster.yaml", "traffic.yaml"):
             shutil.copyfile(INIT_TEMPLATES_DIR / fname, target / fname)
@@ -257,8 +247,8 @@ def resolve_layout_dir(dir_path: Optional[str] = None) -> Path:
     If dir_path is provided, uses it (expanding ~ user paths).
     Otherwise checks:
       1. ./layout.yaml in current working directory -> Path.cwd()
-      2. ./sample_layout in current working directory / repo root -> Path("sample_layout")
-      3. Packaged sample_layout directory
+      2. ./sample_layout in current working directory -> Path("sample_layout")
+      3. Bundled SP Coast Division example (opstools/templates/examples/sp_coast_division)
     """
     if dir_path:
         p = Path(dir_path).expanduser().resolve()
