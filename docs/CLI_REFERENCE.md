@@ -18,8 +18,9 @@ Every `ops` command works with your own layout directory (`-L` / `--layout-dir`)
 | `--layout`, `--trains`, `--roster`, `--traffic` | Override individual YAML or CSV files |
 
 ```bash
-# Scaffold a blank workspace or pre-filled Southern Pacific sample workspace
+# Scaffold a starter workspace, Alameda shelf example, or Southern Pacific sample workspace
 ops init my_railroad
+ops init --alameda my_shelf_layout
 ops init --sample my_sample_railroad
 ops init --sample --csv my_sample_railroad
 

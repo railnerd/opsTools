@@ -6,7 +6,7 @@
 
 ## What opsTools Does
 
-Whether you run a 1' × 8' shelf switching lead or a basement-filling division with car floats, staging yards, and timetable & train order (TT&TO) dispatching, **opsTools** turns a simple description of your layout, freight cars, and industries into ready-to-print prototype paperwork and mobile crew screens:
+Whether you run a 1' × 8' shelf switching lead or a basement-filling division with car floats, staging yards, and timetable & train order (TT&TO) dispatching, **opsTools** turns a simple description of your layout, freight cars, and industries into ready-to-print prototype paperwork and PDF packets:
 
 - **Car Cards & Waybills**: Standard **2.5" × 3.5" gaming card sized waybills** & sleeves (Tony Thompson style) and **2" × 3" Micro-Mark pockets** (single-cycle, 4-cycle foldover, and 4-cycle double-sided duplex), complete with multi-railroad accounting codes, Gross/Tare/Net weights, rubber stamps, and blue/teal interchange stamps.
 - **Special Forms & Slips**: Empty Car Bills (SP Form 151), Bad Order Car Bills (Form 156), Sleeve Overlay Slips (Diversion, Hold, Off-Spot, Stop-Off, Clean-Out, Temporary Waybill), Track Scale Weigh Slips (Form 158), Caboose Pool Cards (Form C-14), and MOW / multi-car cut / multi-compartment tank billing.
@@ -87,11 +87,11 @@ Every web screen, switch list, waybill card, and PDF packet in **opsTools** is g
 
 When the local server is running, you have seven interactive web views (all automatically adapting to your browser's light or dark theme):
 
-- **Layouts (`/`)**: Home page. Cards for every layout in `~/Documents/opsTools/` (with station/train/car counts), built-in examples, **+ New Layout**, and *Open a layout folder elsewhere*. Each card has **Edit**, **Waybills**, **Switch Lists**, and **Export ZIP** (downloads the layout's YAML files).
+- **Layouts (`/` — click OpsTools in the top nav)**: Home page. Cards for every layout in `~/Documents/opsTools/` (with station/train/car counts), built-in examples, **+ New Layout**, and *Open a layout folder elsewhere*. Each card has **Edit**, **Waybills**, **Switch Lists**, and **Export ZIP** (downloads the layout's YAML files).
 - **Waybills (`/waybills`, alias `/print`)**: Gaming Card Sized & Micro-Mark waybills, sleeve labels, bad orders, overlays, rolling stock roster snapshot, and **Export Paperwork** (one-click PDF packet in a dated `<Layout>_Paperwork_<date>` folder).
 - **Switch Lists (`/switchlists`)**: Conductor's Switch Lists (Form 2603), Yardmaster's Classification Sheet (Form 2605), Car Inventory Audit (Form 2608), Agent's Pairs List (Form 2612), Active Staging (Form 2610), and Car Float Manifest (Form 3201).
 - **Dispatch (`/dispatch`)**: Employee Timetable (ETT No. 154), Dispatcher's Train Sheet (Form 2611), Form 19 Train Order pads, Clearance Card Form A, and Track Warrants (GCOR Rule 14).
-- **Layout & Traffic Editor (`/editor`)**: Edit stations, tracks, trains, cars, and waybills in your browser, import CSVs, run the **Config Doctor** (with one-click **Auto-Fix** and **Edit →** jump links; CLI: `ops validate --fix`), or download OpSIG regions without touching YAML by hand.
+- **Editor (`/editor`)**: Edit stations, tracks, trains, cars, and waybills in your browser, import CSVs, run the **Config Doctor** (with one-click **Auto-Fix** and **Edit →** jump links; CLI: `ops validate --fix`), or download OpSIG regions without touching YAML by hand.
 - **Card Sleeve Simulator (`/simulator`)**: Dedicated 1:1 alignment & overlay reference page for 2.5" × 3.5" gaming card sleeves.
 - **Layout Topology (`/topology`)**: Auto-generated schematic track chart (`?format=svg` also supported).
 
