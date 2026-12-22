@@ -30,7 +30,7 @@ Every web screen, switch list, waybill card, and PDF packet in **opsTools** is g
 | :--- | :--- | :--- | :--- |
 | **`layout.yaml`** | *The Railroad* | Railroad name, era/date, stations, tracks & industries (capacities, AAR types, staging/car floats) | Topology diagrams, Yard/Staging/Float sheets, Inventory Audits, and physical track capacities |
 | **`trains.yaml`** | *The Operating Lineup* | Scheduled trains, numbers, engines, cabooses, crews, directions, times, and station routes *(legacy inline `trains:` in `layout.yaml` is also supported)* | Employee Timetables, Dispatcher Train Sheets, Switch List routing, and Mobile Conductor views |
-| **`roster.yaml`** | *The Rolling Stock* | Freight cars and cabooses (reporting marks, numbers, AAR types, lengths, home roads, and current spotted locations) | Sleeve Backers, Avery 94200 Labels, Caboose Cards, Inventory Audits, and car matching on switch lists |
+| **`roster.yaml`** | *The Rolling Stock* | Freight cars and cabooses (reporting marks, numbers, AAR types, lengths, home roads, and current spotted locations) | Avery 94200 Sleeve Labels, Caboose Cards, Inventory Audits, and car matching on switch lists |
 | **`traffic.yaml`** | *The Shipments* | Loaded freight waybills (shipper, consignee, commodity, route, weights, stamps), SP Form 151 Empty Car Bills, Form 156 Bad Orders, and Overlay Slips | Gaming Card & Micro-Mark Waybills, Special Slips, Agent's Pairs List, and every pickup/setout move on Switch Lists & Mobile Conductor |
 
 **The 3-step workflow (without hand-editing traffic):**

@@ -82,9 +82,6 @@ def base_url():
         ("/print/labels", '<body class="label-top">'),
         ("/print/labels?label=bottom", '<body class="">'),
         ("/print/labels?label=top", '<body class="label-top">'),
-        ("/print/backers", '<body class="label-top">'),
-        ("/print/backers?label_position=bottom", '<body class="">'),
-        ("/print/backers?label_position=top", '<body class="label-top">'),
         ("/print/waybills", '<body class="label-top">'),
         ("/print/waybills?label=bottom", '<body class="">'),
         ("/print/waybills?label=top", '<body class="label-top">'),
@@ -215,7 +212,6 @@ def test_all_print_templates_share_base_css():
         render_micromark_empty_car_bills,
         render_micromark_waybills,
         render_prototype_waybills,
-        render_sleeve_backers,
         render_sleeve_labels,
         render_weigh_slips,
     )
@@ -274,7 +270,6 @@ def test_all_print_templates_share_base_css():
     tt_engine = TimetableEngine(_layout())
     ops_engine = OpsEngine(_layout(), cars=cars, waybills=wb, empty_cars=empty, bad_orders=bo)
     pages = [
-        render_sleeve_backers(cars),
         render_sleeve_labels(cars),
         render_prototype_waybills(wb),
         render_micromark_waybills(wb),
@@ -596,3 +591,21 @@ def test_oversized_json_body_rejected(base_url):
     conn.close()
     assert resp.status == 400
     assert body["ok"] is False
+
+
+def test_all_waybills_includes_empty_car_bills(base_url):
+    with urllib.request.urlopen(base_url + "/print/waybills") as resp:
+        html = resp.read().decode("utf-8")
+    assert "FREIGHT WAYBILL" in html
+    assert "EMPTY CAR BILL" in html
+    assert "Canary Empty" in html
+
+    with urllib.request.urlopen(base_url + "/print/waybills?filter=standard") as resp:
+        std_html = resp.read().decode("utf-8")
+    assert "FREIGHT WAYBILL" in std_html
+    assert "EMPTY CAR BILL" not in std_html
+
+    with urllib.request.urlopen(base_url + "/print/waybills-micromark") as resp:
+        mm_html = resp.read().decode("utf-8")
+    assert "FREIGHT WAYBILL" in mm_html
+    assert "EMPTY CAR BILL" in mm_html

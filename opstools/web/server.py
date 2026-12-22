@@ -27,7 +27,6 @@ from opstools.models.waybill import (
     infer_home_road_code,
 )
 from opstools.renderers.card_renderer import (
-    render_sleeve_backers,
     render_sleeve_labels,
     render_prototype_waybills,
     render_micromark_waybills,
@@ -452,10 +451,6 @@ class OpsHttpHandler(http.server.BaseHTTPRequestHandler):
                 template = env.get_template("conductor.html.j2")
                 html = template.render(sheet=conductor_sheet, trains=data["trains"])
                 self._send_html(self._with_nav(html, "/conductor"))
-            elif path == "/print/backers":
-                label_pos = query.get("label_position", query.get("label", ["top"]))[0].lower()
-                html = render_sleeve_backers(data["cars"], label_position=label_pos)
-                self._send_html(html)
             elif path == "/print/labels":
                 label_pos = query.get("label_position", query.get("label", ["top"]))[0].lower()
                 html = render_sleeve_labels(data["cars"], label_position=label_pos)
@@ -489,12 +484,13 @@ class OpsHttpHandler(http.server.BaseHTTPRequestHandler):
                     or query.get("double_sided", ["0"])[0].lower() in ("1", "true", "yes")
                     or wb_size in ("micromark-4cycle-duplex", "4cycle-duplex", "4-cycle-duplex", "duplex-4cycle")
                 )
+                included_empty = data["empty_cars"] if wb_filter is None else []
                 if is_duplex:
                     html = render_micromark_4cycle_waybills(target_wbs, double_sided=True)
                 elif "4cycle" in path or wb_cycles == "4" or wb_size in ("micromark-4cycle", "4cycle", "4-cycle", "2x3-4cycle"):
                     html = render_micromark_4cycle_waybills(target_wbs)
                 elif "micromark" in path or wb_size in ("micromark", "2x3", "mm"):
-                    html = render_micromark_waybills(target_wbs)
+                    html = render_micromark_waybills(target_wbs, empty_cars=included_empty)
                 else:
                     label_pos = query.get("label_position", query.get("label", ["top"]))[0].lower()
                     home_road = infer_home_road_code(data["layout"].railroad_name)
@@ -504,6 +500,7 @@ class OpsHttpHandler(http.server.BaseHTTPRequestHandler):
                         label_position=label_pos,
                         home_road=home_road,
                         home_stations=home_stations,
+                        empty_cars=included_empty,
                     )
                 self._send_html(html)
             elif path in (
@@ -1481,7 +1478,6 @@ def run_server(
         print(f"  Layout Topology:  http://{display_host}:{port}/topology  (SVG: /topology?format=svg)")
         print(f"  Sleeve Simulator: http://{display_host}:{port}/simulator")
         print("\nGAMING CARD SIZED WAYBILLS (2.5\" x 3.5\"):")
-        print(f"  Sleeve Backers:   http://{display_host}:{port}/print/backers")
         print(f"  Sleeve Labels:    http://{display_host}:{port}/print/labels")
         print(f"  Loaded Waybills:  http://{display_host}:{port}/print/waybills")
         print(f"  Empty Car Slips:  http://{display_host}:{port}/print/empty")

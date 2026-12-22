@@ -22,7 +22,6 @@ from opstools.renderers.card_renderer import (
     render_micromark_empty_car_bills,
     render_micromark_waybills,
     render_prototype_waybills,
-    render_sleeve_backers,
     render_sleeve_labels,
 )
 from opstools.renderers.dispatch_renderer import (
@@ -122,8 +121,7 @@ def build_session_packet_items(
                 ("Bad Order Slips", "10_bad_order_slips", render_bad_orders(bad_orders, label_position=label_position))
             )
         if section == "waybills" and card_system == "gaming" and cars:
-            items.append(("Sleeve Backer Cards", "11_sleeve_backers", render_sleeve_backers(cars, label_position=label_position)))
-            items.append(("Sleeve Labels", "12_sleeve_labels", render_sleeve_labels(cars, label_position=label_position)))
+            items.append(("Sleeve Labels", "11_sleeve_labels", render_sleeve_labels(cars, label_position=label_position)))
 
     if section in ("all", "dispatch"):
         tt_engine = TimetableEngine(layout)

@@ -223,7 +223,7 @@ def test_cli_pdf_flags_and_extension_detection(tmp_path):
         assert (tmp_path / "prototype_waybills_perishable.pdf").exists()
         assert not (tmp_path / "prototype_waybills_standard.html").exists()
 
-        # 4. empty-bills & cards backer --pdf
+        # 4. empty-bills & cards label --pdf
         args = parser.parse_args(
             ["empty-bills", "--layout-dir", str(SAMPLE_LAYOUT_DIR), "--out-dir", str(tmp_path), "--pdf"]
         )
@@ -231,10 +231,10 @@ def test_cli_pdf_flags_and_extension_detection(tmp_path):
         assert (tmp_path / "empty_car_bills.pdf").exists()
 
         args = parser.parse_args(
-            ["cards", "backer", "--layout-dir", str(SAMPLE_LAYOUT_DIR), "--out-dir", str(tmp_path), "--pdf"]
+            ["cards", "label", "--layout-dir", str(SAMPLE_LAYOUT_DIR), "--out-dir", str(tmp_path), "--pdf"]
         )
         args.func(args)
-        assert (tmp_path / "sleeve_backers.pdf").exists()
+        assert (tmp_path / "sleeve_labels.pdf").exists()
 
         assert mock_pdf.call_count >= 5
 

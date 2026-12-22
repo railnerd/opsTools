@@ -31,16 +31,6 @@ def _norm_label_pos(label_position: str) -> str:
     return "bottom" if (label_position or "").strip().lower() == "bottom" else "top"
 
 
-def render_sleeve_backers(cars: List[Car], label_position: str = "top") -> str:
-    """
-    Renders 2.5" x 3.5" cardstock backer inserts for gaming card sleeves.
-    Prints 9 cards per 8.5" x 11" page (3x3 grid) with cut guidelines.
-    """
-    env = get_jinja_env()
-    template = env.get_template("sleeve_backer.html.j2")
-    return template.render(cars=cars, label_position=_norm_label_pos(label_position))
-
-
 def render_sleeve_labels(cars: List[Car], label_position: str = "top") -> str:
     """
     Renders 1" x 2-5/8" Avery Presta 94200 (or 5160/8160) adhesive labels for clear sleeves (30 per sheet).
@@ -58,6 +48,7 @@ def render_prototype_waybills(
     label_position: str = "top",
     home_road: Optional[str] = None,
     home_stations: Optional[List[str]] = None,
+    empty_cars: Optional[List[EmptyCarRecord]] = None,
 ) -> str:
     """
     Renders prototype AAR freight waybills.
@@ -73,13 +64,14 @@ def render_prototype_waybills(
     if size and size.lower() in ("micromark-4cycle", "4cycle", "4-cycle", "2x3-4cycle"):
         return render_micromark_4cycle_waybills(waybills, double_sided=double_sided)
     if size and size.lower() in ("micromark", "2x3", "mm"):
-        return render_micromark_waybills(waybills, cycles=cycles, double_sided=double_sided)
+        return render_micromark_waybills(waybills, cycles=cycles, double_sided=double_sided, empty_cars=empty_cars)
     if cycles == 4 or double_sided:
         return render_micromark_4cycle_waybills(waybills, double_sided=double_sided)
     env = get_jinja_env()
     template = env.get_template("prototype_waybill.html.j2")
     return template.render(
         waybills=waybills,
+        empty_cars=empty_cars or [],
         label_position=_norm_label_pos(label_position),
         home_road=home_road,
         home_stations=home_stations,
@@ -90,6 +82,7 @@ def render_micromark_waybills(
     waybills: List[WaybillRecord],
     cycles: int = 1,
     double_sided: bool = False,
+    empty_cars: Optional[List[EmptyCarRecord]] = None,
 ) -> str:
     """
     Renders Micro-Mark sized AAR freight waybills (2.0" wide x 3.0" tall).
@@ -100,7 +93,7 @@ def render_micromark_waybills(
         return render_micromark_4cycle_waybills(waybills, double_sided=double_sided)
     env = get_jinja_env()
     template = env.get_template("micromark_waybill.html.j2")
-    return template.render(waybills=waybills)
+    return template.render(waybills=waybills, empty_cars=empty_cars or [])
 
 
 def render_micromark_4cycle_waybills(waybills: List[WaybillRecord], double_sided: bool = False) -> str:

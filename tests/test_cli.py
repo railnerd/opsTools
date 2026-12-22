@@ -64,14 +64,14 @@ def test_cli_init_clean_and_sample(tmp_path):
 
 
 def test_cli_cards_render(tmp_path):
-    out_file = tmp_path / "backers.html"
+    out_file = tmp_path / "labels.html"
     result = subprocess.run(
         [
             sys.executable,
             "-m",
             "opstools.cli",
             "cards",
-            "backer",
+            "label",
             "--output",
             str(out_file),
         ],
@@ -83,7 +83,7 @@ def test_cli_cards_render(tmp_path):
     content = out_file.read_text(encoding="utf-8")
     assert "SP 94821" in content
 
-    # Test top-level cards command rendering both backers and labels
+    # Test top-level cards command rendering sleeve labels
     out_dir = tmp_path / "cards_out"
     res_all = subprocess.run(
         [
@@ -98,7 +98,6 @@ def test_cli_cards_render(tmp_path):
         text=True,
     )
     assert res_all.returncode == 0
-    assert (out_dir / "sleeve_backers.html").exists()
     assert (out_dir / "sleeve_labels.html").exists()
 
 

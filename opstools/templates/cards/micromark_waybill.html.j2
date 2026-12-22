@@ -311,14 +311,41 @@
     gap: 6px;
     align-items: center;
   }
+  /* Scoped Micro-Mark SP Form 151 Empty Car Bill styles */
+  .eb-card { height: 100%; width: 100%; display: flex; flex-direction: column; justify-content: space-between; background: #f7ec78; padding: 3px 4px 0 4px; color: #111; font-size: 6.5pt; line-height: 1.1; }
+  .eb-meta-top { display: flex; justify-content: space-between; font-family: "Courier New", Courier, serif; font-size: 5pt; font-weight: bold; letter-spacing: 0.3px; margin-bottom: 1px; }
+  .eb-company-hdr { text-align: center; font-family: "Helvetica Neue", Arial, sans-serif; font-size: 6.8pt; font-weight: 900; letter-spacing: 0.2px; text-transform: uppercase; padding-bottom: 1.5px; border-bottom: 1.5px double #111; }
+  .eb-title { text-align: center; font-family: "Arial Narrow", "Trebuchet MS", Impact, sans-serif; font-size: 10.5pt; font-weight: 900; letter-spacing: 1.2px; text-transform: uppercase; padding: 1.5px 0 1px 0; border-bottom: 1.5px double #111; line-height: 1; }
+  .eb-id-row { display: grid; grid-template-columns: 1fr 1fr; border-bottom: 1.5px double #111; height: 0.28in; }
+  .eb-id-col { padding: 1.5px 2px; }
+  .eb-id-left { border-right: 1px solid #111; }
+  .eb-id-lbl { font-size: 4.6pt; font-weight: 800; text-transform: uppercase; display: block; line-height: 1.02; margin-bottom: 1px; }
+  .eb-id-val { font-size: 9pt; font-weight: 700; line-height: 1.05; letter-spacing: 0.4px; }
+  .eb-class-row { display: flex; justify-content: space-between; align-items: flex-end; padding: 1px 2px; border-bottom: 1.5px double #111; }
+  .eb-class-lbl { font-size: 5pt; font-weight: bold; line-height: 1.05; }
+  .eb-class-val { font-size: 9pt; padding-right: 12px; line-height: 1; }
+  .eb-sec-head { text-align: center; font-family: Georgia, "Times New Roman", serif; font-size: 6.8pt; font-weight: 900; letter-spacing: 0.8px; text-transform: uppercase; padding: 0.5px 0; margin-top: 0.5px; }
+  .eb-fill-line { display: flex; align-items: baseline; justify-content: space-between; border-bottom: 1px solid #111; min-height: 0.14in; padding: 0.5px 1.5px; }
+  .eb-fill-double { border-bottom: 1.5px double #111; }
+  .eb-line-lbl { font-size: 5pt; font-weight: bold; white-space: nowrap; margin-right: 3px; }
+  .eb-line-val { flex: 1; font-size: 7.2pt; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .eb-agent-box { margin: 2.5px 0 2px 0; border: 1px solid #111; background: rgba(0, 0, 0, 0.04); padding: 2.5px 4px; border-radius: 2px; flex: 1; min-height: 0.34in; display: flex; flex-direction: column; overflow: hidden; }
+  .eb-agent-hdr { font-size: 4.5pt; font-weight: 800; text-transform: uppercase; letter-spacing: 0.3px; color: #222; border-bottom: 1px dotted #444; padding-bottom: 1px; margin-bottom: 2px; }
+  .eb-agent-txt { font-size: 6.8pt; line-height: 1.15; color: #000; flex: 1; }
+  .eb-bottom-grp { display: flex; flex-direction: column; flex-shrink: 0; }
+  .eb-instr-para { padding: 1.5px 1px 2px 1px; font-size: 4.2pt; font-weight: bold; line-height: 1.05; text-align: justify; text-indent: 6px; color: #444; }
+  .eb-sleeve-clear { height: 0.16in; }
+  body.plain-paper .eb-card { background: transparent !important; }
 </style>
 </head>
 <body>
+{% set eb_list = empty_cars or [] %}
+{% set total_count = (waybills|length) + (eb_list|length) %}
 
 <div class="controls-bar no-print">
   <div>
     <strong>Micro-Mark Sized Freight Waybills (2" x 3")</strong> &mdash; 
-    <span id="wb-count-display">{{ waybills|length }} Waybills</span>
+    <span id="wb-count-display">{{ total_count }} Waybills</span>
   </div>
   <div style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap;">
     <label class="paper-toggle" title="Disables background color tint when printing directly onto physical pink/colored paper stock">
@@ -330,20 +357,29 @@
       Show Rubber Stamps
     </label>
     <div class="filter-group">
-      <button class="btn-filter active" id="btn-all" onclick="filterWaybills('all')">All ({{ waybills|length }})</button>
+      <button class="btn-filter active" id="btn-all" onclick="filterWaybills('all')">All ({{ total_count }})</button>
       <button class="btn-filter" id="btn-std" onclick="filterWaybills('std')">White Paper ({{ waybills | rejectattr('is_perishable') | list | length }})</button>
       <button class="btn-filter" id="btn-per" onclick="filterWaybills('per')">Pink Paper ({{ waybills | selectattr('is_perishable') | list | length }})</button>
+      {% if eb_list %}
+      <button class="btn-filter" id="btn-empty" onclick="filterWaybills('empty')">Canary Empty ({{ eb_list|length }})</button>
+      {% endif %}
     </div>
     <button type="button" class="btn-print" onclick="return opsPrintPage(this);">Print Waybills (Letter 4x3)</button>
   </div>
 </div>
 
+{% set combined_items = [] %}
+{% for wb in waybills %}{% set _ = combined_items.append(('loaded', wb)) %}{% endfor %}
+{% for bill in eb_list %}{% set _ = combined_items.append(('empty', bill)) %}{% endfor %}
+
 <div id="waybills-container">
-{% for page_wbs in waybills | batch(12) %}
+{% for page_items in combined_items | batch(12) %}
 <div class="print-page">
-  {% for wb in page_wbs %}
+  {% for kind, item in page_items %}
+  {% if kind == 'loaded' %}
+  {% set wb = item %}
   {% set style = wb.road_style %}
-  <div class="waybill-cell" data-perishable="{{ 'true' if wb.is_perishable else 'false' }}">
+  <div class="waybill-cell" data-kind="{{ 'perishable' if wb.is_perishable else 'standard' }}" data-perishable="{{ 'true' if wb.is_perishable else 'false' }}">
     <div class="waybill-card {{ style.font_class }}" style="background: {{ style.paper_tint }};">
       {% for st in wb.effective_stamps %}
       <div class="wb-stamp {{ st.color_class }} stamp-slot-{{ loop.index0 }}" style="transform: translate({{ st.dx_px }}px, {{ st.dy_px }}px) rotate({{ st.angle }}); opacity: {{ st.opacity }};">{{ st.text }}</div>
@@ -463,6 +499,48 @@
       </div>
     </div>
   </div>
+  {% else %}
+  {% set bill = item %}
+  <div class="waybill-cell" data-kind="empty" data-perishable="false">
+    <div class="eb-card">
+      <div>
+        <div class="eb-meta-top"><span>J-600M</span><span>Form 151</span></div>
+        <div class="eb-company-hdr">SOUTHERN PACIFIC COMPANY</div>
+        <div class="eb-title">EMPTY CAR BILL</div>
+        <div class="eb-id-row">
+          <div class="eb-id-col eb-id-left">
+            <span class="eb-id-lbl">CAR INITIAL</span>
+            {% if bill.reporting_marks %}<div class="typewriter eb-id-val">{{ bill.reporting_marks }}</div>{% endif %}
+          </div>
+          <div class="eb-id-col">
+            <span class="eb-id-lbl">CAR NUMBER</span>
+            {% if bill.car_number %}<div class="typewriter eb-id-val">{{ bill.car_number }}</div>{% endif %}
+          </div>
+        </div>
+        <div class="eb-class-row">
+          <div class="eb-class-lbl"><div>Classification</div><div>Kind &nbsp;&nbsp;&nbsp;&nbsp; AAR Class</div></div>
+          <div class="typewriter eb-class-val">{{ bill.aar_type }}</div>
+        </div>
+        <div class="eb-sec-head">FOR HOME</div>
+        <div class="eb-fill-line"><span class="eb-line-lbl">Billed from</span><span class="typewriter eb-line-val">{% if not bill.is_for_loading %}{{ bill.billing_station }}{% endif %}</span></div>
+        <div class="eb-fill-line eb-fill-double"><span class="eb-line-lbl">To or Via</span><span class="typewriter eb-line-val">{% if not bill.is_for_loading %}{{ bill.destination_station }} ({{ bill.home_road }}){% endif %}</span><span class="eb-line-lbl" style="margin-right:0;margin-left:3px;">R. R.</span></div>
+        <div class="eb-sec-head">FOR LOADING</div>
+        <div class="eb-fill-line"><span class="eb-line-lbl">Billed from</span><span class="typewriter eb-line-val">{% if bill.is_for_loading %}{{ bill.billing_station }}{% endif %}</span></div>
+        <div class="eb-fill-line eb-fill-double"><span class="eb-line-lbl">To</span><span class="typewriter eb-line-val">{% if bill.is_for_loading %}AGENT {{ bill.destination_station }}{% endif %}</span></div>
+      </div>
+      <div class="eb-agent-box">
+        <div class="eb-agent-hdr">AGENT'S SPOTTING &amp; DISPOSITION ORDER</div>
+        <div class="typewriter eb-agent-txt">
+          {% if bill.is_for_loading %}{% if bill.destination_track and bill.instructions %}<strong>SPOT:</strong> {{ bill.destination_track }} &mdash; {{ bill.instructions }}{% elif bill.destination_track %}<strong>SPOT:</strong> {{ bill.destination_track }}{% else %}{{ bill.instructions }}{% endif %}{% else %}{{ bill.instructions }}{% endif %}
+        </div>
+      </div>
+      <div class="eb-bottom-grp">
+        <div class="eb-instr-para">INSTRUCTIONS&mdash;This form must accompany all empty foreign cars and must be used in billing private line cars under General Order Ten.</div>
+        <div class="eb-sleeve-clear"></div>
+      </div>
+    </div>
+  </div>
+  {% endif %}
   {% endfor %}
 </div>
 {% endfor %}
@@ -485,9 +563,11 @@ function filterWaybills(mode) {
 
   let matching = allOriginalCells;
   if (mode === 'std') {
-    matching = allOriginalCells.filter(c => c.getAttribute('data-perishable') === 'false');
+    matching = allOriginalCells.filter(c => c.getAttribute('data-kind') === 'standard');
   } else if (mode === 'per') {
-    matching = allOriginalCells.filter(c => c.getAttribute('data-perishable') === 'true');
+    matching = allOriginalCells.filter(c => c.getAttribute('data-kind') === 'perishable');
+  } else if (mode === 'empty') {
+    matching = allOriginalCells.filter(c => c.getAttribute('data-kind') === 'empty');
   }
 
   const container = document.getElementById('waybills-container');

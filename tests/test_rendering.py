@@ -22,7 +22,6 @@ from opstools.models.switchlist import (
     MoleStagingSheet,
 )
 from opstools.renderers.card_renderer import (
-    render_sleeve_backers,
     render_sleeve_labels,
     render_prototype_waybills,
     render_micromark_waybills,
@@ -39,18 +38,6 @@ from opstools.renderers.switch_list_renderer import (
     render_car_float_manifest,
     render_mole_staging_sheet,
 )
-
-
-def test_render_sleeve_backers():
-    cars = [
-        Car(reporting_marks="SP", car_number="94821", aar_type="XM", length=40),
-        Car(reporting_marks="PFE", car_number="41982", aar_type="RS", length=40),
-    ]
-    html = render_sleeve_backers(cars)
-    assert "SP 94821" in html
-    assert "PFE 41982" in html
-    assert "2.5in" in html
-    assert "3.5in" in html
 
 
 def test_render_sleeve_labels():
@@ -479,7 +466,6 @@ def test_label_position_bottom_and_top():
 
     for render_fn, arg in (
         (render_sleeve_labels, cars),
-        (render_sleeve_backers, cars),
         (render_prototype_waybills, wb),
         (render_empty_car_bills, eb),
         (render_bad_orders, bo),

@@ -210,7 +210,7 @@ Following Tony Thompson's prototype waybill practices, `opsTools` automatically 
 | **Great Northern** (`GN`, `GREAT NORTHERN`) | `310 GREAT NORTHERN RY. CO. 310` | `Form 1205` | Sans-serif header, open-sided AAR grid |
 
 - **Open-Sided AAR Layout**: Organized with a 50/50 two-column grid (`TO STATION STATE` &bull; `FROM STATION STATE`), full-width `CONSIGNEE AND ADDRESS` and `SHIPPER`, `ROUTE` paired with `STOP THIS CAR AT` (or `AAR CLASS` / `LENGTH/CAPY` in classic bottom mode), full-width `COMMODITY`, **Gross / Tare / Net** weight block, and `INSTRUCTIONS` sections.
-- **Sleeve Label Placement (Top Default / Bottom Classic)**: All 2.5" x 3.5" sleeve cards (`waybills`, `empty-bills`, `bad-orders`, `overlays`, `cards backer`, and `cards label`) default to **Top / Below Heading** placement with framed `CAR INITIAL | CAR NUMBER` and `AAR CLASS | LENGTH / CAPY` target boxes below the form title so clear sleeve labels align cleanly over every insert. Pass `--label-position bottom` (or `?label=bottom` in the web UI) for the classic bottom clearance zone.
+- **Sleeve Label Placement (Top Default / Bottom Classic)**: All 2.5" x 3.5" sleeve cards (`waybills`, `empty-bills`, `bad-orders`, `overlays`, and `cards label`) default to **Top / Below Heading** placement with framed `CAR INITIAL | CAR NUMBER` and `AAR CLASS | LENGTH / CAPY` target boxes below the form title so clear sleeve labels align cleanly over every insert. Pass `--label-position bottom` (or `?label=bottom` in the web UI) for the classic bottom clearance zone.
 - **Handling & Inbound Interchange Rubber Stamps**: Loaded waybills automatically render tilted handling stamps (`PERISHABLE`, `WEIGH`, `DANGEROUS`, `DO NOT HUMP`, `RUSH`) plus circular and oval **inbound interchange stamps** (blue/teal/indigo ink) parsed from interline `route` strings (e.g., `ATSF - STOCKTON - SP` on an SP layout), while outbound/direct moves stay unstamped.
 - **Perishable Freight Pink Stock**: Any waybill assigned to a refrigerator car (`car_aar_type: "RS"` or `"RP"`) or containing icing/refrigeration instructions is automatically titled **`PERISHABLE WAYBILL`** and printed on authentic **pink paper stock** (`#fdf0f2`). If you use physical pink cardstock or paper, use `ops waybills --separate-perishable` (or the in-browser `Pink Paper` filter) and check the **"Pre-colored Paper"** toggle to save colored ink!
 
@@ -255,7 +255,7 @@ bad_orders:
 
 ## 5. Defining Your Freight Car Roster (`roster.yaml` or `.csv`)
 
-Each car in `roster.yaml` (or a spreadsheet exported to `.csv` such as `roster.csv`) generates a 2.5" x 3.5" sleeve backer card (or 1" x 2-5/8" Avery Presta 94200 / 5160 bottom sleeve label):
+Each car in `roster.yaml` (or a spreadsheet exported to `.csv` such as `roster.csv`) generates an Avery Presta 94200 / 5160 sleeve label (`1" x 2-5/8"`):
 
 ```yaml
 cars:
@@ -276,8 +276,8 @@ cars:
 If you keep your roster or waybills in Excel, Apple Numbers, Google Sheets, or JMRI OperationsPro, you can either render cards/waybills directly from your `.csv` or convert them to YAML:
 
 ```bash
-# Render sleeve backers or waybills directly from CSV files
-ops cards backer --roster my_layout/roster.csv --output output/backers.html
+# Render sleeve labels or waybills directly from CSV files
+ops cards label --roster my_layout/roster.csv --output output/labels.html
 ops waybills --traffic my_waybills.csv --output output/waybills.html
 
 # Convert a CSV roster or waybill sheet to YAML
@@ -296,8 +296,8 @@ The CSV importer recognizes common spreadsheet column headers automatically (cas
 Once you have edited your YAML files, generate your printable HTML sheets:
 
 ```bash
-# 1. Car Card Sleeve Backers (2.5" x 3.5", 9 per page)
-ops cards backer -r my_layout/roster.yaml -o output/backers.html
+# 1. Avery 94200 Sleeve Labels (30 per page)
+ops cards label -r my_layout/roster.yaml -o output/labels.html
 
 # 2. Loaded AAR Waybills (2.5" x 3.5" sleeves, 9 per page)
 # (Print all together, or separate for white vs physical pink paper)
@@ -334,7 +334,7 @@ One of the great advantages of [Tony Thompson's](https://modelingthesp.blogspot.
 
 ```text
 +------------------------------------+
-| SP 94821                  [XM]     |  <-- Permanent Card Backer (stays at back)
+| SP 94821                  [XM]     |  <-- Top Sleeve Label (Default)
 +------------------------------------+
 |                                    |
 |   [ WAYBILL #1: INBOUND LUMBER ]   |  <-- Active Front Waybill (Visible)
@@ -347,7 +347,7 @@ One of the great advantages of [Tony Thompson's](https://modelingthesp.blogspot.
 |   [ Waybill #4: Form 151 Empty ]   |
 |                                    |
 +------------------------------------+
-| SP 94821                  [XM]     |  <-- Bottom Sleeve Label (Always Visible)
+| (Optional Classic Bottom Label)    |
 +------------------------------------+
 ```
 
@@ -355,7 +355,7 @@ One of the great advantages of [Tony Thompson's](https://modelingthesp.blogspot.
 
 1. **During the Session**: Train crews and conductors read only the front-most waybill in the sleeve.
 2. **At Destination Spot**: The crew spots the car at its assigned industry or team track spot.
-3. **Between Sessions**: The conductor or yardmaster pulls the active front waybill out of the sleeve and slides it to the **very back of the stack** (right in front of the card backer).
+3. **Between Sessions**: The conductor or yardmaster pulls the active front waybill out of the sleeve and slides it to the **very back of the stack**.
 4. **Next Session**: The next waybill in the sequence is now at the front and immediately visible for the upcoming operating session!
 
 ---
@@ -368,7 +368,7 @@ For most model railroad operations, assigning a **deck of 3 to 6 varied shipment
 
 - **Prototypical Realism**: In real railroading, freight cars do not run in predictable four-step merry-go-round loops. An `XM` boxcar might carry kiln-dried lumber one week, crated merchandise three weeks later, bagged fertilizer next, and auto parts after that.
 - **Eliminates Repetition**: Operators can't "memorize" train makeups or guess the next destination. Each session presents fresh switching moves and routing decisions.
-- **Zero Card-Box Sorting**: The entire deck stays safely inside the car's clear plastic sleeve. When a car is spotted at an industry, the conductor or yardmaster simply slides the active waybill to the back of the stack (immediately in front of the backer card).
+- **Zero Card-Box Sorting**: The entire deck stays safely inside the car's clear plastic sleeve. When a car is spotted at an industry, the conductor or yardmaster simply slides the active waybill to the back of the stack.
 - **AAR Mechanical Type Matching**: Waybills in the deck are matched to the car's AAR designation:
   - **Refrigerator Car (`RS`)**: Fresh vegetables to Chicago, citrus to New York, return produce to local grocery, inbound ice/salt.
   - **Tank Car (`TM`)**: Aviation gasoline, fuel oil, asphalt, solvent, empty return to refinery.
@@ -567,6 +567,6 @@ Or view it live in the local web app at [`http://localhost:8000/topology`](http:
 ## Related Guides
 
 - **[Using the OpSIG Industry Database](OPSIG_DATABASE.md)** - download 40,000+ real off-layout industries and generate traffic from them.
-- **[Car Cards, Supplies & Printing](CAR_CARDS_AND_PRINTING.md)** - sleeve labels, backers, and card assembly.
+- **[Car Cards, Supplies & Printing](CAR_CARDS_AND_PRINTING.md)** - sleeve labels, waybill printing, and card assembly.
 - **[Marine Car Floats](CAR_FLOATS.md)** and **[Staging Yards](STAGING_GUIDE.md)** - float manifests and The Mole (Form 2610).
 - **[Timetable & Train Orders](TIMETABLE_AND_TRAIN_ORDERS.md)** - ETT, dispatcher train sheet, Form 19, Form A, track warrants.

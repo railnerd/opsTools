@@ -14,7 +14,6 @@ from opstools.models.waybill import (
     infer_home_road_code,
 )
 from opstools.renderers.card_renderer import (
-    render_sleeve_backers,
     render_sleeve_labels,
     render_prototype_waybills,
     render_micromark_waybills,
@@ -283,26 +282,8 @@ def cmd_init(args):
 
 
 def cmd_cards_all(args):
-    """Render both sleeve backers and labels (or the specific sub-command if selected)."""
-    sub = getattr(args, "cards_sub", None)
-    if sub == "backer":
-        cmd_cards_backer(args)
-    elif sub == "label":
-        cmd_cards_label(args)
-    else:
-        cmd_cards_backer(args)
-        cmd_cards_label(args)
-
-
-def cmd_cards_backer(args):
-    layout = _get_layout(args)
-    _, roster_path, _ = resolve_layout_files(layout_dir=getattr(args, "layout_dir", None), roster_file=args.roster)
-    cars = load_roster_file(roster_path)
-    label_pos = getattr(args, "label_position", "top")
-    html = render_sleeve_backers(cars, label_position=label_pos)
-    out = _resolve_out(args, "sleeve_backers.html", layout=layout)
-    written = _write_output(html, out, args)
-    print(f"Successfully rendered {len(cars)} sleeve backers to: {written}")
+    """Render Avery Presta 94200 / 5160 sleeve labels."""
+    cmd_cards_label(args)
 
 
 def cmd_cards_label(args):
@@ -1331,14 +1312,9 @@ def build_parser():
     p_init.set_defaults(func=cmd_init)
 
     # cards
-    p_cards = subparsers.add_parser("cards", parents=[p_layout_opts, p_pdf_opts], help="Generate car card sleeve backers or labels")
+    p_cards = subparsers.add_parser("cards", parents=[p_layout_opts, p_pdf_opts], help="Generate car card sleeve labels")
     p_cards.set_defaults(func=cmd_cards_all)
     cards_subs = p_cards.add_subparsers(dest="cards_sub")
-
-    p_backer = cards_subs.add_parser("backer", parents=[p_layout_opts, p_pdf_opts], help="Render 2.5x3.5 sleeve backer cards")
-    p_backer.add_argument("--label-position", choices=["bottom", "top"], default="top", help="Sleeve label clearance position: 'top' (default, later style) or 'bottom' (classic)")
-    p_backer.add_argument("--output", "-o", default=None, help="Output HTML path (default: <out-dir>/sleeve_backers.html)")
-    p_backer.set_defaults(func=cmd_cards_backer)
 
     p_label = cards_subs.add_parser("label", parents=[p_layout_opts, p_pdf_opts], help="Render Avery Presta 94200 (1x2-5/8) sleeve labels")
     p_label.add_argument("--label-position", choices=["bottom", "top"], default="top", help="Sleeve label placement: 'top' (default, later style) or 'bottom' (classic)")

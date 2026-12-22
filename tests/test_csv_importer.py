@@ -62,7 +62,7 @@ def test_cli_csv_roster_and_import(tmp_path):
             "-m",
             "opstools.cli",
             "cards",
-            "backer",
+            "label",
             "--roster",
             "opstools/data/sample_roster.csv",
             "--output",

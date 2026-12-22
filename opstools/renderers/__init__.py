@@ -1,5 +1,4 @@
 from .card_renderer import (
-    render_sleeve_backers,
     render_sleeve_labels,
     render_prototype_waybills,
     render_empty_car_bills,
@@ -21,7 +20,6 @@ from .dispatch_renderer import (
 )
 
 __all__ = [
-    "render_sleeve_backers",
     "render_sleeve_labels",
     "render_prototype_waybills",
     "render_empty_car_bills",

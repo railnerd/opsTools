@@ -384,7 +384,7 @@ Open `http://localhost:8000/` in your browser, pick your layout, and open **Prin
 For a small shelf layout, you only need **4 printouts** to run a complete session:
 
 1. **Car Cards & Labels** (or **Micro-Mark Pockets**):
-   - Sleeve Backers (`/print/backers`) + Sleeve Labels (`/print/labels`)
+   - Sleeve Labels (`/print/labels`)
 2. **Waybills & Slips**:
    - Loaded Waybills (`/print/waybills` or `/print/waybills-4cycle-duplex`)
    - Empty Car Bills (`/print/empty`) and Bad Order Slips (`/print/bad-orders`)
