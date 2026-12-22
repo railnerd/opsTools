@@ -386,8 +386,8 @@ For a small shelf layout, you only need **4 printouts** to run a complete sessio
 1. **Car Cards & Labels** (or **Micro-Mark Pockets**):
    - Sleeve Labels (`/print/labels`)
 2. **Waybills & Slips**:
-   - Loaded Waybills (`/print/waybills` or `/print/waybills-4cycle-duplex`)
-   - Empty Car Bills (`/print/empty`) and Bad Order Slips (`/print/bad-orders`)
+   - All Waybills (`/print/waybills` — includes loaded + empty car bills with white/pink/canary paper filters; or `/print/waybills-4cycle-duplex` for 4-cycle Micro-Mark)
+   - Bad Order Slips (`/print/bad-orders`) and Canary Empty-Only (`/print/empty`)
 3. **Conductor's Switch List** (`/print/switchlist-half` or `ops switchlist --half-sheet -L ~/my-shelf-layout`):
    - The **4.25" × 11" Half-Sheet** fits neatly in a shirt pocket or clips right to the layout fascia.
 4. **Fascia Track Schematic** (`/topology` or `ops topology -f svg -L ~/my-shelf-layout`):
