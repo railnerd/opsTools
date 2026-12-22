@@ -1,6 +1,6 @@
 # opsTools
 
-**Model Railroad Operations Tools** for generating **Gaming Card Sized Waybills (2.5" × 3.5")** (Tony Thompson style), **Micro-Mark Car Card Pocket Waybills (2" × 3")**, **Conductor Switch Lists**, and **Dispatching Paperwork** — right from your browser or terminal.
+**Model Railroad Operations Tools** for generating **Gaming Card Sized Waybills (2.5" × 3.5")** ([Tony Thompson](https://modelingthesp.blogspot.com/) style), **Micro-Mark Car Card Pocket Waybills (2" × 3")**, **Conductor Switch Lists**, and **Dispatching Paperwork** — right from your browser or terminal.
 
 ---
 

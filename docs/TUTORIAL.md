@@ -150,7 +150,7 @@ When a waybill's `route` contains one of a gateway track's `connecting_railroads
 
 ## 3. Specifying Off-Layout Industries (`traffic.yaml`)
 
-In Tony Thompson's prototype waybill system, **off-layout industries** (shippers and consignees located in distant cities across the country) do not need physical track definitions in `layout.yaml`. Instead, they appear directly on the waybills in `traffic.yaml` as the **origin** (for inbound shipments coming onto your layout) or the **destination** (for outbound shipments leaving your layout).
+In [Tony Thompson's](https://modelingthesp.blogspot.com/) prototype waybill system, **off-layout industries** (shippers and consignees located in distant cities across the country) do not need physical track definitions in `layout.yaml`. Instead, they appear directly on the waybills in `traffic.yaml` as the **origin** (for inbound shipments coming onto your layout) or the **destination** (for outbound shipments leaving your layout).
 
 ### Case A: Outbound Shipment (On-Layout Shipper &rarr; Off-Layout Consignee)
 Here, the car is loaded at an **on-layout** industry (`Santa Maria Citrus & Vegetable Assn`) and billed to an **off-layout** consignee (`G. H. Hammond & Co.` in Chicago, IL):
@@ -330,7 +330,7 @@ ops switchlist \
 
 ## 7. Multi-Waybill Cycles & Waybill Stacking per Car
 
-One of the great advantages of Tony Thompson's gaming card sleeve system is that clear plastic sleeves comfortably hold **3 to 5 paper waybills** stacked together. This enables rich, session-to-session traffic turnover without needing complex card boxes or re-filing between operating sessions.
+One of the great advantages of [Tony Thompson's](https://modelingthesp.blogspot.com/search/label/waybills) gaming card sleeve system is that clear plastic sleeves comfortably hold **3 to 5 paper waybills** stacked together. This enables rich, session-to-session traffic turnover without needing complex card boxes or re-filing between operating sessions.
 
 ```text
 +------------------------------------+

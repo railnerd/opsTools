@@ -14,6 +14,7 @@ OpsTools supports two physical car-card systems. Pick whichever fits your fascia
 - Active waybills (`9/sheet`) slip inside the sleeve in front of the backer in **varied decks of 3–5 shipments** per car.
 - **Label Placement**: Defaults to **Top / Below Heading** (`CAR INITIAL | CAR NUMBER` + `AAR CLASS | LENGTH/CAPY`) so overlay slips and waybills leave the car ID unobstructed. Classic **Bottom** placement (`SP 94821 [XM]`) is also selectable in the toolbar.
 - Use the **Card Sleeve Simulator** page (`/simulator`, linked in the top navigation) to check alignment before printing.
+- For background on this system, see [Tony Thompson's *Modeling the SP* blog](https://modelingthesp.blogspot.com/) and his [waybills posts](https://modelingthesp.blogspot.com/search/label/waybills).
 
 ### Option B: Micro-Mark Car Card Pockets (`2.0" × 3.0"`)
 - Sized for **Micro-Mark** `2" × 3"` car card pockets (`12/sheet` on 4×3 Letter grid):
