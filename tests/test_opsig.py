@@ -290,3 +290,65 @@ def test_empty_tank_car_uses_freight_waybill_not_empty_bill():
     assert len(mt_wbs) == 1
     assert "DANGEROUS EMPTY" in mt_wbs[0].stamps
     assert "DANGEROUS EMPTY" in (mt_wbs[0].special_instructions or "")
+
+
+def test_per_car_max_waybills_limit():
+    from opstools.models.layout import Layout, Station, Track, TrackType
+    from opstools.models.roster import Car
+    from opstools.importers.opsig import generate_traffic_from_opsig
+
+    layout = Layout(
+        railroad_name="Southern Pacific",
+        stations=[
+            Station(
+                name="Guadalupe",
+                order=1,
+                tracks=[
+                    Track(
+                        name="Cannery Spur",
+                        track_type=TrackType.INDUSTRY,
+                        capacity_cars=4,
+                        industry_name="Guadalupe Cannery",
+                        commodities_shipped=["Canned Goods"],
+                        commodities_received=["Tin Plate"],
+                    )
+                ],
+            )
+        ],
+    )
+    cars = [
+        Car(reporting_marks="SP", car_number=str(94000 + i), aar_type="XM", length=40)
+        for i in range(4)
+    ]
+    opsig_recs = [
+        OpSigIndustry(
+            era="1953",
+            industry_name="Bay Cannery",
+            city="Oakland",
+            state="CA",
+            railroad="SP",
+            direction="N",
+            commodity="Canned Goods",
+        )
+    ]
+
+    full = generate_traffic_from_opsig(
+        layout=layout,
+        opsig_records=opsig_recs,
+        cars=cars,
+        per_car=4,
+        include_empty=True,
+        seed=7,
+    )
+    assert len(full["waybills"]) + len(full["empty_cars"]) == 16
+
+    capped = generate_traffic_from_opsig(
+        layout=layout,
+        opsig_records=opsig_recs,
+        cars=cars,
+        per_car=4,
+        include_empty=True,
+        seed=7,
+        max_waybills=5,
+    )
+    assert len(capped["waybills"]) + len(capped["empty_cars"]) == 5

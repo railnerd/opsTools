@@ -91,7 +91,7 @@ from opstools.importers.csv_importer import (
     export_empty_cars_csv,
     export_bad_orders_csv,
 )
-from opstools.validator import validate_files
+from opstools.validator import autofix_files, validate_files
 
 INIT_TEMPLATES_DIR = Path(__file__).resolve().parent / "templates" / "init"
 DATA_DIR = SAMPLE_LAYOUT_DIR
@@ -1164,10 +1164,35 @@ def cmd_validate(args):
     )
     trains_arg = Path(args.trains).expanduser().resolve() if getattr(args, "trains", None) else None
     resolved_trains = resolve_trains_file(layout_path, trains_arg)
-    report = validate_files(layout_path, roster_path, traffic_path, trains_path=trains_arg)
-    if getattr(args, "json", False):
-        print(report.model_dump_json(indent=2))
+    applied_fixes = []
+    if getattr(args, "fix", False):
+        try:
+            fix_res = autofix_files(layout_path, roster_path, traffic_path, trains_path=trains_arg)
+        except ValueError as exc:
+            print(f"Error: {exc}", file=sys.stderr)
+            sys.exit(2)
+        applied_fixes = fix_res.applied
+        report = fix_res.validation
     else:
+        report = validate_files(layout_path, roster_path, traffic_path, trains_path=trains_arg)
+
+    if getattr(args, "json", False):
+        if getattr(args, "fix", False):
+            import json as _json
+            out = report.model_dump(mode="json")
+            out["applied_fixes"] = [a.model_dump(mode="json") for a in applied_fixes]
+            print(_json.dumps(out, indent=2))
+        else:
+            print(report.model_dump_json(indent=2))
+    else:
+        if getattr(args, "fix", False):
+            if applied_fixes:
+                print(f"Applied {len(applied_fixes)} automatic fix(es):")
+                for act in applied_fixes:
+                    print(f"  - {act.description}")
+                print()
+            else:
+                print("No auto-fixable issues found.\n")
         print("opsTools Configuration Check")
         print(f"  Layout:  {layout_path}")
         if resolved_trains is not None:
@@ -1665,6 +1690,7 @@ def build_parser():
         aliases=["check", "doctor"],
         help="Validate layout, roster, and traffic configuration files with fix hints",
     )
+    p_val.add_argument("--fix", action="store_true", help="Automatically fix supported issues (e.g. empty tank cars, AAR mismatches) and save YAML")
     p_val.add_argument("--strict", action="store_true", help="Exit with non-zero code if any warnings are found")
     p_val.add_argument("--json", action="store_true", help="Output validation report as JSON")
     p_val.set_defaults(func=cmd_validate)

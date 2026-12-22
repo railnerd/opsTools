@@ -529,6 +529,7 @@ def generate_traffic_from_opsig(
     max_year: Optional[int] = None,
     date_str: str = DEFAULT_WAYBILL_DATE,
     seed: Optional[int] = None,
+    max_waybills: Optional[int] = None,
 ) -> Dict[str, Any]:
     """
     Automatically pairs on-layout industries in `layout` with matching off-layout
@@ -591,7 +592,12 @@ def generate_traffic_from_opsig(
             loaded_per_car = per_car
             has_empty_in_deck = False
 
+        cap = max_waybills if (max_waybills is not None and max_waybills > 0) else None
+
         for car in cars:
+            if cap is not None and (len(waybills) + len(empty_cars)) >= cap:
+                break
+
             car_candidates = [
                 c for c in on_layout_candidates if infer_aar_car_type(c[3]) == car.aar_type
             ]
@@ -602,6 +608,8 @@ def generate_traffic_from_opsig(
             rng.shuffle(pool_shuffled)
 
             for i in range(loaded_per_car):
+                if cap is not None and (len(waybills) + len(empty_cars)) >= cap:
+                    break
                 cand = pool_shuffled[i % len(pool_shuffled)]
                 wb = _build_opsig_waybill(
                     candidate=cand,
@@ -617,7 +625,7 @@ def generate_traffic_from_opsig(
                 waybills.append(wb)
                 wb_seq += 1
 
-            if has_empty_in_deck:
+            if has_empty_in_deck and (cap is None or (len(waybills) + len(empty_cars)) < cap):
                 if is_tank_car_aar(car.aar_type):
                     last_comm = next(
                         (w.commodity for w in reversed(waybills) if w.car_number == car.car_number),
@@ -712,6 +720,7 @@ def generate_waybills_from_opsig(
     max_year: Optional[int] = None,
     date_str: str = DEFAULT_WAYBILL_DATE,
     seed: Optional[int] = None,
+    max_waybills: Optional[int] = None,
 ) -> List[WaybillRecord]:
     """
     Backwards-compatible helper returning List[WaybillRecord].
@@ -726,5 +735,6 @@ def generate_waybills_from_opsig(
         max_year=max_year,
         date_str=date_str,
         seed=seed,
+        max_waybills=max_waybills,
     )
     return traffic["waybills"]

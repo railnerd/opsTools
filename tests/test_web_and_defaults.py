@@ -471,6 +471,8 @@ def test_home_page_lists_layouts_and_nav(base_url):
         html = resp.read().decode("utf-8")
     assert "Your Layouts" in html
     assert "opsnav" in html  # shared top navigation
+    assert 'class="brand active" href="/"' in html
+    assert ">Layouts<" not in html
     assert "Switch Lists" in html
     # Waybills, Switch Lists, and Dispatch pages each carry the shared nav
     for route in ("/waybills", "/switchlists", "/dispatch", "/print", "/paperwork"):
@@ -581,3 +583,104 @@ def test_all_waybills_includes_empty_car_bills(base_url):
         mm_html = resp.read().decode("utf-8")
     assert "FREIGHT WAYBILL" in mm_html
     assert "EMPTY CAR BILL" in mm_html
+
+
+def test_editor_autofix_endpoint_and_ui(base_url):
+    import json as _json
+
+    with urllib.request.urlopen(base_url + "/editor") as resp:
+        editor_html = resp.read().decode("utf-8")
+    assert "runAutoFix" in editor_html
+    assert "jumpToIssue" in editor_html
+    assert "btn-autofix-all" in editor_html
+
+    payload = {
+        "layout": {
+            "railroad_name": "Southern Pacific",
+            "stations": [
+                {
+                    "name": "Guadalupe",
+                    "order": 1,
+                    "tracks": [{"name": "Team Track", "track_type": "team", "capacity_cars": 4}],
+                }
+            ],
+        },
+        "cars": [{"reporting_marks": "GATX", "car_number": "28415", "aar_type": "TM", "home_road": "GATX"}],
+        "waybills": [],
+        "empty_cars": [
+            {
+                "reporting_marks": "GATX",
+                "car_number": "28415",
+                "aar_type": "TM",
+                "home_road": "GATX",
+                "home_junction": "Avon",
+                "destination_station": "Avon, CA",
+                "billing_station": "Guadalupe",
+            }
+        ],
+        "bad_orders": [],
+    }
+    req = urllib.request.Request(
+        base_url + "/api/editor/autofix",
+        data=_json.dumps(payload).encode("utf-8"),
+        headers={"Content-Type": "application/json"},
+        method="POST",
+    )
+    with urllib.request.urlopen(req) as resp:
+        res = _json.loads(resp.read().decode("utf-8"))
+    assert res["ok"] is True
+    assert len(res["applied"]) == 1
+    assert res["applied"][0]["fix_code"] == "empty_tank_to_waybill"
+    assert res["empty_cars"] == []
+    assert len(res["waybills"]) == 1
+    assert "DANGEROUS EMPTY" in res["waybills"][0]["stamps"]
+    assert res["validation"]["warning_count"] == 0
+
+
+def test_editor_generate_traffic_max_waybills(base_url):
+    import json as _json
+
+    with urllib.request.urlopen(base_url + "/editor") as resp:
+        editor_html = resp.read().decode("utf-8")
+    assert "opsig-max-waybills" in editor_html
+
+    payload = {
+        "layout": {
+            "railroad_name": "Southern Pacific",
+            "stations": [
+                {
+                    "name": "Guadalupe",
+                    "order": 1,
+                    "tracks": [
+                        {
+                            "name": "Cannery Spur",
+                            "track_type": "industry",
+                            "capacity_cars": 4,
+                            "commodities_shipped": ["Canned Goods"],
+                            "commodities_received": ["Tin Plate"],
+                        }
+                    ],
+                }
+            ],
+        },
+        "cars": [
+            {"reporting_marks": "SP", "car_number": str(94000 + i), "aar_type": "XM", "home_road": "SP"}
+            for i in range(4)
+        ],
+        "opsig_mode": "per_car",
+        "per_car": 4,
+        "max_waybills": 5,
+        "include_empty": True,
+        "local_count": 0,
+        "bridge_count": 0,
+    }
+    req = urllib.request.Request(
+        base_url + "/api/editor/generate-traffic",
+        data=_json.dumps(payload).encode("utf-8"),
+        headers={"Content-Type": "application/json"},
+        method="POST",
+    )
+    with urllib.request.urlopen(req) as resp:
+        res = _json.loads(resp.read().decode("utf-8"))
+    assert res["ok"] is True
+    assert len(res["waybills"]) + len(res["empty_cars"]) == 5

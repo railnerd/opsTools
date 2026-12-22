@@ -78,7 +78,7 @@ from opstools.discovery import (
     resolve_trains_file,
     set_last_active_layout_dir,
 )
-from opstools.validator import validate_files, validate_models, validate_raw_data
+from opstools.validator import autofix_raw_data, validate_files, validate_models, validate_raw_data
 from opstools.importers.csv_importer import (
     bad_orders_to_csv_text,
     empty_cars_to_csv_text,
@@ -755,6 +755,8 @@ class OpsHttpHandler(http.server.BaseHTTPRequestHandler):
             if path == "/api/editor/validate":
                 report = self._validate_editor_payload(body)
                 self._send_json({"ok": True, "validation": report.model_dump(mode="json")})
+            elif path == "/api/editor/autofix":
+                self._handle_editor_autofix(body)
             elif path == "/api/editor/save":
                 self._handle_editor_save(body)
             elif path == "/api/editor/generate-opsig":
@@ -804,6 +806,35 @@ class OpsHttpHandler(http.server.BaseHTTPRequestHandler):
             "bad_orders": body.get("bad_orders") or [],
         }
         return validate_raw_data(layout_dict, roster_dict, traffic_dict)
+
+    def _handle_editor_autofix(self, body: dict):
+        layout_dict = body.get("layout") or {}
+        roster_dict = {"cars": body.get("cars") or []}
+        traffic_dict = {
+            "waybills": body.get("waybills") or [],
+            "empty_cars": body.get("empty_cars") or [],
+            "bad_orders": body.get("bad_orders") or [],
+        }
+        res = autofix_raw_data(
+            layout_dict,
+            roster_dict,
+            traffic_dict,
+            fix_code=body.get("fix_code"),
+            target_section=body.get("target_section"),
+            target_index=body.get("target_index"),
+        )
+        self._send_json(
+            {
+                "ok": True,
+                "applied": [a.model_dump(mode="json") for a in res.applied],
+                "layout": res.layout,
+                "cars": res.roster.get("cars", []),
+                "waybills": res.traffic.get("waybills", []),
+                "empty_cars": res.traffic.get("empty_cars", []),
+                "bad_orders": res.traffic.get("bad_orders", []),
+                "validation": res.validation.model_dump(mode="json"),
+            }
+        )
 
     def _handle_editor_save(self, body: dict):
         report = self._validate_editor_payload(body)
@@ -898,6 +929,8 @@ class OpsHttpHandler(http.server.BaseHTTPRequestHandler):
         layout_obj = Layout(**body["layout"]) if body.get("layout") else data["layout"]
         cars_objs = [Car(**c) for c in body["cars"]] if isinstance(body.get("cars"), list) else data["cars"]
         per_car = body.get("per_car")
+        raw_max_wb = body.get("max_waybills")
+        max_waybills = int(raw_max_wb) if raw_max_wb not in (None, "") and int(raw_max_wb) > 0 else None
         count = int(body.get("count") or 9)
         max_year = body.get("max_year")
         include_empty = bool(body.get("include_empty", True))
@@ -913,6 +946,7 @@ class OpsHttpHandler(http.server.BaseHTTPRequestHandler):
             include_empty=include_empty,
             max_year=int(max_year) if max_year else None,
             seed=int(seed) if seed is not None else None,
+            max_waybills=max_waybills,
         )
         self._send_json(
             {
@@ -943,6 +977,8 @@ class OpsHttpHandler(http.server.BaseHTTPRequestHandler):
 
         opsig_mode = str(body.get("opsig_mode") or "per_car").strip().lower()
         per_car = body.get("per_car")
+        raw_max_wb = body.get("max_waybills")
+        max_waybills = int(raw_max_wb) if raw_max_wb not in (None, "") and int(raw_max_wb) > 0 else None
         opsig_count = int(body.get("opsig_count") or body.get("count") or 9)
         local_count = int(body.get("local_count") or 0)
         bridge_count = int(body.get("bridge_count") or 0)
@@ -964,6 +1000,7 @@ class OpsHttpHandler(http.server.BaseHTTPRequestHandler):
                 include_empty=include_empty,
                 max_year=int(max_year) if max_year else None,
                 seed=int(seed) if seed is not None else None,
+                max_waybills=max_waybills if opsig_mode == "per_car" else None,
             )
             counts["opsig"] = len(opsig_bundle["waybills"])
             counts["empty"] = len(opsig_bundle["empty_cars"])
@@ -1023,8 +1060,7 @@ class OpsHttpHandler(http.server.BaseHTTPRequestHandler):
         except Exception:
             layout_name = ""
         items = [
-            ("/", "Layouts"),
-            ("/editor", "Edit Layout"),
+            ("/editor", "Editor"),
             ("/waybills", "Waybills"),
             ("/switchlists", "Switch Lists"),
             ("/dispatch", "Dispatch"),
@@ -1034,6 +1070,7 @@ class OpsHttpHandler(http.server.BaseHTTPRequestHandler):
         links = "".join(
             f'<a href="{href}"{" class=active" if href == path else ""}>{label}</a>' for href, label in items
         )
+        brand_cls = "brand active" if path == "/" else "brand"
         active = (
             f'<a class="opsnav-layout" href="/" title="Switch layout">{_html.escape(layout_name)} &#9662;</a>'
             if layout_name
@@ -1063,7 +1100,7 @@ class OpsHttpHandler(http.server.BaseHTTPRequestHandler):
             ".ops-btn-success{background:#16a34a;border-color:#22c55e;color:#fff}.ops-btn-success:hover{background:#15803d}"
             "}"
             "@media print{.opsnav,.ops-page-header{display:none!important}}</style>"
-            f'<nav class="opsnav"><a class="brand" href="/">OpsTools</a>{links}<span class="sp"></span>{active}</nav>'
+            f'<nav class="opsnav"><a class="{brand_cls}" href="/" title="Your Layouts">OpsTools</a>{links}<span class="sp"></span>{active}</nav>'
         )
         return _re.sub(r"(<body[^>]*>)", lambda m: m.group(1) + nav, html, count=1)
 

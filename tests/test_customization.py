@@ -491,7 +491,174 @@ def test_validator_warns_on_tank_car_empty_bill():
         )
     ]
     report = validate_models(layout, cars, [], empty_cars, [])
-    assert any(
-        i.severity == "warning" and "Empty Car Bill" in i.message
-        for i in report.issues
+    tank_issues = [
+        i for i in report.issues
+        if i.severity == "warning" and "Empty Car Bill" in i.message
+    ]
+    assert len(tank_issues) == 1
+    assert tank_issues[0].fix_code == "empty_tank_to_waybill"
+    assert tank_issues[0].target_tab == "extras"
+    assert tank_issues[0].target_section == "empty_cars"
+    assert tank_issues[0].target_index == 0
+
+
+def test_autofix_raw_data_all_and_targeted():
+    from opstools.validator import autofix_raw_data
+
+    layout_data = {
+        "railroad_name": "Southern Pacific",
+        "stations": [
+            {
+                "name": "Guadalupe",
+                "order": 1,
+                "tracks": [{"name": "Team Track", "track_type": "team", "capacity_cars": 4}],
+            }
+        ],
+    }
+    roster_data = {
+        "cars": [
+            {"reporting_marks": "GATX", "car_number": "28415", "aar_type": "TM", "home_road": "GATX"},
+            {"reporting_marks": "GATX", "car_number": "28415", "aar_type": "TM", "home_road": "GATX"},
+            {"reporting_marks": "SP", "car_number": "94821", "aar_type": "XM", "home_road": "SP"},
+        ]
+    }
+    traffic_data = {
+        "waybills": [
+            {
+                "waybill_number": "WB-100",
+                "origin_station": "Avon, CA",
+                "shipper": "Tidewater Oil",
+                "destination_station": "Guadalupe",
+                "consignee": "Union Oil",
+                "route": "SP Direct",
+                "commodity": "Diesel Fuel",
+                "car_reporting_marks": "GATX",
+                "car_number": "28415",
+                "car_aar_type": "XM",  # mismatch -> should sync to TM
+            },
+            {
+                "waybill_number": "WB-100",  # duplicate waybill number
+                "origin_station": "Eugene, OR",
+                "shipper": "Lumber Co.",
+                "destination_station": "Guadalupe",
+                "consignee": "Local Yard",
+                "route": "SP Direct",
+                "commodity": "Lumber",
+                "car_reporting_marks": "ATSF",
+                "car_number": "12345",  # missing from roster
+                "car_aar_type": "FM",
+            },
+        ],
+        "empty_cars": [
+            {
+                "reporting_marks": "GATX",
+                "car_number": "28415",
+                "aar_type": "TM",
+                "home_road": "GATX",
+                "home_junction": "Avon",
+                "destination_station": "Avon, CA",
+                "billing_station": "Guadalupe",
+            }
+        ],
+        "bad_orders": [],
+    }
+
+    # Targeted fix: only convert empty tank car, leave other issues untouched
+    targeted = autofix_raw_data(
+        layout_data,
+        roster_data,
+        traffic_data,
+        fix_code="empty_tank_to_waybill",
+        target_section="empty_cars",
+        target_index=0,
     )
+    assert len(targeted.applied) == 1
+    assert targeted.applied[0].fix_code == "empty_tank_to_waybill"
+    assert len(targeted.traffic["empty_cars"]) == 0
+    assert len(targeted.traffic["waybills"]) == 3
+    mt_wb = targeted.traffic["waybills"][-1]
+    assert "DANGEROUS EMPTY" in mt_wb["stamps"]
+    assert "DIESEL FUEL" in mt_wb["commodity"]
+    assert len(targeted.roster["cars"]) == 3  # untouched
+
+    # Full auto-fix: resolves all 5 issue types cleanly
+    full = autofix_raw_data(layout_data, roster_data, traffic_data)
+    codes = {a.fix_code for a in full.applied}
+    assert codes == {
+        "empty_tank_to_waybill",
+        "dedupe_roster_car",
+        "add_missing_car_to_roster",
+        "sync_waybill_aar",
+        "dedupe_waybill_number",
+    }
+    assert full.validation.warning_count == 0
+    assert full.validation.error_count == 0
+    assert len(full.traffic["empty_cars"]) == 0
+    assert full.traffic["waybills"][0]["car_aar_type"] == "TM"
+    assert full.traffic["waybills"][1]["waybill_number"] == "WB-100-2"
+    assert any(c["reporting_marks"] == "ATSF" and c["car_number"] == "12345" for c in full.roster["cars"])
+
+
+def test_autofix_files_and_cli(tmp_path):
+    layout_p = tmp_path / "layout.yaml"
+    roster_p = tmp_path / "roster.yaml"
+    traffic_p = tmp_path / "traffic.yaml"
+
+    layout_p.write_text(
+        yaml.safe_dump(
+            {
+                "railroad_name": "Southern Pacific",
+                "stations": [
+                    {
+                        "name": "Guadalupe",
+                        "order": 1,
+                        "tracks": [{"name": "Team Track", "track_type": "team", "capacity_cars": 4}],
+                    }
+                ],
+            },
+            sort_keys=False,
+        ),
+        encoding="utf-8",
+    )
+    roster_p.write_text(
+        yaml.safe_dump(
+            {"cars": [{"reporting_marks": "UTLX", "car_number": "7701", "aar_type": "TM", "home_road": "UTLX"}]},
+            sort_keys=False,
+        ),
+        encoding="utf-8",
+    )
+    traffic_p.write_text(
+        yaml.safe_dump(
+            {
+                "waybills": [],
+                "empty_cars": [
+                    {
+                        "reporting_marks": "UTLX",
+                        "car_number": "7701",
+                        "aar_type": "TM",
+                        "home_road": "UTLX",
+                        "home_junction": "Watsonville",
+                        "destination_station": "Avon, CA",
+                        "billing_station": "Guadalupe",
+                    }
+                ],
+                "bad_orders": [],
+            },
+            sort_keys=False,
+        ),
+        encoding="utf-8",
+    )
+
+    r_fix = subprocess.run(
+        [sys.executable, "-m", "opstools.cli", "validate", "--layout-dir", str(tmp_path), "--fix", "--strict"],
+        capture_output=True,
+        text=True,
+    )
+    assert r_fix.returncode == 0, r_fix.stdout + r_fix.stderr
+    assert "Applied 1 automatic fix(es)" in r_fix.stdout
+    assert "0 error(s), 0 warning(s)" in r_fix.stdout
+
+    updated_traffic = yaml.safe_load(traffic_p.read_text(encoding="utf-8"))
+    assert updated_traffic["empty_cars"] == []
+    assert len(updated_traffic["waybills"]) == 1
+    assert "DANGEROUS EMPTY" in updated_traffic["waybills"][0]["stamps"]

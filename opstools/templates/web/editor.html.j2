@@ -132,15 +132,27 @@
   }
   .doctor-panel.open { display: block; }
   .issue-row {
-    padding: 0.5rem 0.75rem;
+    padding: 0.55rem 0.75rem;
     border-left: 4px solid var(--warn);
     background: #fffbeb;
     border-radius: 4px;
     margin-top: 0.5rem;
     font-size: 0.85rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 0.75rem;
+    flex-wrap: wrap;
   }
   .issue-row.error { border-left-color: var(--err); background: #fef2f2; }
+  .issue-body { flex: 1 1 320px; }
+  .issue-actions { display: flex; gap: 0.4rem; align-items: center; flex-shrink: 0; }
   .issue-fix { color: #475569; margin-top: 0.2rem; font-size: 0.8rem; }
+  .issue-highlight {
+    outline: 3px solid var(--warn) !important;
+    box-shadow: 0 0 0 4px rgba(217, 119, 6, 0.25) !important;
+    transition: outline 0.2s ease, box-shadow 0.2s ease;
+  }
 
   .tabs {
     display: flex;
@@ -395,9 +407,12 @@
 
 <main>
   <div class="doctor-panel" id="doctor-panel">
-    <div style="display: flex; justify-content: space-between; align-items: center;">
+    <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
       <strong>Configuration Doctor Report</strong>
-      <button class="btn btn-outline btn-sm" onclick="toggleDoctorPanel()">Hide</button>
+      <div style="display: flex; gap: 0.4rem; align-items: center;">
+        <button class="btn btn-teal btn-sm" id="btn-autofix-all" style="display: none;" onclick="runAutoFix()">Auto-Fix All</button>
+        <button class="btn btn-outline btn-sm" onclick="toggleDoctorPanel()">Hide</button>
+      </div>
     </div>
     <div id="doctor-issues"></div>
   </div>
@@ -530,6 +545,10 @@
       <div class="field" id="opsig-percar-wrap">
         <label>Cards per Car</label>
         <input type="number" id="opsig-per-car" value="4" min="1" max="10">
+      </div>
+      <div class="field" id="opsig-max-wrap">
+        <label>Max Waybills to Add (blank = all cars)</label>
+        <input type="number" id="opsig-max-waybills" value="" min="1" max="500" placeholder="Unlimited">
       </div>
       <div class="field" id="opsig-count-wrap" style="display:none;">
         <label>Off-Layout Waybill Count</label>
@@ -741,6 +760,7 @@ function renderDatalists() {
 function renderValidation(report) {
   const pill = document.getElementById("doctor-pill");
   const list = document.getElementById("doctor-issues");
+  const fixAllBtn = document.getElementById("btn-autofix-all");
   if (!report) return;
   if (report.error_count > 0) {
     pill.className = "status-pill err";
@@ -753,16 +773,51 @@ function renderValidation(report) {
     pill.textContent = "All checks passed";
   }
 
-  if (!report.issues || report.issues.length === 0) {
+  const issues = report.issues || [];
+  const fixableCount = issues.filter(i => Boolean(i.fix_code)).length;
+  if (fixAllBtn) {
+    if (fixableCount > 0) {
+      fixAllBtn.style.display = "inline-flex";
+      fixAllBtn.textContent = `Auto-Fix All (${fixableCount})`;
+    } else {
+      fixAllBtn.style.display = "none";
+    }
+  }
+
+  if (issues.length === 0) {
     list.innerHTML = `<p style="margin-top:0.5rem;color:#166534;font-size:0.86rem;">No syntax, schema, or cross-reference issues found.</p>`;
     return;
   }
-  list.innerHTML = report.issues.map(i => `
+  list.innerHTML = issues.map(i => `
     <div class="issue-row ${i.severity === 'error' ? 'error' : ''}">
-      <strong>[${i.severity.toUpperCase()}] ${escHtml(i.file)} &bull; ${escHtml(i.location)}:</strong> ${escHtml(i.message)}
-      ${i.suggestion ? `<div class="issue-fix">Fix: ${escHtml(i.suggestion)}</div>` : ""}
+      <div class="issue-body">
+        <strong>[${i.severity.toUpperCase()}] ${escHtml(i.file)} &bull; ${escHtml(i.location)}:</strong> ${escHtml(i.message)}
+        ${i.suggestion ? `<div class="issue-fix">Fix: ${escHtml(i.suggestion)}</div>` : ""}
+      </div>
+      <div class="issue-actions">
+        ${i.fix_code ? `<button type="button" class="btn btn-teal btn-sm" onclick="runAutoFix(${JSON.stringify(i.fix_code)}, ${JSON.stringify(i.target_section || null)}, ${i.target_index === null || i.target_index === undefined ? 'null' : Number(i.target_index)})">${escHtml(i.fix_label || 'Auto-Fix')}</button>` : ""}
+        ${i.target_tab ? `<button type="button" class="btn btn-outline btn-sm" onclick="jumpToIssue(${JSON.stringify(i.target_tab)}, ${JSON.stringify(i.target_section || null)}, ${i.target_index === null || i.target_index === undefined ? 'null' : Number(i.target_index)})">Edit &rarr;</button>` : ""}
+      </div>
     </div>
   `).join("");
+}
+
+function jumpToIssue(tab, section, index) {
+  if (!tab) return;
+  switchTab(tab);
+  if (section === "cars") {
+    const filterEl = document.getElementById("roster-filter");
+    if (filterEl && filterEl.value) {
+      filterEl.value = "";
+      renderRoster();
+    }
+  }
+  if (!section || index === null || index === undefined) return;
+  const target = document.querySelector(`[data-item-key="${section}-${index}"]`);
+  if (!target) return;
+  target.scrollIntoView({ behavior: "smooth", block: "center" });
+  target.classList.add("issue-highlight");
+  setTimeout(() => target.classList.remove("issue-highlight"), 2200);
 }
 
 function renderRailroadMeta() {
@@ -785,7 +840,7 @@ function renderStations() {
     return;
   }
   container.innerHTML = stations.map((s, si) => `
-    <div class="card station-card">
+    <div class="card station-card" data-item-key="stations-${si}">
       <div class="card-head">
         <strong>Station #${si + 1}: ${escHtml(s.name || 'Unnamed')}</strong>
         <div style="display:flex;gap:0.4rem;">
@@ -875,7 +930,7 @@ function renderTrains() {
     return;
   }
   el.innerHTML = trains.map((t, i) => `
-    <div class="card">
+    <div class="card" data-item-key="trains-${i}">
       <div class="card-head">
         <strong>${escHtml(t.name)}</strong>
         <button class="btn btn-danger btn-sm" onclick="STATE.layout.trains.splice(${i},1);markDirty();renderTrains()">Delete Train</button>
@@ -924,7 +979,7 @@ function renderRoster() {
   tbody.innerHTML = cars.map((c, i) => {
     const text = `${c.reporting_marks} ${c.car_number} ${c.aar_type} ${c.car_type_desc || ''} ${c.color || ''}`.toLowerCase();
     if (q && !text.includes(q)) return "";
-    return `<tr>
+    return `<tr data-item-key="cars-${i}">
       <td><input value="${escAttr(c.reporting_marks)}" onchange="STATE.cars[${i}].reporting_marks=this.value.toUpperCase();markDirty()"></td>
       <td><input value="${escAttr(c.car_number)}" onchange="STATE.cars[${i}].car_number=this.value;markDirty()"></td>
       <td>
@@ -967,7 +1022,7 @@ function renderWaybills() {
     return;
   }
   el.innerHTML = wbs.map((w, i) => `
-    <div class="card">
+    <div class="card" data-item-key="waybills-${i}">
       <div class="card-head">
         <strong>${escHtml(w.waybill_number || `Waybill #${i+1}`)} &mdash; ${escHtml(w.car_reporting_marks || '')} ${escHtml(w.car_number || '')} (${escHtml(w.commodity)})</strong>
         <button class="btn btn-danger btn-sm" onclick="STATE.waybills.splice(${i},1);markDirty();renderWaybills()">Delete Waybill</button>
@@ -1024,7 +1079,7 @@ function renderExtras() {
   document.getElementById("empty-list").innerHTML = empties.length === 0
     ? `<p style="color:var(--muted);font-size:0.86rem;">No empty car bills defined.</p>`
     : empties.map((e, i) => `
-      <div class="track-box">
+      <div class="track-box" data-item-key="empty_cars-${i}">
         <div class="track-box-head">
           <strong>${escHtml(e.reporting_marks)} ${escHtml(e.car_number)} (${escHtml(e.aar_type)})</strong>
           <button class="btn btn-danger btn-sm" onclick="STATE.empty_cars.splice(${i},1);markDirty();renderExtras()">Remove</button>
@@ -1046,7 +1101,7 @@ function renderExtras() {
   document.getElementById("bo-list").innerHTML = bos.length === 0
     ? `<p style="color:var(--muted);font-size:0.86rem;">No bad order slips defined.</p>`
     : bos.map((b, i) => `
-      <div class="track-box">
+      <div class="track-box" data-item-key="bad_orders-${i}">
         <div class="track-box-head">
           <strong>${escHtml(b.reporting_marks)} ${escHtml(b.car_number)} &mdash; ${escHtml(b.defect)}</strong>
           <button class="btn btn-danger btn-sm" onclick="STATE.bad_orders.splice(${i},1);markDirty();renderExtras()">Remove</button>
@@ -1124,6 +1179,43 @@ async function runValidator(openOnIssues = false) {
   }
 }
 
+async function runAutoFix(fixCode = null, targetSection = null, targetIndex = null) {
+  try {
+    const payload = getPayload();
+    if (fixCode) payload.fix_code = fixCode;
+    if (targetSection) payload.target_section = targetSection;
+    if (targetIndex !== null && targetIndex !== undefined) payload.target_index = targetIndex;
+
+    const resp = await fetch("/api/editor/autofix", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    const res = await resp.json();
+    if (!resp.ok || !res.ok) {
+      showToast(res.error || "Auto-fix failed", "error");
+      return;
+    }
+    const applied = res.applied || [];
+    if (applied.length === 0) {
+      showToast("No auto-fixable changes were needed.", "ok");
+      if (res.validation) renderValidation(res.validation);
+      return;
+    }
+    STATE.layout = res.layout || STATE.layout;
+    STATE.cars = res.cars || [];
+    STATE.waybills = res.waybills || [];
+    STATE.empty_cars = res.empty_cars || [];
+    STATE.bad_orders = res.bad_orders || [];
+    markDirty();
+    renderAll();
+    if (res.validation) renderValidation(res.validation);
+    showToast(`Applied ${applied.length} fix(es). Click Save Changes to write YAML.`, "ok");
+  } catch (err) {
+    showToast("Auto-fix error: " + err.message, "error");
+  }
+}
+
 async function saveAllChanges() {
   try {
     const resp = await fetch("/api/editor/save", {
@@ -1152,6 +1244,7 @@ async function saveAllChanges() {
 function toggleOpsigMode() {
   const m = document.getElementById("opsig-mode").value;
   document.getElementById("opsig-percar-wrap").style.display = m === "per_car" ? "flex" : "none";
+  document.getElementById("opsig-max-wrap").style.display = m === "per_car" ? "flex" : "none";
   document.getElementById("opsig-count-wrap").style.display = m === "count" ? "flex" : "none";
 }
 
@@ -1214,6 +1307,8 @@ async function runOpsigGenerate() {
   const replace = document.getElementById("opsig-replace").value === "replace";
   const localCount = parseInt(document.getElementById("opsig-local-count").value || "0", 10);
   const bridgeCount = parseInt(document.getElementById("opsig-bridge-count").value || "0", 10);
+  const maxWaybillsRaw = (document.getElementById("opsig-max-waybills").value || "").trim();
+  const maxWaybills = maxWaybillsRaw ? parseInt(maxWaybillsRaw, 10) : null;
   const body = {
     layout: STATE.layout,
     cars: STATE.cars,
@@ -1221,6 +1316,7 @@ async function runOpsigGenerate() {
     max_year: isNaN(maxYear) ? null : maxYear,
     include_empty: true,
     per_car: mode === "per_car" ? parseInt(document.getElementById("opsig-per-car").value || "4", 10) : null,
+    max_waybills: (mode === "per_car" && maxWaybills && !isNaN(maxWaybills) && maxWaybills > 0) ? maxWaybills : null,
     opsig_count: mode === "count" ? parseInt(document.getElementById("opsig-count").value || "9", 10) : 9,
     local_count: isNaN(localCount) ? 0 : localCount,
     bridge_count: isNaN(bridgeCount) ? 0 : bridgeCount,
