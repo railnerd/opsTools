@@ -296,38 +296,20 @@ The CSV importer recognizes common spreadsheet column headers automatically (cas
 
 ## 6. Generating Your Paperwork & Switch Lists
 
-Once you have edited your YAML files, generate your printable HTML sheets:
+Once you have edited your workspace files, validate them and generate your printable paperwork either in the browser or from the terminal:
 
 ```bash
-# 1. Avery 94200 Sleeve Labels (30 per page)
-ops cards label -r my_layout/roster.yaml -o output/labels.html
+# Validate and auto-fix supported issues (e.g. empty tank cars, AAR mismatches)
+ops validate -L my_layout --fix
 
-# 2. Loaded AAR Waybills (2.5" x 3.5" sleeves, 9 per page)
-# (Print all together, or separate for white vs physical pink paper)
-ops waybills -t my_layout/traffic.yaml -o output/waybills.html
-ops waybills -t my_layout/traffic.yaml --separate-perishable -o output/waybills.html
+# Launch the web app to preview & print Waybills (/waybills), Switch Lists (/switchlists), or Dispatch (/dispatch)
+ops serve -L my_layout
 
-# 2b. Micro-Mark Pocket Waybills (2" x 3" pockets)
-ops waybills -t my_layout/traffic.yaml --micromark -o output/micromark_waybills.html
-ops waybills -t my_layout/traffic.yaml --four-cycle -o output/micromark_4cycle.html
-ops waybills -t my_layout/traffic.yaml --four-cycle --double-sided -o output/micromark_4cycle_duplex.html
-
-# 3. Empty Car Bills & Bad Order Slips (2.5" x 3.5" or 2" x 3" Micro-Mark)
-ops empty-bills -t my_layout/traffic.yaml -o output/empty_bills.html
-ops empty-bills -t my_layout/traffic.yaml --micromark -o output/micromark_empty_bills.html
-ops bad-orders -t my_layout/traffic.yaml -o output/bad_orders.html
-
-# 4. Conductor Switch List (Full Sheet or Timetable Half-Sheet)
-ops switchlist \
-  -l my_layout/layout.yaml \
-  -r my_layout/roster.yaml \
-  -t my_layout/traffic.yaml \
-  --train "Extra 2788 West (Local 502)" \
-  --engine "SP 2788 (2-8-0)" \
-  --conductor "J. D. Thompson" \
-  --half-sheet \
-  -o output/switch_list_half.html
+# Or batch-export a complete dated PDF packet from the terminal
+ops packet -L my_layout
 ```
+
+See **[Car Cards, Supplies & Printing](CAR_CARDS_AND_PRINTING.md)** for card sizing, colored-paper workflows, and duplex calibration, and **[CLI Command Reference](CLI_REFERENCE.md)** for every individual `ops waybills`, `ops empty-bills`, `ops bad-orders`, `ops cards`, and `ops switchlist` flag.
 
 ---
 
@@ -454,35 +436,25 @@ When you render waybills via `ops waybills --output output/prototype_waybills.ht
 
 ### Generating Varied Shipment Decks Automatically from OpSIG
 
-Rather than typing out dozens of waybills by hand, you can use the OpSIG industry integration to automatically generate a complete session rotation deck for **every car in your roster**:
+Rather than typing out dozens of waybills by hand, you can use the OpSIG industry integration to automatically generate a complete session rotation deck for your roster (or cap the total with `--max-waybills`):
 
 ```bash
 ops opsig generate-waybills \
-  --layout opstools/templates/examples/sp_coast_division/layout.yaml \
-  --roster opstools/templates/examples/sp_coast_division/roster.yaml \
+  -L my_layout \
   --per-car 4 \
-  --yaml-out output/varied_decks.yaml \
-  --output output/varied_waybills.html \
-  --perishable-output output/varied_perishable_waybills.html \
-  --empty-output output/varied_empty_bills.html
+  --max-waybills 20 \
+  --yaml-out my_layout/traffic.yaml
 ```
 
-The `--per-car 4` option inspects each car's AAR mechanical classification (`XM`, `RS`, `TM`, etc.), finds compatible layout shippers/receivers, and pairs them with authentic prototype industries from the OpSIG database:
-1. **Standard Freight Waybills (`varied_waybills.html`)**: Generates unique prototype loaded waybills for boxcars, gondolas, flats, and tank cars (labeled `Deck #1` through `Deck #3`) formatted for standard **White paper**.
-2. **Perishable Reefer Waybills (`varied_perishable_waybills.html`)**: Automatically routes reefer shipments (`RS`/`RP`) to a dedicated file formatted for physical **Pink paper** stock.
-3. **Empty Car Bills (`varied_empty_bills.html`)**: Automatically includes 1 authentic Southern Pacific Form 151 Empty Car Bill per car (`Deck #4`) formatted for **Canary yellow paper**:
-   - **Foreign Road Cars** (e.g. ATSF, PRR, UP, GN): Routed **FOR HOME** via layout interchange or staging tracks under Car Service Rules.
-   - **Home Road & Specialized Cars** (e.g. SP, PFE): Routed **FOR LOADING** to an on-layout packing house, oil rack, or team track.
-4. **Three-Way Paper Separation**: Automatically separates your print jobs into White (standard), Pink (perishable), and Canary (empty) HTML files so you can feed physical colored paper stock to your monochrome or laser printer without needing a color printer!
-5. **Complete Traffic YAML**: All loaded waybills (standard and perishable) and empty car bills are written directly into `output/varied_decks.yaml`.
+The `--per-car 4` option inspects each car's AAR classification (`XM`, `RS`, `TM`, etc.), pairs compatible industries from the OpSIG database, separates standard (white) vs. perishable reefer (`RS`/`RP`, pink) waybills, and routes empty returns to SP Form 151 Empty Car Bills (canary) — except empty tank cars (`TM`, `TA`, `TP`), which are generated as Freight Waybills marked `DANGEROUS EMPTY`. See **[Using the OpSIG Industry Database](OPSIG_DATABASE.md)** for full details.
 
 ---
 
 ## 8. Operating Session Dispatching & Yardmaster Reports
 
-### Configuring Scheduled Trains (`layout.yaml`)
+### Configuring Scheduled Trains (`trains.yaml`)
 
-You can define multiple trains in your layout configuration so that each train crew receives paperwork tailored specifically to the stations and tracks they work:
+Define your scheduled trains in `trains.yaml` (legacy inline `trains:` in `layout.yaml` is also supported) so each crew receives paperwork tailored to the stations and tracks they work:
 
 ```yaml
 trains:
@@ -519,51 +491,23 @@ trains:
     stations: ["Guadalupe"]
 ```
 
-### Generating Switch List Packets (`ops switchlist --all`)
+### Switch Lists & Yardmaster Reports (`ops switchlist` / `ops yardlist`)
 
-Print a complete packet containing switch lists for all scheduled trains in a single operation:
-
-```bash
-# Full-sheet multi-train packet with page breaks
-ops switchlist --all --output output/switch_lists_all.html
-
-# Tall & narrow timetable format (4.25" x 11", 2 side-by-side per page)
-ops switchlist --all --half-sheet --output output/switch_lists_half.html
-
-# Individual train list
-ops switchlist --train "Local 501" --output output/switch_list_501.html
-```
-
-### Yardmaster's Classification Sheet (`ops yardlist`)
-
-For yard operators managing classification yards, `ops yardlist` renders an authentic **Southern Pacific Form 2605 (YARDMASTER'S REPORT OF CARS & CLASSIFICATION SHEET)**:
+Generate crew switch lists (full-sheet or 4.25" × 11" timetable half-sheet) and Yardmaster Classification Sheets (SP Form 2605):
 
 ```bash
-ops yardlist --station "Guadalupe" --output output/yard_list.html
+ops switchlist -L my_layout --all
+ops switchlist -L my_layout --all --half-sheet
+ops yardlist -L my_layout --station "Guadalupe"
 ```
 
-- **Track Inventory**: Shows each classification track, interchange, staging, and rip track alongside its car capacity and real-time car count.
-- **Classification Cut List**: Lists every inbound cut, assigned yard track, outbound destination block, and defect notes for the yard switching crew.
+See **[CLI Command Reference](CLI_REFERENCE.md#operations-yardmaster--audit-reports)** for `--train`, `ops inventory`, `ops pairs-list`, and PDF export options.
 
 ---
 
 ## 9. Layout Topology & Track Schematic (`ops topology`)
 
-`opsTools` can generate an operational diagram and track schematic directly from your `layout.yaml`:
-
-```bash
-# Interactive HTML schematic page (with route statistics & embedded SVG)
-ops topology --output output/layout_topology.html
-
-# Standalone vector SVG track chart
-ops topology --format svg --output output/layout_topology.svg
-
-# Short aliases
-ops schematic
-ops track-chart
-```
-
-Or view it live in the local web app at [`http://localhost:8000/topology`](http://localhost:8000/topology) (with one-click SVG download). The schematic highlights **Active Staging ("The Mole")** tracks, **Interchanges**, and **Marine Car Float slips** along your modeled corridor.
+View your railroad's interactive schematic live at [`http://localhost:8000/topology`](http://localhost:8000/topology) or export an HTML/SVG chart from the terminal with `ops topology -L my_layout` (or `--format svg`). The schematic highlights **Active Staging ("The Mole")** tracks, **Interchanges**, and **Marine Car Float slips**.
 
 ---
 

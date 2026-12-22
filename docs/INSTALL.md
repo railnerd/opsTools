@@ -92,22 +92,15 @@ pip install git+https://github.com/railnerd/opsTools.git
 
 ---
 
-## Quick Verification & First Layout
+## Quick Verification
 
-Once installed, verify the CLI and scaffold a sample railroad workspace:
+Once installed, verify that `ops` is on your `PATH`:
 
 ```bash
-# Verify CLI is on PATH
 ops --help
-
-# Create a sample Southern Pacific Coast Division workspace
-ops init --sample ~/my_railroad
-
-# Launch the local OpsTools web app & simulator
-ops serve -L ~/my_railroad
 ```
 
-Then open [http://localhost:8000](http://localhost:8000) in your browser.
+Then follow the **[5-Minute Quick Start](../README.md#5-minute-quick-start-web-app)** to create a sample layout and launch `ops serve`.
 
 ---
 
@@ -173,5 +166,4 @@ pip install -e ".[dev]"
 
 ### Output Directory Behavior
 
-- When targeting a layout directory (`-L ~/my_railroad`), generated HTML paperwork saves into `~/my_railroad/output/`.
-- If you run `ops` inside the `opsTools` source repository without `-L` or `--out-dir`, outputs safely default to `~/Documents/opsTools/output/` (or `~/.opstools/output/` when no Documents folder exists) so the git working tree stays clean.
+When targeting a layout directory (`-L ~/my_railroad`), generated paperwork saves into `~/my_railroad/output/` (or `~/Documents/opsTools/output/` if invoked from the source repo without `-L`). See **[CLI Command Reference](CLI_REFERENCE.md#workspace--output-path-options)** for `--out-dir` and `OPSTOOLS_OUTPUT_DIR` overrides.

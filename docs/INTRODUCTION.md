@@ -2,24 +2,26 @@
 
 # Introduction to opsTools
 
-**opsTools** is a local desktop and browser-based toolkit that helps model railroaders **create printable paperwork and PDF packets for operating sessions**.
+**opsTools** is a local desktop and browser-based toolkit that helps model railroaders **create printable paperwork and PDF packets for operating sessions** — from a 1' × 8' shelf switching lead to a basement-filling division with car floats, staging yards, and timetable & train order (TT&TO) dispatching.
 
-Instead of hand-writing dozens of car cards, switch lists, or dispatcher forms before every session, you describe your railroad once in plain-text YAML files (or in the built-in visual editor), and opsTools generates prototype-inspired paperwork ready to print at home or export as a single PDF packet.
+Instead of hand-writing dozens of car cards, switch lists, or dispatcher forms before every session, you describe your railroad once in plain-text YAML files (or in the built-in visual editor), and opsTools generates prototype-inspired paperwork ready to print at home or export as PDFs.
 
-Everything lives locally on your machine—by default in **`~/Documents/opsTools/<layout>/`** on macOS, Windows, and Linux—so there is no cloud account or internet connection required during your operating session.
+Everything lives locally on your machine—by default in **`~/Documents/opsTools/<layout>/`** on macOS, Windows, and Linux—so no cloud account or internet connection is required during your operating session.
 
 ---
 
-## What Paperwork Does opsTools Create?
+## Browser Tools & Paperwork (`ops serve`)
 
-opsTools organizes session paperwork into focused views in the web app (`ops serve`):
+opsTools organizes your workspace and session paperwork into seven focused views in the web app (all automatically adapting to your browser's light or dark theme):
 
-| Web View | Route | What It Produces |
+| Web View | Route | What It Does / Produces |
 | :--- | :--- | :--- |
-| **Waybills** | `/waybills` | 4-cycle duplex waybills, Micro-Mark (2" × 3") and Gaming Card Sized (2.5" × 3.5") waybills, SP Form 151 Empty Car Bills, Car Cards, and Duplex Calibration sheets |
+| **OpsTools (Layouts)** | `/` | Home page. Cards for every layout in `~/Documents/opsTools/` (with station/train/car counts), built-in examples, **+ New Layout**, *Open a layout folder elsewhere*, and **Export ZIP** |
+| **Editor** | `/editor` | Edit stations, tracks, trains, cars, and waybills in your browser, import CSVs, run the **Config Doctor** (with one-click **Auto-Fix** and **Edit →** jump links; CLI: `ops validate --fix`), or download OpSIG regions and auto-generate traffic |
+| **Waybills** | `/waybills` *(alias `/print`)* | 2.5" × 3.5" Gaming Card Sized & 2" × 3" Micro-Mark waybills (single-move, 4-cycle foldover, 4-cycle duplex), Avery 94200/5160 sleeve labels, SP Form 151 Empty Car Bills, Form 156 Bad Orders, Overlay Slips, Track Scale Weigh Slips, Caboose Cards, MOW waybills, and Duplex Calibration sheets |
 | **Switch Lists** | `/switchlists` | Conductor's Switch Lists (Form 2603, half-sheet & full-sheet), Yardmaster's Classification Sheet (Form 2605), Car Inventory & Capacity Audit (Form 2608), Agent's Pairs List (Form 2612), Active Staging ("The Mole", Form 2610), and Marine Car Float Manifest (Form 3201) |
 | **Dispatch** | `/dispatch` | Employee Timetables (ETT No. 154), Dispatcher's Train Sheet (Form 2611), Form 19 Train Orders, Clearance Card Form A, and Track Warrants (GCOR Rule 14) |
-| **Topology** | `/topology` | Interactive SVG schematic of your railroad's towns, industries, yards, staging, and train routes |
+| **Topology** | `/topology` | Interactive SVG schematic of your railroad's towns, industries, yards, staging, and train routes (`?format=svg` also supported) |
 | **Sleeve Simulator** | `/simulator` | 1:1 alignment & overlay reference preview for 2.5" × 3.5" Gaming Card Sized sleeves |
 
 Need everything bundled for a session? Click **Export Paperwork** in the web app (or run `ops packet`) to export a dated folder of ready-to-print **PDF files** in `~/Documents/opsTools/<Layout>_Paperwork_<date>/`.
@@ -30,23 +32,30 @@ Need everything bundled for a session? Click **Export Paperwork** in the web app
 
 ## How Your Layout Is Stored (The 4 Workspace Files)
 
-Each layout workspace is a folder containing four straightforward YAML files:
+Every web view, switch list, waybill card, and PDF packet is generated from **four single-source-of-truth YAML files** in your layout folder (and you can swap in CSV spreadsheets for any of them):
 
-1. **`layout.yaml`** — Your railroad's physical map: stations/towns, industries, car spots, yard tracks, staging/interchange, and mileage.
-2. **`trains.yaml`** — The trains that run on your railroad: locals, turns, through freights, passenger trains, and their schedules/work orders.
-3. **`roster.yaml`** — Your freight car fleet: reporting marks, car numbers, AAR car types, and home-road info.
-4. **`traffic.yaml`** — Shipments and car movements: commodities, origins, destinations, and 4-cycle routing.
+```text
+  layout.yaml  (Stations, Tracks, Industries) ──┐                        ┌──▶ Car Cards & Waybills (2.5"x3.5" & Micro-Mark 2"x3")
+  trains.yaml  (Scheduled Trains & Crews)     ──┼──▶ [ opsTools Engine ] ┼──▶ Switch Lists, Audits & Timetables (HTML / --pdf)
+  roster.yaml  (Cars, AAR Types, Spots)       ──┤                        └──▶ Web Views (Layouts, Editor, Waybills, Switch Lists, Dispatch, Topology)
+  traffic.yaml (Waybills, Empties, BOs)       ──┘
+```
 
-You can edit these files directly in any text editor or use the built-in **Visual Layout & Traffic Editor** (`/editor`).
+| File | Role | What It Contains |
+| :--- | :--- | :--- |
+| **`layout.yaml`** | *The Railroad* | Railroad name, era/date, stations, tracks & industries (capacities, AAR types, staging/car floats) |
+| **`trains.yaml`** | *The Operating Lineup* | Scheduled trains, numbers, engines, cabooses, crews, directions, times, and station routes *(legacy inline `trains:` in `layout.yaml` is also supported)* |
+| **`roster.yaml`** | *The Rolling Stock* | Freight cars and cabooses (reporting marks, numbers, AAR types, lengths, home roads, and current spotted locations) |
+| **`traffic.yaml`** | *The Shipments* | Loaded freight waybills, SP Form 151 Empty Car Bills, Form 156 Bad Orders, and Overlay Slips |
 
 ---
 
 ## The 4-Step Workflow
 
 1. **Create or Pick a Layout** — Open the web app (`ops serve`) and choose a starter template, an included example (such as Alameda Switching or Southern Pacific Coast Division), or import CSV spreadsheets / pull off-layout industries from the OpSIG database.
-2. **Refine Towns, Trains & Traffic** — Adjust industries, trains, car roster, and shipments in the **Editor** (`/editor`), or generate off-layout/local/bridge traffic with the CLI traffic tools.
+2. **Refine Towns, Trains & Traffic** — Adjust industries, trains, car roster, and shipments in **Editor** (`/editor`), or auto-generate off-layout, local, and bridge traffic (with an optional **Max Waybills to Add** cap in *Varied Deck per Car* mode).
 3. **Preview & Print Paperwork** — Open **Waybills** (`/waybills`), **Switch Lists** (`/switchlists`), or **Dispatch** (`/dispatch`) to print directly from your browser.
-4. **Export a Session Packet** — Use **Export Paperwork** (or `ops packet`) to save a ready-to-print PDF packet for your crew.
+4. **Export a Session Packet** — Use **Export Paperwork** (or `ops packet`) to save a ready-to-print folder of PDFs for your crew.
 
 ---
 
@@ -56,6 +65,7 @@ You can edit these files directly in any text editor or use the built-in **Visua
 | :--- | :--- |
 | Install `ops` on macOS, Windows, or Linux | **[Installation Guide](INSTALL.md)** |
 | Build a complete working layout in 15 minutes | **[Small Shelf Layout Tutorial](SHELF_LAYOUT_TUTORIAL.md)** |
-| Understand the 4 YAML files and traffic generation | **[Workspace Files & Traffic Guide](TUTORIAL.md)** |
+| Author the 4 YAML files and waybill decks by hand | **[Full Operations Tutorial](TUTORIAL.md)** |
 | Choose card sizes, calibrate duplex printing, and print waybills | **[Car Cards & Printing Guide](CAR_CARDS_AND_PRINTING.md)** |
-| Import off-layout traffic from the OPSIG Industries Database | **[OPSIG Industries Database](OPSIG_DATABASE.md)** |
+| Import off-layout traffic from the OpSIG Industry Database | **[OpSIG Industry Database](OPSIG_DATABASE.md)** |
+| Browse every CLI command and flag | **[CLI Command Reference](CLI_REFERENCE.md)** |

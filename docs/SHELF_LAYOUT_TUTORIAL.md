@@ -6,8 +6,6 @@ If you are building or operating a small shelf switching layout (for example, a 
 
 This walkthrough takes you from an empty folder to a complete, validated operating session in about 10 minutes.
 
-> **Shortcut:** This exact Alameda Switching Lead layout is also built into the web app! Run `ops serve`, open `http://localhost:8000/`, and click **Create a copy** under *Alameda Switching Lead* to load it immediately.
-
 ---
 
 ## Our Example Shelf Layout
