@@ -78,12 +78,12 @@ Instead of copying and pasting records manually, `ops opsig generate-waybills` a
    - For each **on-layout commodity received** (e.g., `"Farm Machinery"` or `"Lumber"` at the Santa Maria Team Track), it searches OpSIG for an **off-layout shipper (`S`)** of that commodity and creates an **inbound** waybill.
    - If the off-layout industry's serving railroad matches `connecting_railroads` on one of your layout's `interchange`, `car_float`, or `staging` tracks, its `junction_name` is automatically inserted into the waybill `route` (e.g., `ATSF - STOCKTON - SP`).
 3. **Infers AAR Car Type & Selects From Your Roster**:
-   - Produce / Citrus / Meat / Ice $\rightarrow$ `RS` (Refrigerator Car)
-   - Gasoline / Fuel Oil / Chemicals / LPG $\rightarrow$ `TM` (Tank Car)
-   - Machinery / Tractors / Implements $\rightarrow$ `FM` (Flat Car)
-   - Grain / Flour / Cement / Pellets $\rightarrow$ `LO` or `XM`
-   - Gravel / Sand / Scrap / Beets $\rightarrow$ `GS` (Gondola)
-   - Lumber / Box Shook / Merchandise $\rightarrow$ `XM` (Boxcar)
+   - Produce / Citrus / Meat / Ice &rarr; `RS` (Refrigerator Car)
+   - Gasoline / Fuel Oil / Chemicals / LPG &rarr; `TM` (Tank Car)
+   - Machinery / Tractors / Implements &rarr; `FM` (Flat Car)
+   - Grain / Flour / Cement / Pellets &rarr; `LO` or `XM`
+   - Gravel / Sand / Scrap / Beets &rarr; `GS` (Gondola)
+   - Lumber / Box Shook / Merchandise &rarr; `XM` (Boxcar)
    - Matches the inferred AAR type to an available car in your `roster.yaml`.
 
 ```bash

@@ -1,5 +1,7 @@
 # Prototypical Staging Yard Guide: Traditional Staging, Active Staging ("The Mole"), and Prototype Geography
 
+> **Navigation:** [Home](../README.md) &bull; [Marine Car Floats](CAR_FLOATS.md) &bull; [Full Operations Tutorial](TUTORIAL.md) &bull; [CLI Reference](CLI_REFERENCE.md)
+
 In model railroad operations, **staging yards** represent the rest of the North American railroad network. They allow trains to appear from off-stage, deliver and pick up cars across your modeled towns, and vanish back into the outside world.
 
 However, a common pitfall in model railroad paperwork is treating staging as if it were a physical place on a waybill. This guide explains the golden rule of prototypical staging, the crucial difference between **Traditional (Passive) Staging** and **Active Staging ("The Mole")**, and how `opsTools` handles both cleanly.

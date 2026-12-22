@@ -114,7 +114,7 @@ stations:
 
 ### Configuring Interchanges & Off-Layout Staging
 
-Gateway tracks (`interchange` and `staging`) bridge your on-layout industries with off-layout origins and destinations. By specifying `connecting_railroads` and `junction_name`, the [`OpsEngine`](opstools/engine/ops_engine.py) automatically routes inbound and outbound waybills through the matching gateway track on your switch lists:
+Gateway tracks (`interchange` and `staging`) bridge your on-layout industries with off-layout origins and destinations. By specifying `connecting_railroads` and `junction_name`, the [`OpsEngine`](../opstools/engine/ops_engine.py) automatically routes inbound and outbound waybills through the matching gateway track on your switch lists:
 
 1. **Interchange Track (`track_type: "interchange"`)**:
    ```yaml
@@ -152,7 +152,7 @@ When a waybill's `route` contains one of a gateway track's `connecting_railroads
 
 In Tony Thompson's prototype waybill system, **off-layout industries** (shippers and consignees located in distant cities across the country) do not need physical track definitions in `layout.yaml`. Instead, they appear directly on the waybills in `traffic.yaml` as the **origin** (for inbound shipments coming onto your layout) or the **destination** (for outbound shipments leaving your layout).
 
-### Case A: Outbound Shipment (On-Layout Shipper $\rightarrow$ Off-Layout Consignee)
+### Case A: Outbound Shipment (On-Layout Shipper &rarr; Off-Layout Consignee)
 Here, the car is loaded at an **on-layout** industry (`Santa Maria Citrus & Vegetable Assn`) and billed to an **off-layout** consignee (`G. H. Hammond & Co.` in Chicago, IL):
 
 ```yaml
@@ -174,7 +174,7 @@ waybills:
     special_instructions: "Re-ice to full capacity at all regular icing stations."
 ```
 
-### Case B: Inbound Shipment (Off-Layout Shipper $\rightarrow$ On-Layout Consignee)
+### Case B: Inbound Shipment (Off-Layout Shipper &rarr; On-Layout Consignee)
 Here, the car originates at an **off-layout** factory (`Deere & Mansur Works` in Moline, IL) and is delivered to an **on-layout** customer (`Valley Farm Implement Co.` at the Santa Maria Team Track):
 
 ```yaml

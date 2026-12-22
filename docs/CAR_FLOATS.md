@@ -1,5 +1,7 @@
 # Marine Operations: Modeling Car Floats (`car_float`)
 
+> **Navigation:** [Home](../README.md) &bull; [Staging Guide](STAGING_GUIDE.md) &bull; [Full Operations Tutorial](TUTORIAL.md) &bull; [CLI Reference](CLI_REFERENCE.md)
+
 While most layouts exchange traffic with the outside world via standard rail **Interchanges** (`interchange`) and **Off-Layout Staging** (`staging`), some layouts model waterfront terminals, harbor railroads, or isolated branches served by **Car Floats** (rail barges and float bridges)—such as San Francisco Bay (SP, Santa Fe, Western Pacific, Northwestern Pacific), New York Harbor, or Puget Sound.
 
 `opsTools` includes built-in support for car floats as a specialized type of interchange (`track_type: "car_float"`).
@@ -40,12 +42,12 @@ stations:
 
 ## 2. How Car Floats Behave on Switch Lists
 
-When [`OpsEngine`](opstools/engine/ops_engine.py) generates a train switch list (`ops switchlist`), any waybill whose `route` includes one of the car float's `connecting_railroads` (e.g., `"ATSF - STOCKTON - SP"`) is automatically routed via the car float slip:
+When [`OpsEngine`](../opstools/engine/ops_engine.py) generates a train switch list (`ops switchlist`), any waybill whose `route` includes one of the car float's `connecting_railroads` (e.g., `"ATSF - STOCKTON - SP"`) is automatically routed via the car float slip:
 
-1. **Outbound Cars (Layout Shipper $\rightarrow$ Car Float)**:
+1. **Outbound Cars (Layout Shipper &rarr; Car Float)**:
    - Picked up at the on-layout shipper and directed to the Car Float slip:
      `Destination: Chicago, IL (To Surf - Car Float Slip 1)`
-2. **Inbound Cars (Car Float $\rightarrow$ Layout Consignee)**:
+2. **Inbound Cars (Car Float &rarr; Layout Consignee)**:
    - Shows the car float origin gateway on the switch list:
      `Destination: Santa Maria, CA (Ex Surf Car Float Slip 1)`
 3. **Automatic Conductor Handling Remarks**:
@@ -122,62 +124,7 @@ Each transfer sheet includes:
 - **Port and Starboard Cuts**: Car road numbers, AAR mechanical types, contents, gross tonnage, and final destinations.
 - **Lateral Balance Safety Check**: Weight verification ensuring the delta between Port and Starboard does not exceed 15.0 tons.
 - **Idler/Reach Car Warning**: Mandatory notice that locomotives must not pass over the floating apron.
-- **4-Step Stability Unloading/Loading Sequence**: Explicit instructions for the apron switch crew to maintain stability while pulling and shoving cars.
-
----
-
-## Appendix: Marine Car Float Operations & Active Staging (The Mole)
-
-> [!IMPORTANT]
-> **The Cardinal Rule of Prototype Operations**: Waybills must **never** reference a staging yard, "The Mole", or off-layout staging track as a location. Waybills represent real-world shipping contracts between authentic prototype shippers and consignees (e.g. *Eugene, OR* &rarr; *Santa Maria, CA*). Staging exists purely as an operational gateway on the layout. For an in-depth guide on traditional multi-track staging vs. active staging, see [STAGING_GUIDE.md](STAGING_GUIDE.md).
-
-### Marine Car Float Transfer Manifest (`ops float-manifest`)
-
-Car floats are marine barges fitted with tracks (typically 2 or 3 tracks) used to transport railroad cars across waterways (such as San Francisco Bay, New York Harbor, or Norfolk). Because weight imbalance can cause a barge to list or capsize, car float switching requires strict safety paperwork.
-
-You can configure scheduled marine transfers in `layout.yaml` using the `marine_transfers:` list:
-
-```yaml
-marine_transfers:
-  - transfer_id: "F-101"
-    name: "Morning Richmond Transfer (Santa Fe)"
-    float_name: "ATSF Barge No. 5"
-    tugboat: "Tug 'Paul P. Hastings'"
-    apron_track: "China Basin Float Slip"
-    connecting_railroads: ["ATSF"]
-    origin_terminal: "Richmond Yard, CA"
-    destination_terminal: "Richmond Yard, CA"
-    arrival_time: "07:30 AM"
-    departure_time: "08:45 AM"
-    capacity_cars: 8
-
-  - transfer_id: "F-102"
-    name: "Mid-Day Oakland Transfer (Western Pacific)"
-    float_name: "WP Float No. 2"
-    tugboat: "Tug 'Sea Wolf'"
-    apron_track: "China Basin Float Slip"
-    connecting_railroads: ["WP"]
-    origin_terminal: "Oakland Yard, CA"
-    destination_terminal: "Oakland Yard, CA"
-    arrival_time: "11:15 AM"
-    departure_time: "12:30 PM"
-    capacity_cars: 8
-```
-
-Generate Form 3201 transfer manifests using `ops float-manifest`:
-
-```bash
-# Specific scheduled marine transfer (e.g. ATSF Richmond)
-ops float-manifest --transfer F-101 --output output/manifest_f101.html
-
-# Multi-page packet for all scheduled marine transfers across the session
-ops float-manifest --all --output output/car_float_packet.html
-```
-
-- **Multi-Track Barge Loading Grid**: Displays cars separated into Port Track (West) and Starboard Track (East) cuts with positions from inshore/apron to barge end.
-- **Gross Tonnage Balance Verification**: Computes total weight on Port and Starboard sides. If the weight delta exceeds marine safety limits (&gt; 15.0 tons), a prominent warning badge alerts the yard crew to re-trim the barge before towing.
-- **Reach / Idler Flatcar Warnings**: Alerts crews that locomotives must never run onto the floating apron and mandates the use of reach flatcars.
-- **Prototypical 4-Step Unloading / Loading Sequence**:
+- **4-Step Stability Unloading/Loading Sequence**:
   1. Pull outer Port track cut (half-cut) using reach cars.
   2. Pull all cars from Starboard track to relieve lateral list.
   3. Pull remaining inner Port track cars to clear the barge.
@@ -185,26 +132,4 @@ ops float-manifest --all --output output/car_float_packet.html
 
 ---
 
-### Active Staging Lineup & Turnover Sheet (`ops active-staging`)
-
-In model railroad operations, an **Active Staging Yard** connects your modeled world with off-layout destinations. In hobby operating circles, this role is affectionately known as **"The Mole"**, paying homage to John Armstrong's seminal article *"The Mole: Secret Agent of Staging"* (*Model Railroader*, December 1978, later collected in *Track Planning for Realistic Operation*).
-
-The Active Staging Yardmaster manages arriving and departing trains, power servicing, block cuts, and car sleeve rotation between operating sessions:
-
-```bash
-# Primary command
-ops active-staging --output output/active_staging_sheet.html
-
-# Short aliases also supported
-ops staging
-ops mole-sheet
-```
-
-- **Staging Track Lineup**: Track-by-track lineup for all staging tracks showing assigned train symbol, departure time, timetable direction, locomotive power, and caboose.
-- **Block Order from Head-End to Rear**: Sequential listing of cars in train makeup order (station-by-station blocks) from the locomotive to the caboose.
-- **Between-Session Turnover Checklist**: An interactive and printable checklist for the staging yardmaster:
-  - `[ ]` Inbound train verified: All cars accounted for on lineup.
-  - `[ ]` Card sleeve turnover: Rotate active waybill to rear of deck inside sleeve.
-  - `[ ]` Bad order check: Set out defective cars to staging rip track.
-  - `[ ]` Power & caboose turned / serviced for outbound run.
-  - `[ ]` Outbound sleeve packet banded and placed in staging train box.
+*For staging yard design and Active Staging ("The Mole", Form 2610), see [Staging Yards & Active Staging](STAGING_GUIDE.md).*

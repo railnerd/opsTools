@@ -46,7 +46,7 @@ OpsTools supports two physical car-card systems. Pick whichever fits your fascia
 3. **Outer Grey Crop Tick Marks**: Card and waybill sheets print subtle grey crop ticks in the outer page margins (instead of heavy dashed boxes around every card) so your trimmed cards look crisp and clean.
 4. **Pre-Colored Paper Ink Saver**: When feeding physical pink, canary yellow, or coral paper into your printer, check **Pre-colored Paper (Plain Background)** in the page toolbar to suppress HTML background fills.
 5. **Avery Sleeve Labels**: Die-cut borders are hidden by default when printing. To test alignment on plain paper first, check **Print with Alignment Outlines** in the `/print/labels` toolbar.
-6. **Saved Browser Preferences**: Every print page automatically remembers your **Label Position**, **Pre-colored Paper**, **Show Rubber Stamps**, and **Duplex Back X / Y (mm)** settings in `localStorage`. Click **Reset Print Defaults** on the Dashboard to clear them.
+6. **Saved Browser Preferences**: Every print page automatically remembers your **Label Position**, **Pre-colored Paper**, **Show Rubber Stamps**, and **Duplex Back X / Y (mm)** settings in `localStorage`. Click **Reset Print Defaults** on the **Print Paperwork** page (`/print`) to clear them.
 
 ---
 
@@ -54,7 +54,7 @@ OpsTools supports two physical car-card systems. Pick whichever fits your fascia
 
 Home duplex printers often shift the back side by 1–4 mm when flipping a sheet. Before printing a full batch of **4-Cycle Duplex Waybills**:
 
-1. Open **`/print/duplex-calibration`** (or run `ops calibration`, or click **Duplex Calibration Sheet** on the Dashboard).
+1. Open **`/print/duplex-calibration`** (or run `ops calibration`, or click **Duplex Calibration Sheet** on the **Print Paperwork** page (`/print`)).
 2. Print the 2-page sheet **Two-Sided (Flip on Long Edge)** at **100% / Actual Size**.
 3. Verify the printed `4.00 IN`, `3.00 IN`, and `100 MM` rulers.
 4. Hold the sheet up to a light: compare the **red** back-side crosshairs against the **black** front-side crosshairs (each tick on the crosshair arms = **2 mm**).
@@ -62,7 +62,47 @@ Home duplex printers often shift the back side by 1–4 mm when flipping a sheet
 
 ---
 
-## Direct Headless PDF Export (`--pdf` & `ops packet`)
+## 5. Step-by-Step Assembly (2.5" × 3.5" Sleeves)
+
+`opsTools` uses clear gaming card sleeves (`2.5" × 3.5"`) so you never have to fold pockets, staple, or tape:
+
+```text
++-----------------------------------+
+| SP 124089                [XM]     |  <-- Top Label (Default) or Card Backer
+| 40ft Steel Boxcar (Class B-50-24) |      Label adheres to outside of sleeve
++-----------------------------------+
+|                                   |
+|      [ WAYBILL INSERT ]           |  <-- Slipped in and out during ops
+|      Shipper: Butte County Rice   |      (Prototype Waybill, Empty Bill,
+|      Consignee: Golden State Groc |       Bad Order, or Overlay slip)
+|                                   |
++-----------------------------------+
+| (Optional Classic Bottom Label)   |
++-----------------------------------+
+```
+
+1. **Print Sleeve Backers**:
+   ```bash
+   ops cards backer --output output/sleeve_backers.html
+   ```
+   Print on 65–110 lb white cardstock (`100% / Actual Size`, Background Graphics enabled), trim using the outer grey crop ticks, and slip one permanently into each clear sleeve.
+2. **Print Sleeve Labels**:
+   ```bash
+   ops cards label --output output/sleeve_labels.html
+   ```
+   Print onto Avery Presta 94200 (or 5160) label sheets—use **Print with Alignment Outlines** on plain paper first to check alignment—and apply to the outside front of each sleeve (default **Top / Below Heading** leaves the lower area clear for overlay slips; `--label-position bottom` uses the classic bottom edge).
+3. **Print & Insert Waybills and Slips**:
+   ```bash
+   ops waybills --separate-perishable --output output/prototype_waybills.html
+   ops empty-bills --output output/empty_car_bills.html
+   ops bad-orders --output output/bad_order_slips.html
+   ops overlays --output output/overlay_slips.html
+   ```
+   Print, trim, and slip into the sleeve in front of the backer. When feeding physical pink, canary yellow, or coral paper, check **Pre-colored Paper (Plain Background)** in the toolbar so HTML background tints are suppressed.
+
+---
+
+## 6. Direct Headless PDF Export (`--pdf` & `ops packet`)
 
 Prefer saving ready-to-print PDFs directly from the command line without opening a browser print dialog? Pass `--pdf` (or an `-o file.pdf` path) to any printable `ops` command:
 
@@ -73,82 +113,3 @@ ops packet --section all
 ```
 
 By default, `opsTools` uses your installed **Google Chrome, Chromium, Microsoft Edge, or Brave** in headless mode with zero extra Python packages required. You can also install Playwright (`pip install 'opstools[pdf]' && playwright install chromium`) or WeasyPrint (`pip install 'opstools[pdf-weasyprint]'`) and select `--pdf-engine chrome|playwright|weasyprint`.
-
----
-
-## Appendix: Physical Supplies, Sleeve Labels & Car Card Assembly
-
-`opsTools` uses a modern gaming card sleeve system (2.5" x 3.5") that eliminates folded paper pockets, stapling, and tape:
-
-```text
-+-----------------------------------+
-| SP 124089                [XM]     |  <-- Permanent Card Backer (2.5" x 3.5")
-| 40ft Steel Boxcar (Class B-50-24) |      Inside clear sleeve
-| 40ft * 50 Ton * Boxcar Red        |
-+-----------------------------------+
-|                                   |
-|      [ WAYBILL INSERT ]           |  <-- Slipped in and out during ops
-|      Shipper: Butte County Rice   |      (Prototype Waybill, Empty Bill,
-|      Consignee: Golden State Groc |       or Bad Order slip)
-|                                   |
-+-----------------------------------+
-| SP 124089                 [XM]    |  <-- Adhesive Label (Avery Presta 94200)
-+-----------------------------------+      Applied to bottom outside of sleeve
-```
-
-### Recommended Supplies
-
-1. **Clear Card Sleeves (2.5" x 3.5")**:
-   - Standard 2.5" x 3.5" clear plastic trading card sleeves (often called "penny sleeves" or clear deck protectors by **Ultra-PRO**, **BCW**, or **Dragon Shield**).
-   - Clear on both front and back.
-2. **Sleeve Bottom Labels**:
-   - **Template**: **Avery Presta 94200** (or standard **Avery 5160 / 8160** compatible sheets).
-   - **Dimensions**: **1" x 2-5/8"** rectangle labels with 0.1" (7.2pt) rounded corners, arranged in 3 columns of 10 rows (30 labels per 8.5" x 11" sheet).
-   - **Label Material Options**:
-     - **Glossy Clear Labels** (e.g., Avery Presta 94200 Clear / Avery 18660 / 15660): **Highly recommended!** When applied to the bottom front exterior of the clear sleeve, the car marks and AAR badge appear to be printed directly on the sleeve, allowing whatever is behind or inside to show cleanly.
-     - **Matte White Labels** (e.g., Avery 5160 / 8160 / Presta 94200 White): Opaque labels providing high contrast text on the sleeve.
-   - **Text Layout**:
-     - Features a left-aligned, single-spaced car ID in large typewriter text (e.g. `SP 94821` at 19pt) and a right-aligned boxed AAR mechanical badge (e.g. `[XM]`), vertically centered along the bottom edge of the label so it is legible at a glance when cards are filed in staging or caboose boxes.
-3. **Cardstock for Backers**:
-   - 65 lb to 110 lb white cardstock (Letter size 8.5" x 11").
-   - Cut along the dashed hairlines to 2.5" x 3.5" (9 per sheet).
-4. **Waybill & Slip Papers**:
-   - **Loaded Waybills (`ops waybills`)**: Standard 20–24 lb bond paper or 65 lb light cardstock. The bottom margin is kept clear of text, ensuring the sleeve label remains completely visible.
-   - **Empty Car Waybills (`ops empty-bills`)**: Canary / yellow 20–24 lb paper (prototype SP Form 151).
-   - **Bad Order Slips (`ops bad-orders`)**: Coral / pink / salmon paper (prototype SP Form 156).
-
----
-
-### Step-by-Step Assembly
-
-1. **Generate and Print Backers**:
-   ```bash
-   ops cards backer --output output/sleeve_backers.html
-   ```
-   Print on white cardstock (Scale: 100% / Actual Size, Enable Background Graphics). Cut cards out and slip one into each plastic sleeve. This stays in the sleeve permanently.
-
-2. **Generate and Print Sleeve Labels**:
-   ```bash
-   ops cards label --output output/sleeve_labels.html
-   ```
-   - Print onto your Avery Presta 94200 or 5160 label sheet.
-   - *Tip:* Check the **"Print with Alignment Outlines"** toggle in the browser toolbar if you want to test alignment on plain paper before feeding pre-cut label stock into your printer.
-   - Peel each label and stick it across the bottom front of the matching car's sleeve.
-
-3. **Generate and Insert Waybills**:
-   ```bash
-   # Loaded waybills (all together or separated for white vs pink paper)
-   ops waybills --output output/prototype_waybills.html
-   ops waybills --separate-perishable --output output/prototype_waybills.html
-
-   # Empty car bills (canary yellow stock), bad order slips (coral stock), & overlay slips
-   ops empty-bills --output output/empty_car_bills.html
-   ops bad-orders --output output/bad_order_slips.html
-   ops overlays --output output/overlay_slips.html
-   ```
-   Print on bond paper or light cardstock, cut out, and slip into the top opening of the sleeve in front of the backer card. When the car delivers or moves empty, simply swap or cycle the insert!
-
-   - **Printing on Physical Colored Paper Stock**:
-     - **Canary Yellow Paper**: When feeding canary yellow paper for `empty_car_bills.html`, check the **"Pre-colored Canary Paper (Plain Background)"** box in the toolbar so yellow toner isn't printed on yellow paper.
-     - **Coral / Salmon Paper**: When feeding coral paper for `bad_order_slips.html`, check **"Pre-colored Coral Paper (Plain Background)"**.
-     - **Pink Paper for Perishables**: When printing `prototype_waybills_perishable.html` on pink stock, check **"Pre-colored Paper (Plain Background)"** or use the **Pink Paper** button in the waybill toolbar.

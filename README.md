@@ -22,7 +22,7 @@ Every web screen, switch list, waybill card, and PDF packet in **opsTools** is g
 ```text
   layout.yaml  (Stations, Tracks, Industries) ──┐                        ┌──▶ Car Cards & Waybills (2.5"x3.5" & Micro-Mark 2"x3")
   trains.yaml  (Scheduled Trains & Crews)     ──┼──▶ [ opsTools Engine ] ┼──▶ Switch Lists, Audits & Timetables (HTML / --pdf)
-  roster.yaml  (Cars, AAR Types, Spots)       ──┤                        └──▶ Web Screens (Dashboard, Conductor, TrainMaster)
+  roster.yaml  (Cars, AAR Types, Spots)       ──┤                        └──▶ Web Screens (Layouts, Editor, Print, Conductor, TrainMaster)
   traffic.yaml (Waybills, Empties, BOs)       ──┘
 ```
 
@@ -59,7 +59,7 @@ Every web screen, switch list, waybill card, and PDF packet in **opsTools** is g
    ops serve -L my_railroad
    ```
 3. **Open [http://localhost:8000](http://localhost:8000)** in your browser:
-   - The home page lists your layouts: pick one to **Edit**, **Print Paperwork**, or **Export**, or start a new one. On the **Print Paperwork** page (`/print`), use the top **View Filter Bar** to focus on *Gaming Card Sized Waybills*, *Micro-Mark*, or *Operations & Dispatch*.
+   - The home page lists your layouts: pick one to **Edit**, **Print Paperwork**, or **Export ZIP**, or start a new one. On the **Print Paperwork** page (`/print`), use the top **View Filter Bar** to focus on *Gaming Card Sized Waybills*, *Micro-Mark*, or *Operations & Dispatch*.
    - Preview card alignment anytime in the dedicated **Sleeve Simulator** (`/simulator`).
    - Click any **Print** button — your preferences (Label Position, Pre-colored Paper, Rubber Stamps, Duplex Back X/Y offsets) are saved automatically in your browser.
 
@@ -84,11 +84,11 @@ Every web screen, switch list, waybill card, and PDF packet in **opsTools** is g
 
 ## Browser Tools (`ops serve`)
 
-When the local server is running, you have seven interactive web views:
+When the local server is running, you have seven interactive web views (all automatically adapting to your browser's light or dark theme):
 
-- **Layouts (`/`)**: Home page. Cards for every layout in `~/Documents/opsTools/` (with station/train/car counts), built-in examples, **+ New Layout**, and *Open a layout folder elsewhere*. Each card has **Edit**, **Print Paperwork**, and **Export**.
+- **Layouts (`/`)**: Home page. Cards for every layout in `~/Documents/opsTools/` (with station/train/car counts), built-in examples, **+ New Layout**, and *Open a layout folder elsewhere*. Each card has **Edit**, **Print Paperwork**, and **Export ZIP** (downloads the layout's YAML files).
 - **Print Paperwork (`/print`)**: Card system switcher, one-click print links for every form, and **Export Paperwork** (one-click PDF packet in a dated `<Layout>_Paperwork_<date>` folder).
-- **Visual Layout & Traffic Editor (`/editor`)**: Create new railroads in `~/Documents/opsTools/` or switch between existing ones, edit stations, tracks, trains, cars, and waybills in your browser, import CSVs, run `ops validate`, or download OpSIG regions without touching YAML by hand.
+- **Layout & Traffic Editor (`/editor`)**: Edit stations, tracks, trains, cars, and waybills in your browser, import CSVs, run `ops validate`, or download OpSIG regions without touching YAML by hand.
 - **Card Sleeve Simulator (`/simulator`)**: Dedicated 1:1 alignment & overlay reference page for 2.5" × 3.5" gaming card sleeves.
 - **TrainMaster Dashboard (`/trainmaster` or `/tm`)**: Session-wide train completion, yard occupancy, car float trim, and bad-order rip-track holds.
 - **Mobile Conductor (`/conductor`)**: Touch-friendly digital switch list for phones and tablets with large check-off buttons.
