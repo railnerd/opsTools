@@ -455,8 +455,8 @@ Rather than typing out dozens of waybills by hand, you can use the OpSIG industr
 
 ```bash
 ops opsig generate-waybills \
-  --layout opstools/data/layout.yaml \
-  --roster opstools/data/roster.yaml \
+  --layout opstools/sample_layout/layout.yaml \
+  --roster opstools/sample_layout/roster.yaml \
   --per-car 4 \
   --yaml-out output/varied_decks.yaml \
   --output output/varied_waybills.html \

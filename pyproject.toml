@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "opstools"
 version = "0.1.0"
-description = "Model Railroad Operations Tools: Tony Thompson Baseball Card Sleeves & Prototypical Switch Lists"
+description = "Model Railroad Operations Tools: Gaming Card Sized Waybills & Prototypical Switch Lists"
 authors = [{ name = "Model Railroad Ops Team" }]
 license = "MIT"
 readme = "README.md"

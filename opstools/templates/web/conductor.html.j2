@@ -394,12 +394,14 @@
 </div>
 
 <script>
+  const trainId = {{ sheet.train_id | tojson }};
+  const storageKey = 'completed_moves_' + trainId;
   const totalMoves = {{ sheet.moves|length }};
   let completedMoves = new Set();
 
   // Load from localStorage if present
   try {
-    const saved = localStorage.getItem('opstools_completed_moves');
+    const saved = localStorage.getItem(storageKey);
     if (saved) {
       completedMoves = new Set(JSON.parse(saved));
       completedMoves.forEach(seq => {
@@ -437,7 +439,7 @@
 
   function saveState() {
     try {
-      localStorage.setItem('opstools_completed_moves', JSON.stringify(Array.from(completedMoves)));
+      localStorage.setItem(storageKey, JSON.stringify(Array.from(completedMoves)));
     } catch (e) {}
   }
 

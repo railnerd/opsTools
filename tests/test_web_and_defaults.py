@@ -506,3 +506,93 @@ def test_home_page_lists_layouts_and_nav(base_url):
     assert data["ok"] is True
     assert data["summaries"]["__sample__"]["ok"] is True
     assert data["summaries"]["__sample__"]["stations"] > 0
+
+
+def test_conductor_storage_key_matches_trainmaster(base_url):
+    with urllib.request.urlopen(base_url + "/conductor") as resp:
+        cond_html = resp.read().decode("utf-8")
+    with urllib.request.urlopen(base_url + "/trainmaster") as resp:
+        tm_html = resp.read().decode("utf-8")
+    assert "const storageKey = 'completed_moves_' + trainId;" in cond_html
+    assert "const storageKey = 'completed_moves_' + trainId;" in tm_html
+
+
+def test_editor_save_preserves_overlay_slips(tmp_path):
+    import json as _json
+    from pathlib import Path
+    import shutil
+    import yaml
+
+    ws = tmp_path / "ws"
+    ws.mkdir()
+    for fn in ("layout.yaml", "roster.yaml", "traffic.yaml", "trains.yaml"):
+        shutil.copyfile(Path("opstools/templates/examples/alameda_shelf") / fn, ws / fn)
+
+    traffic_path = ws / "traffic.yaml"
+    tdata = yaml.safe_load(traffic_path.read_text(encoding="utf-8")) or {}
+    tdata["overlay_slips"] = [
+        {
+            "slip_type": "hold",
+            "station": "Alameda",
+            "track": "Team Track",
+            "reason": "Awaiting release",
+        }
+    ]
+    traffic_path.write_text(yaml.safe_dump(tdata, sort_keys=False), encoding="utf-8")
+
+    old_paths = dict(server.CONFIGURED_PATHS)
+    try:
+        server.CONFIGURED_PATHS.update(
+            {"layout_dir": str(ws), "layout": None, "trains": None, "roster": None, "traffic": None}
+        )
+        server.clear_app_data_cache()
+        with server.ThreadingOpsServer(("127.0.0.1", 0), server.OpsHttpHandler) as httpd:
+            port = httpd.server_address[1]
+            t = threading.Thread(target=httpd.serve_forever, daemon=True)
+            t.start()
+            try:
+                layout_data = yaml.safe_load((ws / "layout.yaml").read_text(encoding="utf-8"))
+                trains_data = yaml.safe_load((ws / "trains.yaml").read_text(encoding="utf-8"))
+                layout_data["trains"] = trains_data.get("trains", [])
+                cars_data = yaml.safe_load((ws / "roster.yaml").read_text(encoding="utf-8"))["cars"]
+                payload = {
+                    "layout": layout_data,
+                    "cars": cars_data,
+                    "waybills": tdata.get("waybills", []),
+                    "empty_cars": tdata.get("empty_cars", []),
+                    "bad_orders": tdata.get("bad_orders", []),
+                }
+                req = urllib.request.Request(
+                    f"http://127.0.0.1:{port}/api/editor/save",
+                    data=_json.dumps(payload).encode("utf-8"),
+                    headers={"Content-Type": "application/json"},
+                    method="POST",
+                )
+                with urllib.request.urlopen(req) as resp:
+                    assert _json.loads(resp.read().decode("utf-8"))["ok"] is True
+
+                saved_traffic = yaml.safe_load(traffic_path.read_text(encoding="utf-8"))
+                assert len(saved_traffic.get("overlay_slips", [])) == 1
+                assert saved_traffic["overlay_slips"][0]["station"] == "Alameda"
+            finally:
+                httpd.shutdown()
+    finally:
+        server.CONFIGURED_PATHS.update(old_paths)
+        server.clear_app_data_cache()
+
+
+def test_oversized_json_body_rejected(base_url):
+    import http.client
+    import json as _json
+
+    host, port = base_url.replace("http://", "").split(":")
+    conn = http.client.HTTPConnection(host, int(port), timeout=5)
+    conn.putrequest("POST", "/api/editor/validate")
+    conn.putheader("Content-Type", "application/json")
+    conn.putheader("Content-Length", str(server.MAX_JSON_BODY_BYTES + 1))
+    conn.endheaders()
+    resp = conn.getresponse()
+    body = _json.loads(resp.read().decode("utf-8"))
+    conn.close()
+    assert resp.status == 400
+    assert body["ok"] is False

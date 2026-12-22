@@ -13,7 +13,7 @@ The OpSIG database is divided into four regional tab-separated files (`~10,000` 
 | `sth` | `OpSigSTH.txt` | VA, NC, SC, GA, FL, AL, MS, KY, TN, WV, MO, AR, LA, TX, OK, KS, plus Mexico (`MX`) |
 | `wst` | `OpSigWST.txt` | WA, OR, ID, MT, WY, AK, CO, NM, UT, AZ, NV, CA, plus all of Canada |
 
-> **Note:** `opsTools` comes bundled with a starter 1950s dataset ([`sample_opsig_db.txt`](opstools/data/sample_opsig_db.txt)) so you can test `ops opsig` commands immediately offline before downloading the full regional files.
+> **Note:** `opsTools` comes bundled with a starter 1950s dataset ([`sample_opsig_db.txt`](../opstools/sample_layout/sample_opsig_db.txt)) so you can test `ops opsig` commands immediately offline before downloading the full regional files.
 
 ---
 

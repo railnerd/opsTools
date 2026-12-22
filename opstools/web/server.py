@@ -3,7 +3,6 @@ import io
 import json
 import re
 import shutil
-import socketserver
 import subprocess
 import sys
 import threading
@@ -126,8 +125,15 @@ CONFIGURED_PATHS = {
     "traffic": None,
 }
 
+MAX_JSON_BODY_BYTES = 10 * 1024 * 1024  # 10 MB cap on API JSON payloads
+
 _CACHE_LOCK = threading.Lock()
 _APP_DATA_CACHE = {"key": None, "data": None}
+
+
+def _get_configured_paths_snapshot() -> dict:
+    with _CACHE_LOCK:
+        return dict(CONFIGURED_PATHS)
 
 
 class _LazyAppData(dict):
@@ -197,15 +203,16 @@ def resolve_writable_paths():
     Determines where Web Editor saves should write layout.yaml, trains.yaml,
     roster.yaml, and traffic.yaml without dirtying the bundled sample_layout in the git repo.
     """
+    cfg = _get_configured_paths_snapshot()
     l_path, r_path, t_path = resolve_layout_files(
-        layout_dir=CONFIGURED_PATHS.get("layout_dir"),
-        layout_file=CONFIGURED_PATHS.get("layout"),
-        roster_file=CONFIGURED_PATHS.get("roster"),
-        traffic_file=CONFIGURED_PATHS.get("traffic"),
+        layout_dir=cfg.get("layout_dir"),
+        layout_file=cfg.get("layout"),
+        roster_file=cfg.get("roster"),
+        traffic_file=cfg.get("traffic"),
     )
 
     if (
-        CONFIGURED_PATHS.get("layout_dir") is None
+        cfg.get("layout_dir") is None
         and (is_inside_repo(l_path) or is_inside_repo(r_path) or is_inside_repo(t_path))
     ):
         ws_dir = get_default_workspace_dir()  # created lazily on first save
@@ -223,7 +230,7 @@ def resolve_writable_paths():
         return p.parent / default_name
 
     l_out = _to_yaml_path(l_path, "layout.yaml")
-    explicit_trains = CONFIGURED_PATHS.get("trains")
+    explicit_trains = cfg.get("trains")
     if explicit_trains and Path(explicit_trains).suffix.lower() in (".yaml", ".yml"):
         tr_out = Path(explicit_trains).expanduser().resolve()
     else:
@@ -283,20 +290,21 @@ def _get_opsig_cache_status() -> dict:
 
 
 def load_app_data():
+    cfg = _get_configured_paths_snapshot()
     layout_path, roster_path, traffic_path = resolve_layout_files(
-        layout_dir=CONFIGURED_PATHS.get("layout_dir"),
-        layout_file=CONFIGURED_PATHS.get("layout"),
-        roster_file=CONFIGURED_PATHS.get("roster"),
-        traffic_file=CONFIGURED_PATHS.get("traffic"),
+        layout_dir=cfg.get("layout_dir"),
+        layout_file=cfg.get("layout"),
+        roster_file=cfg.get("roster"),
+        traffic_file=cfg.get("traffic"),
     )
-    trains_path = resolve_trains_file(layout_path, CONFIGURED_PATHS.get("trains"))
+    trains_path = resolve_trains_file(layout_path, cfg.get("trains"))
     cache_key = _build_cache_key(layout_path, roster_path, traffic_path, trains_path=trains_path)
     with _CACHE_LOCK:
         if _APP_DATA_CACHE["key"] == cache_key and _APP_DATA_CACHE["data"] is not None:
             return _APP_DATA_CACHE["data"]
 
     cars = load_roster_file(roster_path)
-    layout = load_layout_file(layout_path, trains_file=CONFIGURED_PATHS.get("trains"))
+    layout = load_layout_file(layout_path, trains_file=cfg.get("trains"))
     traffic = load_traffic_bundle(traffic_path)
     waybills = traffic["waybills"]
     empty_cars = traffic["empty_cars"]
@@ -395,6 +403,12 @@ class OpsHttpHandler(http.server.BaseHTTPRequestHandler):
             elif path == "/api/workspaces/summaries":
                 self._send_json(self._build_summaries_payload())
             elif path == "/api/workspaces/export-zip":
+                if not self._is_loopback_client():
+                    self._send_json(
+                        {"ok": False, "error": "This action is only allowed from localhost."},
+                        status=403,
+                    )
+                    return
                 self._handle_workspace_export_zip(query)
             elif path in ("/editor", "/builder", "/setup"):
                 self._serve_editor(env, data)
@@ -733,7 +747,17 @@ class OpsHttpHandler(http.server.BaseHTTPRequestHandler):
         else:
             self.send_error(404, f"Unknown export file: {filename}")
 
+    def _is_loopback_client(self) -> bool:
+        client_ip = (self.client_address[0] if self.client_address else "") or ""
+        return client_ip in ("127.0.0.1", "::1", "::ffff:127.0.0.1")
+
     def do_POST(self):
+        if not self._is_loopback_client():
+            self._send_json(
+                {"ok": False, "error": "This action is only allowed from localhost."},
+                status=403,
+            )
+            return
         parsed = urlparse(self.path)
         path = parsed.path.rstrip("/") or "/"
         try:
@@ -774,6 +798,8 @@ class OpsHttpHandler(http.server.BaseHTTPRequestHandler):
             length = int(self.headers.get("Content-Length", "0"))
         except ValueError:
             length = 0
+        if length < 0 or length > MAX_JSON_BODY_BYTES:
+            raise ValueError(f"Request body exceeds maximum allowed size ({MAX_JSON_BODY_BYTES} bytes).")
         raw = self.rfile.read(length) if length > 0 else b"{}"
         try:
             parsed = json.loads(raw.decode("utf-8"))
@@ -827,30 +853,46 @@ class OpsHttpHandler(http.server.BaseHTTPRequestHandler):
             yaml.safe_dump({"cars": [c.model_dump(exclude_none=True, mode="json") for c in cars_objs]}, sort_keys=False),
             encoding="utf-8",
         )
+        existing_overlay_slips = []
+        if "overlay_slips" in body:
+            existing_overlay_slips = body.get("overlay_slips") or []
+        elif t_out.exists():
+            try:
+                existing_overlay_slips = [
+                    o.model_dump(exclude_none=True, mode="json")
+                    for o in (load_traffic_bundle(t_out).get("overlay_slips") or [])
+                ]
+            except Exception:
+                existing_overlay_slips = []
+
         traffic_payload = {
             "waybills": [w.model_dump(exclude_none=True, mode="json") for w in wb_objs],
             "empty_cars": [e.model_dump(exclude_none=True, mode="json") for e in eb_objs],
             "bad_orders": [b.model_dump(exclude_none=True, mode="json") for b in bo_objs],
         }
+        if existing_overlay_slips:
+            traffic_payload["overlay_slips"] = existing_overlay_slips
         t_out.write_text(yaml.safe_dump(traffic_payload, sort_keys=False), encoding="utf-8")
 
-        if used_user_ws:
-            CONFIGURED_PATHS["layout_dir"] = str(l_out.parent)
-            CONFIGURED_PATHS["layout"] = None
-            CONFIGURED_PATHS["trains"] = None
-            CONFIGURED_PATHS["roster"] = None
-            CONFIGURED_PATHS["traffic"] = None
-            set_last_active_layout_dir(l_out.parent)
-        else:
-            if CONFIGURED_PATHS.get("layout") is not None:
-                CONFIGURED_PATHS["layout"] = str(l_out)
-            if CONFIGURED_PATHS.get("trains") is not None:
-                CONFIGURED_PATHS["trains"] = str(tr_out)
-            if CONFIGURED_PATHS.get("roster") is not None:
-                CONFIGURED_PATHS["roster"] = str(r_out)
-            if CONFIGURED_PATHS.get("traffic") is not None:
-                CONFIGURED_PATHS["traffic"] = str(t_out)
-        clear_app_data_cache()
+        with _CACHE_LOCK:
+            if used_user_ws:
+                CONFIGURED_PATHS["layout_dir"] = str(l_out.parent)
+                CONFIGURED_PATHS["layout"] = None
+                CONFIGURED_PATHS["trains"] = None
+                CONFIGURED_PATHS["roster"] = None
+                CONFIGURED_PATHS["traffic"] = None
+                set_last_active_layout_dir(l_out.parent)
+            else:
+                if CONFIGURED_PATHS.get("layout") is not None:
+                    CONFIGURED_PATHS["layout"] = str(l_out)
+                if CONFIGURED_PATHS.get("trains") is not None:
+                    CONFIGURED_PATHS["trains"] = str(tr_out)
+                if CONFIGURED_PATHS.get("roster") is not None:
+                    CONFIGURED_PATHS["roster"] = str(r_out)
+                if CONFIGURED_PATHS.get("traffic") is not None:
+                    CONFIGURED_PATHS["traffic"] = str(t_out)
+            _APP_DATA_CACHE["key"] = None
+            _APP_DATA_CACHE["data"] = None
 
         self._send_json(
             {
@@ -980,7 +1022,7 @@ class OpsHttpHandler(http.server.BaseHTTPRequestHandler):
         summaries = {"__sample__": summarize_layout_dir(SAMPLE_LAYOUT_DIR)}
         for w in list_user_layouts():
             summaries[str(w["path"])] = summarize_layout_dir(w["path"])
-        active = CONFIGURED_PATHS.get("layout_dir")
+        active = _get_configured_paths_snapshot().get("layout_dir")
         if active and str(Path(active).resolve()) not in summaries and not is_inside_repo(active):
             summaries[str(Path(active).resolve())] = summarize_layout_dir(active)
         return {"ok": True, "summaries": summaries}
@@ -1042,11 +1084,12 @@ class OpsHttpHandler(http.server.BaseHTTPRequestHandler):
 
     @staticmethod
     def _build_workspaces_payload() -> dict:
+        cfg = _get_configured_paths_snapshot()
         l_path, _, _ = resolve_layout_files(
-            layout_dir=CONFIGURED_PATHS.get("layout_dir"),
-            layout_file=CONFIGURED_PATHS.get("layout"),
-            roster_file=CONFIGURED_PATHS.get("roster"),
-            traffic_file=CONFIGURED_PATHS.get("traffic"),
+            layout_dir=cfg.get("layout_dir"),
+            layout_file=cfg.get("layout"),
+            roster_file=cfg.get("roster"),
+            traffic_file=cfg.get("traffic"),
         )
         active_dir = str(l_path.parent.resolve())
         active_is_sample = is_inside_repo(l_path)
@@ -1085,23 +1128,28 @@ class OpsHttpHandler(http.server.BaseHTTPRequestHandler):
     def _handle_workspace_select(self, body: dict):
         target = str(body.get("path") or "").strip()
         if not target or target == "__sample__":
-            CONFIGURED_PATHS["layout_dir"] = None
-            CONFIGURED_PATHS["layout"] = None
-            CONFIGURED_PATHS["trains"] = None
-            CONFIGURED_PATHS["roster"] = None
-            CONFIGURED_PATHS["traffic"] = None
+            with _CACHE_LOCK:
+                CONFIGURED_PATHS["layout_dir"] = None
+                CONFIGURED_PATHS["layout"] = None
+                CONFIGURED_PATHS["trains"] = None
+                CONFIGURED_PATHS["roster"] = None
+                CONFIGURED_PATHS["traffic"] = None
+                _APP_DATA_CACHE["key"] = None
+                _APP_DATA_CACHE["data"] = None
             set_last_active_layout_dir(None)
         else:
             p = Path(target).expanduser().resolve()
             if not p.is_dir() or not has_layout_file(p):
                 raise ValueError(f"Workspace directory '{target}' does not contain a layout file.")
-            CONFIGURED_PATHS["layout_dir"] = str(p)
-            CONFIGURED_PATHS["layout"] = None
-            CONFIGURED_PATHS["trains"] = None
-            CONFIGURED_PATHS["roster"] = None
-            CONFIGURED_PATHS["traffic"] = None
+            with _CACHE_LOCK:
+                CONFIGURED_PATHS["layout_dir"] = str(p)
+                CONFIGURED_PATHS["layout"] = None
+                CONFIGURED_PATHS["trains"] = None
+                CONFIGURED_PATHS["roster"] = None
+                CONFIGURED_PATHS["traffic"] = None
+                _APP_DATA_CACHE["key"] = None
+                _APP_DATA_CACHE["data"] = None
             set_last_active_layout_dir(p)
-        clear_app_data_cache()
         self._send_json(self._build_workspaces_payload())
 
     def _handle_workspace_create(self, body: dict):
@@ -1109,12 +1157,14 @@ class OpsHttpHandler(http.server.BaseHTTPRequestHandler):
         sample = bool(body.get("sample", False))
         template = body.get("template")
         new_dir = create_user_layout(name=name, sample=sample, template=template)
-        CONFIGURED_PATHS["layout_dir"] = str(new_dir)
-        CONFIGURED_PATHS["layout"] = None
-        CONFIGURED_PATHS["trains"] = None
-        CONFIGURED_PATHS["roster"] = None
-        CONFIGURED_PATHS["traffic"] = None
-        clear_app_data_cache()
+        with _CACHE_LOCK:
+            CONFIGURED_PATHS["layout_dir"] = str(new_dir)
+            CONFIGURED_PATHS["layout"] = None
+            CONFIGURED_PATHS["trains"] = None
+            CONFIGURED_PATHS["roster"] = None
+            CONFIGURED_PATHS["traffic"] = None
+            _APP_DATA_CACHE["key"] = None
+            _APP_DATA_CACHE["data"] = None
         payload = self._build_workspaces_payload()
         payload["created_path"] = str(new_dir)
         payload["created_name"] = new_dir.name
@@ -1423,8 +1473,9 @@ def run_server(
             print(f"Traffic File:     {traffic}")
         print("-------------------------------------------------------")
         print("INTERACTIVE SCREENS:")
-        print(f"  Web Dashboard:    http://{display_host}:{port}/")
+        print(f"  Layouts Home:     http://{display_host}:{port}/")
         print(f"  Layout Editor:    http://{display_host}:{port}/editor")
+        print(f"  Print Paperwork:  http://{display_host}:{port}/print")
         print(f"  TrainMaster:      http://{display_host}:{port}/trainmaster")
         print(f"  Mobile Conductor: http://{display_host}:{port}/conductor")
         print(f"  Layout Topology:  http://{display_host}:{port}/topology  (SVG: /topology?format=svg)")

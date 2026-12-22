@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import warnings
 from typing import List, Tuple
 
 from opstools.engine.ops_engine import OpsEngine
@@ -72,8 +73,8 @@ def build_session_packet_items(
         try:
             yard_sheet = engine.generate_yard_list()
             items.append(("Yardmaster Classification Sheet", "02_yard_list", render_yard_list(yard_sheet)))
-        except Exception:
-            pass
+        except Exception as exc:
+            warnings.warn(f"Skipping yard list in packet: {exc}", RuntimeWarning, stacklevel=2)
         inv_sheet = engine.generate_inventory_audit()
         items.append(("Layout Car Inventory Audit", "03_inventory_audit", render_inventory_sheet(inv_sheet)))
         pairs_sheet = engine.generate_pairs_list()

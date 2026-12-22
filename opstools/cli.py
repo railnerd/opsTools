@@ -5,12 +5,8 @@ from pathlib import Path
 from typing import Optional
 import yaml
 
-from opstools.models.roster import Car
 from opstools.models.layout import Layout
 from opstools.models.waybill import (
-    WaybillRecord,
-    EmptyCarRecord,
-    BadOrderRecord,
     default_overlay_slips,
     default_mow_waybills,
     build_weigh_slips,
