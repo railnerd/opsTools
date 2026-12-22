@@ -447,6 +447,11 @@ def _reverse_route(route: str) -> str:
     return f"{route} (Return)"
 
 
+def is_tank_car_aar(aar_type: Optional[str]) -> bool:
+    """Return True if an AAR car type designates a tank car (TM, TA, TL, TP, TMI, etc.)."""
+    return (aar_type or "").strip().upper().startswith("T")
+
+
 def build_four_cycle_waybills(waybills: List[WaybillRecord]) -> List[Dict[str, Any]]:
     """
     Builds a 4-cycle waybill dataset (Moves 1-4) for each input WaybillRecord.
@@ -486,17 +491,22 @@ def build_four_cycle_waybills(waybills: List[WaybillRecord]) -> List[Dict[str, A
             commodity=wb.commodity,
             special_instructions=wb.special_instructions,
         )
+        is_tank = is_tank_car_aar(wb.car_aar_type)
         move2 = WaybillCycle(
             cycle_number=2,
             is_empty=True,
             origin_station=wb.destination_station,
             shipper=wb.consignee,
             destination_station=alt_wb.origin_station,
-            destination_track="Loading Track",
+            destination_track="Tank Return / Refinery" if is_tank else "Loading Track",
             consignee=alt_wb.shipper,
             route=_reverse_route(wb.route),
-            commodity="EMPTY — FOR LOADING",
-            special_instructions="Spot empty car for outbound loading.",
+            commodity=f"EMPTY TANK CAR (LAST: {wb.commodity})" if is_tank else "EMPTY — FOR LOADING",
+            special_instructions=(
+                "DANGEROUS EMPTY — Reverse route (record rights). Retain DANGEROUS EMPTY placards."
+                if is_tank
+                else "Spot empty car for outbound loading."
+            ),
         )
         move3 = WaybillCycle(
             cycle_number=3,
@@ -516,11 +526,15 @@ def build_four_cycle_waybills(waybills: List[WaybillRecord]) -> List[Dict[str, A
             origin_station=alt_wb.destination_station,
             shipper=alt_wb.consignee,
             destination_station=wb.origin_station,
-            destination_track="Loading / Home Route",
+            destination_track="Tank Return / Home" if is_tank else "Loading / Home Route",
             consignee=wb.shipper,
             route=_reverse_route(alt_wb.route),
-            commodity="EMPTY — HOME ROUTE",
-            special_instructions="Return empty via reverse route under Car Service Rules.",
+            commodity=f"EMPTY TANK CAR (LAST: {alt_wb.commodity})" if is_tank else "EMPTY — HOME ROUTE",
+            special_instructions=(
+                "DANGEROUS EMPTY — Reverse route (record rights). Retain DANGEROUS EMPTY placards."
+                if is_tank
+                else "Return empty via reverse route under Car Service Rules."
+            ),
         )
         results.append({"waybill": wb, "cycles": [move1, move2, move3, move4]})
 

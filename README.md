@@ -22,16 +22,16 @@ Every web screen, switch list, waybill card, and PDF packet in **opsTools** is g
 ```text
   layout.yaml  (Stations, Tracks, Industries) ──┐                        ┌──▶ Car Cards & Waybills (2.5"x3.5" & Micro-Mark 2"x3")
   trains.yaml  (Scheduled Trains & Crews)     ──┼──▶ [ opsTools Engine ] ┼──▶ Switch Lists, Audits & Timetables (HTML / --pdf)
-  roster.yaml  (Cars, AAR Types, Spots)       ──┤                        └──▶ Web Screens (Layouts, Editor, Print, Conductor, TrainMaster)
+  roster.yaml  (Cars, AAR Types, Spots)       ──┤                        └──▶ Web Screens (Layouts, Editor, Waybills, Switch Lists, Dispatch, Topology)
   traffic.yaml (Waybills, Empties, BOs)       ──┘
 ```
 
 | File | Role | What It Contains | What It Drives |
 | :--- | :--- | :--- | :--- |
 | **`layout.yaml`** | *The Railroad* | Railroad name, era/date, stations, tracks & industries (capacities, AAR types, staging/car floats) | Topology diagrams, Yard/Staging/Float sheets, Inventory Audits, and physical track capacities |
-| **`trains.yaml`** | *The Operating Lineup* | Scheduled trains, numbers, engines, cabooses, crews, directions, times, and station routes *(legacy inline `trains:` in `layout.yaml` is also supported)* | Employee Timetables, Dispatcher Train Sheets, Switch List routing, and Mobile Conductor views |
+| **`trains.yaml`** | *The Operating Lineup* | Scheduled trains, numbers, engines, cabooses, crews, directions, times, and station routes *(legacy inline `trains:` in `layout.yaml` is also supported)* | Employee Timetables, Dispatcher Train Sheets, and Switch List routing |
 | **`roster.yaml`** | *The Rolling Stock* | Freight cars and cabooses (reporting marks, numbers, AAR types, lengths, home roads, and current spotted locations) | Avery 94200 Sleeve Labels, Caboose Cards, Inventory Audits, and car matching on switch lists |
-| **`traffic.yaml`** | *The Shipments* | Loaded freight waybills (shipper, consignee, commodity, route, weights, stamps), SP Form 151 Empty Car Bills, Form 156 Bad Orders, and Overlay Slips | Gaming Card & Micro-Mark Waybills, Special Slips, Agent's Pairs List, and every pickup/setout move on Switch Lists & Mobile Conductor |
+| **`traffic.yaml`** | *The Shipments* | Loaded freight waybills (shipper, consignee, commodity, route, weights, stamps), SP Form 151 Empty Car Bills, Form 156 Bad Orders, and Overlay Slips | Gaming Card & Micro-Mark Waybills, Special Slips, Agent's Pairs List, and every pickup/setout move on Switch Lists |
 
 **The 3-step workflow (without hand-editing traffic):**
 1. Define your **`layout.yaml`**, **`trains.yaml`**, and **`roster.yaml`** (via `/editor`, CSV spreadsheets, or YAML).
@@ -59,7 +59,7 @@ Every web screen, switch list, waybill card, and PDF packet in **opsTools** is g
    ops serve -L my_railroad
    ```
 3. **Open [http://localhost:8000](http://localhost:8000)** in your browser:
-   - The home page lists your layouts: pick one to **Edit**, **Print Paperwork**, or **Export ZIP**, or start a new one. On the **Print Paperwork** page (`/print`), use the top **View Filter Bar** to focus on *Gaming Card Sized Waybills*, *Micro-Mark*, or *Operations & Dispatch*.
+   - The home page lists your layouts: pick one to **Edit**, open **Waybills** or **Switch Lists**, or **Export ZIP**, or start a new one. On the **Waybills** page (`/waybills`), use the top **View Filter Bar** to focus on *Gaming Card Sized Waybills* or *Micro-Mark*.
    - Preview card alignment anytime in the dedicated **Sleeve Simulator** (`/simulator`).
    - Click any **Print** button — your preferences (Label Position, Pre-colored Paper, Rubber Stamps, Duplex Back X/Y offsets) are saved automatically in your browser.
 
@@ -69,6 +69,7 @@ Every web screen, switch list, waybill card, and PDF packet in **opsTools** is g
 
 | Guide | Best For |
 | :--- | :--- |
+| **[Introduction to opsTools](docs/INTRODUCTION.md)** | What opsTools does and how it turns your layout into session paperwork |
 | **[Installation Guide](docs/INSTALL.md)** | First-time setup: global `pipx` / `uv`, Windows PowerShell, and macOS/Linux |
 | **[Small Shelf Layout Tutorial](docs/SHELF_LAYOUT_TUTORIAL.md)** | New users with a 1' × 8' switching lead (step-by-step from blank folder to Session #1) |
 | **[Car Cards, Supplies & Printing](docs/CAR_CARDS_AND_PRINTING.md)** | Choosing Gaming Card Sized Waybills vs. Micro-Mark pockets, shopping list, trimming, and duplex calibration |
@@ -86,12 +87,12 @@ Every web screen, switch list, waybill card, and PDF packet in **opsTools** is g
 
 When the local server is running, you have seven interactive web views (all automatically adapting to your browser's light or dark theme):
 
-- **Layouts (`/`)**: Home page. Cards for every layout in `~/Documents/opsTools/` (with station/train/car counts), built-in examples, **+ New Layout**, and *Open a layout folder elsewhere*. Each card has **Edit**, **Print Paperwork**, and **Export ZIP** (downloads the layout's YAML files).
-- **Print Paperwork (`/print`)**: Card system switcher, one-click print links for every form, and **Export Paperwork** (one-click PDF packet in a dated `<Layout>_Paperwork_<date>` folder).
+- **Layouts (`/`)**: Home page. Cards for every layout in `~/Documents/opsTools/` (with station/train/car counts), built-in examples, **+ New Layout**, and *Open a layout folder elsewhere*. Each card has **Edit**, **Waybills**, **Switch Lists**, and **Export ZIP** (downloads the layout's YAML files).
+- **Waybills (`/waybills`, alias `/print`)**: Gaming Card Sized & Micro-Mark waybills, sleeve labels, bad orders, overlays, rolling stock roster snapshot, and **Export Paperwork** (one-click PDF packet in a dated `<Layout>_Paperwork_<date>` folder).
+- **Switch Lists (`/switchlists`)**: Conductor's Switch Lists (Form 2603), Yardmaster's Classification Sheet (Form 2605), Car Inventory Audit (Form 2608), Agent's Pairs List (Form 2612), Active Staging (Form 2610), and Car Float Manifest (Form 3201).
+- **Dispatch (`/dispatch`)**: Employee Timetable (ETT No. 154), Dispatcher's Train Sheet (Form 2611), Form 19 Train Order pads, Clearance Card Form A, and Track Warrants (GCOR Rule 14).
 - **Layout & Traffic Editor (`/editor`)**: Edit stations, tracks, trains, cars, and waybills in your browser, import CSVs, run `ops validate`, or download OpSIG regions without touching YAML by hand.
 - **Card Sleeve Simulator (`/simulator`)**: Dedicated 1:1 alignment & overlay reference page for 2.5" × 3.5" gaming card sleeves.
-- **TrainMaster Dashboard (`/trainmaster` or `/tm`)**: Session-wide train completion, yard occupancy, car float trim, and bad-order rip-track holds.
-- **Mobile Conductor (`/conductor`)**: Touch-friendly digital switch list for phones and tablets with large check-off buttons.
 - **Layout Topology (`/topology`)**: Auto-generated schematic track chart (`?format=svg` also supported).
 
 ---

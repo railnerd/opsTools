@@ -233,3 +233,60 @@ def test_opsig_slotted_dataclass_and_streaming_loader(tmp_path):
     loaded = load_opsig_file(tsv_file)
     assert len(loaded) == 1
     assert loaded[0].industry_name == "Café Mill"
+
+
+def test_empty_tank_car_uses_freight_waybill_not_empty_bill():
+    from opstools.models.layout import Layout, Station, Track, TrackType
+    from opstools.models.roster import Car
+    from opstools.importers.opsig import generate_traffic_from_opsig
+
+    layout = Layout(
+        railroad_name="Southern Pacific",
+        stations=[
+            Station(
+                name="Guadalupe",
+                order=1,
+                tracks=[
+                    Track(
+                        name="Oil Spur",
+                        track_type=TrackType.INDUSTRY,
+                        capacity_cars=2,
+                        industry_name="Union Oil",
+                        commodities_received=["Fuel Oil"],
+                    ),
+                    Track(
+                        name="Interchange",
+                        track_type=TrackType.INTERCHANGE,
+                        capacity_cars=4,
+                        connecting_railroads=["ATSF"],
+                    ),
+                ],
+            )
+        ],
+    )
+    tank = Car(reporting_marks="GATX", car_number="28415", aar_type="TM", length=38, home_road="GATX")
+    opsig_recs = [
+        OpSigIndustry(
+            era="1953",
+            industry_name="Avon Refinery",
+            city="Avon",
+            state="CA",
+            railroad="SP",
+            direction="S",
+            commodity="Fuel Oil",
+        )
+    ]
+
+    bundle = generate_traffic_from_opsig(
+        layout=layout,
+        opsig_records=opsig_recs,
+        cars=[tank],
+        per_car=3,
+        include_empty=True,
+        seed=42,
+    )
+    assert bundle["empty_cars"] == []
+    mt_wbs = [w for w in bundle["waybills"] if "EMPTY TANK CAR" in w.commodity]
+    assert len(mt_wbs) == 1
+    assert "DANGEROUS EMPTY" in mt_wbs[0].stamps
+    assert "DANGEROUS EMPTY" in (mt_wbs[0].special_instructions or "")

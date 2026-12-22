@@ -395,10 +395,18 @@ class OpsHttpHandler(http.server.BaseHTTPRequestHandler):
 
             if path == "/":
                 self._send_html(self._with_nav(env.get_template("home.html.j2").render(), path))
-            elif path in ("/print", "/paperwork"):
-                template = env.get_template("print.html.j2")
+            elif path in ("/waybills", "/print", "/paperwork"):
+                template = env.get_template("waybills.html.j2")
                 html = template.render(**data)
-                self._send_html(self._with_nav(html, "/print"))
+                self._send_html(self._with_nav(html, "/waybills"))
+            elif path in ("/switchlists", "/ops"):
+                template = env.get_template("switchlists.html.j2")
+                html = template.render(**data)
+                self._send_html(self._with_nav(html, "/switchlists"))
+            elif path == "/dispatch":
+                template = env.get_template("dispatch.html.j2")
+                html = template.render(**data)
+                self._send_html(self._with_nav(html, "/dispatch"))
             elif path == "/api/workspaces/summaries":
                 self._send_json(self._build_summaries_payload())
             elif path == "/api/workspaces/export-zip":
@@ -431,26 +439,6 @@ class OpsHttpHandler(http.server.BaseHTTPRequestHandler):
             elif path.startswith("/export/"):
                 filename = path[len("/export/"):]
                 self._handle_export(filename, data)
-            elif path in ("/trainmaster", "/tm"):
-                template = env.get_template("trainmaster.html.j2")
-                tm_ctx = {
-                    **data,
-                    "all_sheets": data["all_sheets"],
-                    "yard_sheet": data["yard_sheet"],
-                    "float_manifest": data["float_manifest"],
-                    "mole_sheet": data["mole_sheet"],
-                }
-                html = template.render(**tm_ctx)
-                self._send_html(self._with_nav(html, "/trainmaster"))
-            elif path == "/conductor":
-                train_name = query.get("train", [None])[0]
-                if train_name:
-                    conductor_sheet = data["engine"].generate_switch_list(train_id=train_name)
-                else:
-                    conductor_sheet = data["sheet"]
-                template = env.get_template("conductor.html.j2")
-                html = template.render(sheet=conductor_sheet, trains=data["trains"])
-                self._send_html(self._with_nav(html, "/conductor"))
             elif path == "/print/labels":
                 label_pos = query.get("label_position", query.get("label", ["top"]))[0].lower()
                 html = render_sleeve_labels(data["cars"], label_position=label_pos)
@@ -1037,10 +1025,10 @@ class OpsHttpHandler(http.server.BaseHTTPRequestHandler):
         items = [
             ("/", "Layouts"),
             ("/editor", "Edit Layout"),
-            ("/print", "Print Paperwork"),
+            ("/waybills", "Waybills"),
+            ("/switchlists", "Switch Lists"),
+            ("/dispatch", "Dispatch"),
             ("/topology", "Topology"),
-            ("/trainmaster", "TrainMaster"),
-            ("/conductor", "Conductor"),
             ("/simulator", "Sleeve Simulator"),
         ]
         links = "".join(
@@ -1472,9 +1460,9 @@ def run_server(
         print("INTERACTIVE SCREENS:")
         print(f"  Layouts Home:     http://{display_host}:{port}/")
         print(f"  Layout Editor:    http://{display_host}:{port}/editor")
-        print(f"  Print Paperwork:  http://{display_host}:{port}/print")
-        print(f"  TrainMaster:      http://{display_host}:{port}/trainmaster")
-        print(f"  Mobile Conductor: http://{display_host}:{port}/conductor")
+        print(f"  Waybills:         http://{display_host}:{port}/waybills")
+        print(f"  Switch Lists:     http://{display_host}:{port}/switchlists")
+        print(f"  Dispatch:         http://{display_host}:{port}/dispatch")
         print(f"  Layout Topology:  http://{display_host}:{port}/topology  (SVG: /topology?format=svg)")
         print(f"  Sleeve Simulator: http://{display_host}:{port}/simulator")
         print("\nGAMING CARD SIZED WAYBILLS (2.5\" x 3.5\"):")

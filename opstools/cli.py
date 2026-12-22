@@ -1653,7 +1653,7 @@ def build_parser():
     p_pkt.set_defaults(func=cmd_packet)
 
     # serve
-    p_srv = subparsers.add_parser("serve", parents=[p_layout_opts], help="Launch local web application & mobile conductor screen")
+    p_srv = subparsers.add_parser("serve", parents=[p_layout_opts], help="Launch local web application")
     p_srv.add_argument("--port", "-p", type=int, default=8000, help="Port to listen on (default 8000)")
     p_srv.add_argument("--host", default="0.0.0.0", help="Host binding (default 0.0.0.0)")
     p_srv.set_defaults(func=cmd_serve)

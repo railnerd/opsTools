@@ -461,3 +461,37 @@ def test_web_editor_and_save_workflow(tmp_path):
         httpd.server_close()
         server.CONFIGURED_PATHS.clear()
         server.CONFIGURED_PATHS.update(prev_paths)
+
+
+def test_validator_warns_on_tank_car_empty_bill():
+    from opstools.models.layout import Layout, Station, Track, TrackType
+    from opstools.models.roster import Car
+    from opstools.models.waybill import EmptyCarRecord
+
+    layout = Layout(
+        railroad_name="Southern Pacific",
+        stations=[
+            Station(
+                name="Guadalupe",
+                order=1,
+                tracks=[Track(name="Team Track", track_type=TrackType.TEAM, capacity_cars=4)],
+            )
+        ],
+    )
+    cars = [Car(reporting_marks="GATX", car_number="28415", aar_type="TM", length=38)]
+    empty_cars = [
+        EmptyCarRecord(
+            reporting_marks="GATX",
+            car_number="28415",
+            aar_type="TM",
+            home_road="GATX",
+            home_junction="Avon",
+            destination_station="Avon, CA",
+            billing_station="Guadalupe, CA",
+        )
+    ]
+    report = validate_models(layout, cars, [], empty_cars, [])
+    assert any(
+        i.severity == "warning" and "Empty Car Bill" in i.message
+        for i in report.issues
+    )

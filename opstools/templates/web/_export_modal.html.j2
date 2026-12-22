@@ -1,0 +1,225 @@
+<script>
+async function loadWorkspaces() {
+  var pktDir = document.getElementById('packet-out-dir');
+  if (!pktDir || pktDir.value) return;
+  try {
+    var resp = await fetch('/api/workspaces');
+    var data = await resp.json();
+    if (!resp.ok || !data.ok) return;
+    if (data.default_output_dir) {
+      pktDir.value = data.default_output_dir;
+    }
+  } catch (e) {}
+}
+
+document.addEventListener('DOMContentLoaded', function () {
+  loadWorkspaces();
+  if (/[?&]export=1/.test(window.location.search)) openExportPacketModal();
+});
+
+var _packetCloseTimer = null;
+
+function _setPacketModalState(state) {
+  var formView = document.getElementById('packet-form-view');
+  var workView = document.getElementById('packet-working-view');
+  var doneView = document.getElementById('packet-done-view');
+  if (formView) formView.style.display = state === 'form' ? 'block' : 'none';
+  if (workView) workView.style.display = state === 'working' ? 'block' : 'none';
+  if (doneView) doneView.style.display = state === 'done' ? 'block' : 'none';
+}
+
+function showDashboardToast(msg) {
+  var el = document.getElementById('dashboard-toast');
+  if (!el) return;
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(window._dashToastTimer);
+  window._dashToastTimer = setTimeout(function () {
+    el.classList.remove('show');
+  }, 5000);
+}
+
+function openExportPacketModal() {
+  clearTimeout(_packetCloseTimer);
+  var m = document.getElementById('export-packet-modal');
+  if (m) m.style.display = 'flex';
+  var errBox = document.getElementById('packet-error-banner');
+  if (errBox) {
+    errBox.style.display = 'none';
+    errBox.textContent = '';
+  }
+  _setPacketModalState('form');
+}
+
+function closeExportPacketModal() {
+  clearTimeout(_packetCloseTimer);
+  var m = document.getElementById('export-packet-modal');
+  if (m) m.style.display = 'none';
+}
+
+async function browsePacketFolder() {
+  var inp = document.getElementById('packet-out-dir');
+  var btn = document.getElementById('btn-browse-packet-dir');
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = 'Opening...';
+  }
+  try {
+    var resp = await fetch('/api/browse-folder', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ initial_dir: inp ? inp.value : '' }),
+    });
+    var data = await resp.json();
+    if (data.ok && !data.cancelled && data.path && inp) {
+      inp.value = data.path;
+      try { if (window.localStorage) window.localStorage.setItem('opstools.pref.packetOutputDir', data.path); } catch (e) {}
+    } else if (!data.ok && data.error) {
+      var errBox = document.getElementById('packet-error-banner');
+      if (errBox) {
+        errBox.style.display = 'block';
+        errBox.textContent = data.error;
+      }
+    }
+  } catch (e) {
+    var errBox2 = document.getElementById('packet-error-banner');
+    if (errBox2) {
+      errBox2.style.display = 'block';
+      errBox2.textContent = 'Could not open folder chooser: ' + e.message;
+    }
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = 'Choose Folder...';
+    }
+  }
+}
+
+async function runExportPacket() {
+  var outDir = (document.getElementById('packet-out-dir').value || '').trim();
+  var section = document.getElementById('packet-section').value;
+  var format = document.getElementById('packet-format').value;
+  var cardSystem = document.getElementById('packet-card-system').value;
+  var errBox = document.getElementById('packet-error-banner');
+  if (!outDir) {
+    if (errBox) {
+      errBox.style.display = 'block';
+      errBox.textContent = 'Please specify or choose an output folder.';
+    }
+    return;
+  }
+  if (errBox) {
+    errBox.style.display = 'none';
+    errBox.textContent = '';
+  }
+  try { if (window.localStorage) window.localStorage.setItem('opstools.pref.packetOutputDir', outDir); } catch (e) {}
+
+  document.getElementById('packet-working-title').textContent =
+    format === 'pdf' ? 'Rendering Session PDFs...' : 'Exporting HTML Files...';
+  document.getElementById('packet-working-path').textContent = outDir;
+  _setPacketModalState('working');
+
+  try {
+    var resp = await fetch('/api/export/packet', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        output_dir: outDir,
+        section: section,
+        format: format,
+        card_system: cardSystem,
+      }),
+    });
+    var data = await resp.json();
+    if (!resp.ok || !data.ok) {
+      _setPacketModalState('form');
+      if (errBox) {
+        errBox.style.display = 'block';
+        errBox.textContent = 'Export failed: ' + (data.error || 'Unknown error');
+      }
+      return;
+    }
+    var count = (data.files || []).length;
+    document.getElementById('packet-done-summary').textContent =
+      'Exported ' + count + ' ' + (data.format || format).toUpperCase() + ' file(s) to ' + data.output_dir;
+    _setPacketModalState('done');
+    _packetCloseTimer = setTimeout(function () {
+      closeExportPacketModal();
+      showDashboardToast('Exported ' + count + ' file(s) to ' + data.output_dir);
+    }, 1500);
+  } catch (e) {
+    _setPacketModalState('form');
+    if (errBox) {
+      errBox.style.display = 'block';
+      errBox.textContent = 'Export error: ' + e.message;
+    }
+  }
+}
+</script>
+
+<div id="export-packet-modal" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.58); z-index:200; align-items:center; justify-content:center; padding:1rem;">
+  <div style="background:#fff; color:#0f172a; border-radius:10px; max-width:520px; width:100%; padding:1.4rem; box-shadow:0 20px 50px rgba(0,0,0,0.35);">
+    <div id="packet-form-view">
+      <h3 style="margin:0 0 0.35rem 0; font-size:1.1rem;">Export Operating Session Packet</h3>
+      <p style="font-size:0.83rem; color:#475569; margin:0 0 1rem 0;">
+        Choose any output folder (created automatically only when you export).
+      </p>
+      <div id="packet-error-banner" style="display:none; background:#fef2f2; border:1px solid #fecaca; color:#b91c1c; border-radius:6px; padding:0.6rem 0.75rem; font-size:0.82rem; margin-bottom:0.85rem;"></div>
+      <div style="display:flex; flex-direction:column; gap:0.8rem;">
+        <div>
+          <label style="display:block; font-size:0.76rem; font-weight:700; text-transform:uppercase; color:#475569; margin-bottom:0.25rem;">Paperwork Folder</label>
+          <div style="display:flex; gap:0.45rem;">
+            <input id="packet-out-dir" type="text" placeholder="e.g. ~/Documents/opsTools/My_Railroad_Paperwork_2026-12-20" style="flex:1; padding:0.5rem 0.65rem; border:1px solid #cbd5e1; border-radius:6px; font-size:0.86rem;">
+            <button type="button" id="btn-browse-packet-dir" onclick="browsePacketFolder()" style="padding:0.45rem 0.75rem; border:1px solid #cbd5e1; background:#f8fafc; border-radius:6px; font-weight:600; font-size:0.82rem; cursor:pointer; white-space:nowrap;">Choose Folder...</button>
+          </div>
+        </div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.65rem;">
+          <div>
+            <label style="display:block; font-size:0.76rem; font-weight:700; text-transform:uppercase; color:#475569; margin-bottom:0.25rem;">Section</label>
+            <select id="packet-section" style="width:100%; padding:0.48rem 0.6rem; border:1px solid #cbd5e1; border-radius:6px; font-size:0.86rem;">
+              <option value="all">All Session Paperwork</option>
+              <option value="ops">Operations &amp; Audits Only</option>
+              <option value="waybills">Car Cards &amp; Waybills Only</option>
+              <option value="dispatch">Timetable &amp; Dispatcher Train Sheet</option>
+            </select>
+          </div>
+          <div>
+            <label style="display:block; font-size:0.76rem; font-weight:700; text-transform:uppercase; color:#475569; margin-bottom:0.25rem;">Format</label>
+            <select id="packet-format" style="width:100%; padding:0.48rem 0.6rem; border:1px solid #cbd5e1; border-radius:6px; font-size:0.86rem;">
+              <option value="pdf">PDF Packet (Ready to Print)</option>
+              <option value="html">HTML Files</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label style="display:block; font-size:0.76rem; font-weight:700; text-transform:uppercase; color:#475569; margin-bottom:0.25rem;">Waybill Card System</label>
+          <select id="packet-card-system" style="width:100%; padding:0.48rem 0.6rem; border:1px solid #cbd5e1; border-radius:6px; font-size:0.86rem;">
+            <option value="gaming">Gaming Card Sized Waybills (2.5" &times; 3.5")</option>
+            <option value="micromark">Micro-Mark Single-Move (2" &times; 3")</option>
+            <option value="micromark-4cycle">Micro-Mark 4-Cycle Foldover</option>
+            <option value="micromark-4cycle-duplex">Micro-Mark 4-Cycle Duplex</option>
+          </select>
+        </div>
+      </div>
+      <div style="display:flex; justify-content:flex-end; gap:0.5rem; margin-top:1.15rem;">
+        <button type="button" onclick="closeExportPacketModal()" style="padding:0.45rem 0.85rem; border:1px solid #cbd5e1; background:#fff; border-radius:6px; font-weight:600; cursor:pointer;">Cancel</button>
+        <button type="button" id="btn-run-packet-export" onclick="runExportPacket()" style="padding:0.45rem 0.95rem; border:none; background:#15803d; color:#fff; border-radius:6px; font-weight:700; cursor:pointer;">Export Packet</button>
+      </div>
+    </div>
+
+    <div id="packet-working-view" style="display:none; text-align:center; padding:1.75rem 0.5rem;">
+      <div class="packet-spinner"></div>
+      <div id="packet-working-title" style="font-size:1.05rem; font-weight:700; color:#0f172a; margin-bottom:0.35rem;">Rendering Session PDFs...</div>
+      <div id="packet-working-path" style="font-size:0.8rem; color:#64748b; word-break:break-all;"></div>
+    </div>
+
+    <div id="packet-done-view" style="display:none; text-align:center; padding:1.5rem 0.5rem;">
+      <div class="packet-check">&#10003;</div>
+      <div style="font-size:1.05rem; font-weight:700; color:#15803d; margin-bottom:0.35rem;">Export Complete</div>
+      <div id="packet-done-summary" style="font-size:0.84rem; color:#334155; word-break:break-word;"></div>
+      <div style="font-size:0.76rem; color:#94a3b8; margin-top:0.6rem;">Closing automatically...</div>
+    </div>
+  </div>
+</div>
+
+<div id="dashboard-toast" class="dashboard-toast"></div>

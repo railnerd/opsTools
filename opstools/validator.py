@@ -10,7 +10,7 @@ from pydantic import BaseModel, Field, ValidationError
 
 from opstools.models.layout import Layout, Station, TrackType
 from opstools.models.roster import Car
-from opstools.models.waybill import WaybillRecord, EmptyCarRecord, BadOrderRecord
+from opstools.models.waybill import WaybillRecord, EmptyCarRecord, BadOrderRecord, is_tank_car_aar
 
 
 GENERIC_TRACK_NAMES = {
@@ -272,6 +272,22 @@ def validate_models(
                     location=f"empty_cars[{idx}] ({car_key})",
                     message=f"Empty car bill references '{car_key}', which is not in the roster.",
                     suggestion="Add the car to roster.yaml or check reporting_marks / car_number.",
+                )
+            )
+        if is_tank_car_aar(eb.aar_type):
+            issues.append(
+                ValidationIssue(
+                    severity="warning",
+                    category="cross_ref",
+                    file="traffic",
+                    location=f"empty_cars[{idx}] ({car_key}).aar_type",
+                    message=(
+                        f"Empty tank car '{car_key}' ({eb.aar_type}) should not travel on an SP Form 151 Empty Car Bill."
+                    ),
+                    suggestion=(
+                        "Move this empty return to 'waybills:' as a regular Freight Waybill marked "
+                        "EMPTY TANK CAR (LAST CONTAINED ...) with a DANGEROUS EMPTY stamp."
+                    ),
                 )
             )
         dest_stn = _match_on_layout_station(eb.destination_station, layout.stations)

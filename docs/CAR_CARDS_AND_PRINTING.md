@@ -2,7 +2,7 @@
 
 > **Navigation:** [Home](../README.md) &bull; [Shelf Layout Tutorial](SHELF_LAYOUT_TUTORIAL.md) &bull; [Full Operations Tutorial](TUTORIAL.md) &bull; [CLI Reference](CLI_REFERENCE.md)
 
-OpsTools supports two physical car-card systems. Pick whichever fits your fascia boxes and club standards—or filter the Print Paperwork page (`/print`) to hide the one you don't use.
+OpsTools supports two physical car-card systems. Pick whichever fits your fascia boxes and club standards—or filter the **Waybills** page (`/waybills`) to hide the one you don't use.
 
 ---
 
@@ -46,7 +46,7 @@ OpsTools supports two physical car-card systems. Pick whichever fits your fascia
 3. **Outer Grey Crop Tick Marks**: Card and waybill sheets print subtle grey crop ticks in the outer page margins (instead of heavy dashed boxes around every card) so your trimmed cards look crisp and clean.
 4. **Pre-Colored Paper Ink Saver**: When feeding physical pink, canary yellow, or coral paper into your printer, check **Pre-colored Paper (Plain Background)** in the page toolbar to suppress HTML background fills.
 5. **Avery Sleeve Labels**: Die-cut borders are hidden by default when printing. To test alignment on plain paper first, check **Print with Alignment Outlines** in the `/print/labels` toolbar.
-6. **Saved Browser Preferences**: Every print page automatically remembers your **Label Position**, **Pre-colored Paper**, **Show Rubber Stamps**, and **Duplex Back X / Y (mm)** settings in `localStorage`. Click **Reset Print Defaults** on the **Print Paperwork** page (`/print`) to clear them.
+6. **Saved Browser Preferences**: Every print page automatically remembers your **Label Position**, **Pre-colored Paper**, **Show Rubber Stamps**, and **Duplex Back X / Y (mm)** settings in `localStorage`. Click **Reset Print Defaults** on the **Waybills** page (`/waybills`) to clear them.
 
 ---
 
@@ -54,7 +54,7 @@ OpsTools supports two physical car-card systems. Pick whichever fits your fascia
 
 Home duplex printers often shift the back side by 1–4 mm when flipping a sheet. Before printing a full batch of **4-Cycle Duplex Waybills**:
 
-1. Open **`/print/duplex-calibration`** (or run `ops calibration`, or click **Duplex Calibration Sheet** on the **Print Paperwork** page (`/print`)).
+1. Open **`/print/duplex-calibration`** (or run `ops calibration`, or click **Duplex Calibration Sheet** on the **Waybills** page (`/waybills`)).
 2. Print the 2-page sheet **Two-Sided (Flip on Long Edge)** at **100% / Actual Size**.
 3. Verify the printed `4.00 IN`, `3.00 IN`, and `100 MM` rulers.
 4. Hold the sheet up to a light: compare the **red** back-side crosshairs against the **black** front-side crosshairs (each tick on the crosshair arms = **2 mm**).

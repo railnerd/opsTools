@@ -7,7 +7,7 @@ from typing import Iterable, List, Optional, Dict, Any, Tuple
 
 from opstools.models.layout import Layout, TrackType
 from opstools.models.roster import Car
-from opstools.models.waybill import WaybillRecord, EmptyCarRecord
+from opstools.models.waybill import WaybillRecord, EmptyCarRecord, is_tank_car_aar
 
 # Official OpSIG Industry Database Regional TSV files
 OPSIG_URLS: Dict[str, str] = {
@@ -450,6 +450,75 @@ def _build_empty_car_bill(
     )
 
 
+def _build_empty_tank_car_waybill(
+    car: Car,
+    layout: Layout,
+    layout_rr_abbrev: str,
+    wb_seq: int,
+    last_commodity: Optional[str] = None,
+    date_str: str = DEFAULT_WAYBILL_DATE,
+    cycle_idx: Optional[int] = None,
+    rng: Optional[random.Random] = None,
+) -> WaybillRecord:
+    """
+    Constructs a prototype Freight Waybill for an empty tank car return.
+    Per prototype practice (and Tony Thompson's Modeling the SP research), empty tank cars
+    never move on SP Form 151 Empty Car Bills due to residual volatile vapors; they return
+    on a regular Freight Waybill marked DANGEROUS EMPTY with the prior lading identified.
+    """
+    r = rng or random.Random()
+    home_road = (car.home_road or car.reporting_marks).upper()
+    layout_road = layout_rr_abbrev.upper()
+
+    # Pick an on-layout unloading station/industry as the return origin
+    origin_stn_name = layout.stations[0].name if layout.stations else "Guadalupe"
+    shipper_name = f"Local Agent ({origin_stn_name})"
+    gateway_track = None
+    for stn in layout.stations:
+        for trk in stn.tracks:
+            if trk.track_type in (TrackType.INDUSTRY, TrackType.TEAM) and any(
+                infer_aar_car_type(c) == car.aar_type for c in (trk.commodities_received or [])
+            ):
+                origin_stn_name = stn.name
+                shipper_name = trk.industry_name or trk.name
+            elif trk.track_type in (TrackType.INTERCHANGE, TrackType.CAR_FLOAT, TrackType.STAGING):
+                if gateway_track is None:
+                    gateway_track = (stn, trk)
+
+    if gateway_track and gateway_track[1].connecting_railroads:
+        conn_rr = gateway_track[1].connecting_railroads[0]
+        route = f"{layout_road} - {gateway_track[1].junction_name or gateway_track[0].name} - {conn_rr}"
+    else:
+        route = f"{layout_road} - RECORD RIGHTS (REVERSE ROUTE)"
+
+    dest_station = car.home_division or "Avon, CA"
+    consignee = f"{home_road} Tank Car Return / Refinery"
+    last_comm = (last_commodity or "PETROLEUM PRODUCTS").upper()
+    deck_note = f" (Deck #{cycle_idx})" if cycle_idx else ""
+    instructions = (
+        f"DANGEROUS EMPTY — Return via reverse route (record rights). "
+        f"Retain DANGEROUS EMPTY placards.{deck_note}"
+    )
+
+    return WaybillRecord(
+        waybill_number=f"{layout_road}-MT-{wb_seq:04d}",
+        date=date_str,
+        origin_road=layout.railroad_name,
+        origin_station=f"{origin_stn_name}, CA",
+        shipper=shipper_name,
+        destination_station=dest_station,
+        consignee=consignee,
+        route=route,
+        commodity=f"EMPTY TANK CAR (LAST CONTAINED {last_comm})",
+        car_reporting_marks=car.reporting_marks,
+        car_number=car.car_number,
+        car_aar_type=car.aar_type,
+        weight_lbs=0,
+        stamps=["DANGEROUS EMPTY"],
+        special_instructions=instructions,
+    )
+
+
 def generate_traffic_from_opsig(
     layout: Layout,
     opsig_records: List[OpSigIndustry],
@@ -549,15 +618,33 @@ def generate_traffic_from_opsig(
                 wb_seq += 1
 
             if has_empty_in_deck:
-                empty_bill = _build_empty_car_bill(
-                    car=car,
-                    layout=layout,
-                    layout_rr_abbrev=layout_rr_abbrev,
-                    date_str=date_str,
-                    cycle_idx=per_car,
-                    rng=rng,
-                )
-                empty_cars.append(empty_bill)
+                if is_tank_car_aar(car.aar_type):
+                    last_comm = next(
+                        (w.commodity for w in reversed(waybills) if w.car_number == car.car_number),
+                        None,
+                    )
+                    tank_mt = _build_empty_tank_car_waybill(
+                        car=car,
+                        layout=layout,
+                        layout_rr_abbrev=layout_rr_abbrev,
+                        wb_seq=wb_seq,
+                        last_commodity=last_comm,
+                        date_str=date_str,
+                        cycle_idx=per_car,
+                        rng=rng,
+                    )
+                    waybills.append(tank_mt)
+                    wb_seq += 1
+                else:
+                    empty_bill = _build_empty_car_bill(
+                        car=car,
+                        layout=layout,
+                        layout_rr_abbrev=layout_rr_abbrev,
+                        date_str=date_str,
+                        cycle_idx=per_car,
+                        rng=rng,
+                    )
+                    empty_cars.append(empty_bill)
 
         return {"waybills": waybills, "empty_cars": empty_cars}
 
@@ -585,14 +672,32 @@ def generate_traffic_from_opsig(
         num_empty = max(1, len(cars) // 3)
         sample_cars = rng.sample(cars, min(num_empty, len(cars)))
         for c in sample_cars:
-            eb = _build_empty_car_bill(
-                car=c,
-                layout=layout,
-                layout_rr_abbrev=layout_rr_abbrev,
-                date_str=date_str,
-                rng=rng,
-            )
-            empty_cars.append(eb)
+            if is_tank_car_aar(c.aar_type):
+                last_comm = next(
+                    (w.commodity for w in reversed(waybills) if w.car_number == c.car_number),
+                    None,
+                )
+                waybills.append(
+                    _build_empty_tank_car_waybill(
+                        car=c,
+                        layout=layout,
+                        layout_rr_abbrev=layout_rr_abbrev,
+                        wb_seq=wb_seq,
+                        last_commodity=last_comm,
+                        date_str=date_str,
+                        rng=rng,
+                    )
+                )
+                wb_seq += 1
+            else:
+                eb = _build_empty_car_bill(
+                    car=c,
+                    layout=layout,
+                    layout_rr_abbrev=layout_rr_abbrev,
+                    date_str=date_str,
+                    rng=rng,
+                )
+                empty_cars.append(eb)
 
     return {"waybills": waybills, "empty_cars": empty_cars}
 

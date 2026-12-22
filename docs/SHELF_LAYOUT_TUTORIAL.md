@@ -371,9 +371,9 @@ Start the local web server pointed at your shelf layout:
 ops serve -L ~/my-shelf-layout
 ```
 
-Open `http://localhost:8000/` in your browser, pick your layout, and open **Print Paperwork** (`/print`):
+Open `http://localhost:8000/` in your browser, pick your layout, and open **Waybills** (`/waybills`):
 
-1. **Filter the Print Page**: Click **Gaming Card Sized Waybills (2.5" × 3.5")** or **Micro-Mark (2" × 3")** in the top filter bar to hide the card format you don't use (your choice is saved automatically).
+1. **Filter the Waybills Page**: Click **Gaming Card Sized Waybills (2.5" × 3.5")** or **Micro-Mark (2" × 3")** in the top filter bar to hide the card format you don't use (your choice is saved automatically).
 2. **Check Label Alignment**: If using 2.5" × 3.5" sleeves, toggle **Top / Below Heading** vs. **Bottom (Classic)** on the **Card Sleeve Simulator** page (`/simulator`).
 3. **If Printing Double-Sided 4-Cycle Micro-Mark Waybills**: Print the **Duplex Calibration Sheet** (`/print/duplex-calibration`) once, hold it up to a light, and enter your printer's **Back X / Back Y (mm)** offsets. OpsTools remembers those offsets for all future duplex waybill prints.
 

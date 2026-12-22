@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OpsTools &bull; Dispatch &amp; Timetables</title>
+<style>
+{% include "_print_styles.html.j2" %}
+</style>
+</head>
+<body>
+
+<div class="ops-page-header">
+  <div class="ops-page-header-inner">
+    <div>
+      <h1 class="ops-page-title">Dispatch &amp; Timetables</h1>
+      <div class="ops-page-sub">Employee timetables, dispatcher train sheets, train orders, clearances, and track warrants for {{ layout.railroad_name }}</div>
+    </div>
+    <div class="ops-page-actions">
+      <button type="button" onclick="openExportPacketModal()" class="ops-btn ops-btn-success">Export Paperwork</button>
+    </div>
+  </div>
+</div>
+
+<main>
+  <div class="section-title">
+    <span>Timetables &amp; Train Sheets</span>
+  </div>
+  <div class="section-subtitle">
+    Generated directly from your scheduled trains, station mileposts, and division metadata.
+  </div>
+
+  <div class="action-grid">
+    <div class="action-card">
+      <div>
+        <div class="action-header">
+          <h3>Employee Timetable (ETT No. 154)</h3>
+        </div>
+        <p class="action-desc">
+          Official operating schedule matrix with Westward/Eastward columns, siding capacities, station facilities, mileposts, and special instructions.
+        </p>
+      </div>
+      <div style="display: flex; gap: 0.5rem;">
+        <a href="/print/timetable" target="_blank" class="btn-action" style="flex: 1; background: #334155;">Full Sheet (Letter)</a>
+        <a href="/print/timetable?half=1" target="_blank" class="btn-action btn-alt" style="flex: 1; background: #475569;">Pocket (4.25"x11")</a>
+      </div>
+    </div>
+
+    <div class="action-card">
+      <div>
+        <div class="action-header">
+          <h3>Dispatcher's Train Sheet (Form 2611)</h3>
+        </div>
+        <p class="action-desc">
+          Wide landscape master dispatching ledger for logging locomotive power, crew calls, train tonnages, and station-by-station OS arrival and departure times.
+        </p>
+      </div>
+      <a href="/print/train-sheet" target="_blank" class="btn-action" style="background: #1e3a8a;">Print Train Sheet (Form 2611)</a>
+    </div>
+  </div>
+
+  <div class="section-title">
+    <span>Blank Dispatching &amp; Operator Forms (Pad Slips)</span>
+  </div>
+  <div class="section-subtitle">
+    Prototypical blank pad slips printed in advance for station operators and train order dispatchers to handwrite on during operating sessions.
+  </div>
+
+  <div class="action-grid">
+    <div class="action-card">
+      <div>
+        <div class="action-header">
+          <h3>Form 19 Train Order Blank Pads</h3>
+        </div>
+        <p class="action-desc">
+          Authentic Southern Pacific Form 19 train order slips (5.5" x 8.5", 2 per sheet) with faint ruled handwriting lines for operators to copy orders during sessions. Recommended on yellow paper.
+        </p>
+      </div>
+      <a href="/print/train-orders" target="_blank" class="btn-action" style="background: #a16207;">Print Form 19 Pads (Yellow Stock)</a>
+    </div>
+
+    <div class="action-card">
+      <div>
+        <div class="action-header">
+          <h3>Clearance Card Form A Blank Slips</h3>
+        </div>
+        <p class="action-desc">
+          Official clearance slips (4 per sheet) issued by station operators listing train order numbers and train order signal status before train departure.
+        </p>
+      </div>
+      <a href="/print/clearance" target="_blank" class="btn-action" style="background: #0369a1;">Print Clearance Form A</a>
+    </div>
+
+    <div class="action-card">
+      <div>
+        <div class="action-header">
+          <h3>Track Warrant Form (GCOR Rule 14)</h3>
+        </div>
+        <p class="action-desc">
+          Prototypical Track Warrant Control (Form 1714) blank pads featuring 17 standard operating checkboxes, clear limits, and dispatcher authorization fields.
+        </p>
+      </div>
+      <div style="display: flex; gap: 0.5rem;">
+        <a href="/print/track-warrant" target="_blank" class="btn-action" style="flex: 1; background: #b45309;">Half-Sheet (2-up)</a>
+        <a href="/print/track-warrant?full=1" target="_blank" class="btn-action btn-alt" style="flex: 1; background: #92400e;">Full-Sheet</a>
+      </div>
+    </div>
+  </div>
+</main>
+
+{% include "_export_modal.html.j2" %}
+</body>
+</html>

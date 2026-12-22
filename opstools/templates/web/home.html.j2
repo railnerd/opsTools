@@ -162,7 +162,8 @@ function card(w, active, summ) {
   var p = JSON.stringify(w.path).replace(/"/g, '&quot;');
   h += '<div class="actions">' +
     '<button class="btn primary" onclick="openLayout(' + p + ',\'/editor\')">Edit</button>' +
-    '<button class="btn" onclick="openLayout(' + p + ',\'/print\')">Print Paperwork</button>' +
+    '<button class="btn" onclick="openLayout(' + p + ',\'/waybills\')">Waybills</button>' +
+    '<button class="btn" onclick="openLayout(' + p + ',\'/switchlists\')">Switch Lists</button>' +
     '<a class="btn" href="/api/workspaces/export-zip?path=' + encodeURIComponent(w.path) + '">Export ZIP</a></div></div>';
   return h;
 }

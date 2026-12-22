@@ -30,23 +30,21 @@ def base_url():
 @pytest.mark.parametrize(
     "path, marker",
     [
-        ("/print", "<title>OpsTools</title>"),
-        ("/print", "/simulator"),
+        ("/waybills", "<title>OpsTools &bull; Waybills &amp; Car Cards</title>"),
+        ("/switchlists", "Conductor's Switch List"),
+        ("/dispatch", "Employee Timetable (ETT No. 154)"),
         ("/simulator", "simLabelPos"),
         ("/simulator", "simShowLabel"),
         ("/simulator", "simShowStamps"),
         ("/simulator", "Prototypical Waybill (Standard)"),
         ("/simulator", "Prototypical Waybill (Perishable)"),
         ("/simulator", "PERISHABLE WAYBILL"),
-        ("/print", 'Gaming Card Sized Waybills (2.5" x 3.5")'),
-        ("/print", 'Micro-Mark Pocket Waybills (2" x 3" Single-Move)'),
-        ("/print", 'Micro-Mark Single Cycle Waybills (2" x 3")'),
-        ("/print", 'Micro-Mark 4-Cycle Waybills (2" x 3" Pockets)'),
-        ("/print", "Micro-Mark 4-Cycle Waybills — Foldover"),
-        ("/print", "Micro-Mark 4-Cycle Waybills — Double-Sided Duplex"),
-        ("/trainmaster", "TrainMaster"),
-        ("/tm", "Master Operating Control"),
-        ("/conductor", "Mobile Conductor"),
+        ("/waybills", 'Gaming Card Sized Waybills (2.5" x 3.5")'),
+        ("/waybills", 'Micro-Mark Pocket Waybills (2" x 3" Single-Move)'),
+        ("/waybills", 'Micro-Mark Single Cycle Waybills (2" x 3")'),
+        ("/waybills", 'Micro-Mark 4-Cycle Waybills (2" x 3" Pockets)'),
+        ("/waybills", "Micro-Mark 4-Cycle Waybills — Foldover"),
+        ("/waybills", "Micro-Mark 4-Cycle Waybills — Double-Sided Duplex"),
         ("/print/timetable", "TIMETABLE No. 154"),
         ("/print/timetable?half=1", "TIMETABLE No. 154"),
         ("/print/train-sheet", "FORM 2611"),
@@ -73,12 +71,15 @@ def base_url():
         ("/print/inventory", "FORM 2608"),
         ("/print/pairs-list", "FORM 2612"),
         ("/api/inventory", '"total_tracks"'),
-        ("/print", "Sleeve Overlay Slips"),
-        ("/print", "dashboard-filter-bar"),
-        ("/print", "setDashboardView"),
-        ("/print", 'data-section-group="sleeves"'),
-        ("/print", 'data-section-group="micromark"'),
-        ("/print", 'data-section-group="paperwork"'),
+        ("/waybills", "Sleeve Overlay Slips"),
+        ("/waybills", "dashboard-filter-bar"),
+        ("/waybills", "setDashboardView"),
+        ("/waybills", 'data-section-group="sleeves"'),
+        ("/waybills", 'data-section-group="micromark"'),
+        ("/switchlists", "/print/switchlist"),
+        ("/switchlists", "/print/yardlist"),
+        ("/dispatch", "/print/timetable"),
+        ("/dispatch", "/print/train-orders"),
         ("/print/labels", '<body class="label-top">'),
         ("/print/labels?label=bottom", '<body class="">'),
         ("/print/labels?label=top", '<body class="label-top">'),
@@ -342,18 +343,11 @@ stations:
                 urllib.request.urlopen(f"{srv_url}/print/float-manifest")
             assert exc_info.value.code == 404
 
-            # 2. Index page must NOT include the Car Float Transfer Manifest card
-            with urllib.request.urlopen(f"{srv_url}/print") as resp:
+            # 2. Switch Lists page must NOT include the Car Float Transfer Manifest card
+            with urllib.request.urlopen(f"{srv_url}/switchlists") as resp:
                 index_html = resp.read().decode("utf-8")
                 assert "Car Float Transfer Manifest" not in index_html
                 assert "/print/float-manifest" not in index_html
-
-            # 3. TrainMaster page must NOT include float bridge trim metrics or marine transfer cards
-            with urllib.request.urlopen(f"{srv_url}/trainmaster") as resp:
-                tm_html = resp.read().decode("utf-8")
-                assert "Float Bridge Trim" not in tm_html
-                assert "Marine &amp; Yard Terminal Status" not in tm_html
-                assert "Classification Yard Status" in tm_html
         finally:
             httpd.shutdown()
             httpd.server_close()
@@ -407,8 +401,8 @@ stations:
                 urllib.request.urlopen(f"{srv_url}/print/mole-sheet")
             assert exc_info2.value.code == 404
 
-            # 2. Index page must NOT include the Active Staging Yardmaster Sheet card
-            with urllib.request.urlopen(f"{srv_url}/print") as resp:
+            # 2. Switch Lists page must NOT include the Active Staging Yardmaster Sheet card
+            with urllib.request.urlopen(f"{srv_url}/switchlists") as resp:
                 index_html = resp.read().decode("utf-8")
                 assert "Active Staging Yardmaster Sheet" not in index_html
                 assert "/print/active-staging" not in index_html
@@ -470,19 +464,6 @@ def test_renderer_jinja_env_singletons():
     assert topology_renderer.get_topology_env() is topology_renderer.get_topology_env()
 
 
-def test_conductor_and_trainmaster_do_not_deadlock_on_cold_cache(base_url):
-    server.clear_app_data_cache()
-    with urllib.request.urlopen(base_url + "/conductor", timeout=5) as resp:
-        assert resp.status == 200
-        cond_html = resp.read().decode("utf-8")
-        assert "Mobile Conductor" in cond_html
-
-    with urllib.request.urlopen(base_url + "/trainmaster", timeout=5) as resp:
-        assert resp.status == 200
-        tm_html = resp.read().decode("utf-8")
-        assert "TrainMaster Dashboard" in tm_html
-
-
 def test_home_page_lists_layouts_and_nav(base_url):
     import json as _json
 
@@ -490,26 +471,17 @@ def test_home_page_lists_layouts_and_nav(base_url):
         html = resp.read().decode("utf-8")
     assert "Your Layouts" in html
     assert "opsnav" in html  # shared top navigation
-    assert "Print Paperwork" in html
-    # Paperwork dashboard moved to /print, and carries the nav too
-    with urllib.request.urlopen(base_url + "/print") as resp:
-        assert "opsnav" in resp.read().decode("utf-8")
-    with urllib.request.urlopen(base_url + "/paperwork") as resp:
-        assert resp.status == 200
+    assert "Switch Lists" in html
+    # Waybills, Switch Lists, and Dispatch pages each carry the shared nav
+    for route in ("/waybills", "/switchlists", "/dispatch", "/print", "/paperwork"):
+        with urllib.request.urlopen(base_url + route) as resp:
+            assert resp.status == 200
+            assert "opsnav" in resp.read().decode("utf-8")
     with urllib.request.urlopen(base_url + "/api/workspaces/summaries") as resp:
         data = _json.loads(resp.read().decode("utf-8"))
     assert data["ok"] is True
     assert data["summaries"]["__sample__"]["ok"] is True
     assert data["summaries"]["__sample__"]["stations"] > 0
-
-
-def test_conductor_storage_key_matches_trainmaster(base_url):
-    with urllib.request.urlopen(base_url + "/conductor") as resp:
-        cond_html = resp.read().decode("utf-8")
-    with urllib.request.urlopen(base_url + "/trainmaster") as resp:
-        tm_html = resp.read().decode("utf-8")
-    assert "const storageKey = 'completed_moves_' + trainId;" in cond_html
-    assert "const storageKey = 'completed_moves_' + trainId;" in tm_html
 
 
 def test_editor_save_preserves_overlay_slips(tmp_path):

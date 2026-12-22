@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OpsTools &bull; Switch Lists &amp; Operations</title>
+<style>
+{% include "_print_styles.html.j2" %}
+</style>
+</head>
+<body>
+
+<div class="ops-page-header">
+  <div class="ops-page-header-inner">
+    <div>
+      <h1 class="ops-page-title">Switch Lists &amp; Operations</h1>
+      <div class="ops-page-sub">Train crew switch lists, yardmaster classification, inventory audits, and staging/marine sheets for {{ layout.railroad_name }}</div>
+    </div>
+    <div class="ops-page-actions">
+      <button type="button" onclick="openExportPacketModal()" class="ops-btn ops-btn-success">Export Paperwork</button>
+    </div>
+  </div>
+</div>
+
+<main>
+  <div class="grid-stats">
+    <div class="stat-card">
+      <div class="stat-num">{{ layout.trains|length }}</div>
+      <div class="stat-label">Scheduled Trains</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-num">{{ layout.stations|length }}</div>
+      <div class="stat-label">Stations</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-num">{{ cars|length }}</div>
+      <div class="stat-label">Freight Cars</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-num">{{ waybills|length }}</div>
+      <div class="stat-label">Loaded Waybills</div>
+    </div>
+  </div>
+
+  <div class="section-title">
+    <span>Switch Lists, Yardmaster &amp; Audit Reports</span>
+  </div>
+  <div class="section-subtitle">
+    Live operating paperwork generated dynamically from scheduled trains, classification tracks, and spotted cars.
+  </div>
+
+  <div class="action-grid">
+    <div class="action-card">
+      <div>
+        <div class="action-header">
+          <h3>Conductor's Switch List</h3>
+        </div>
+        <p class="action-desc">
+          Southern Pacific Form 2603 tabular switch list for train crews. Print all scheduled trains as a multi-page crew packet or timetable-sized half sheets.
+        </p>
+      </div>
+      <div style="display: flex; gap: 0.5rem;">
+        <a href="/print/switchlist" target="_blank" class="btn-action btn-sp" style="flex: 1;">Full Sheet Packet</a>
+        <a href="/print/switchlist-half" target="_blank" class="btn-action btn-alt" style="flex: 1;">Timetable (4.25"x11")</a>
+      </div>
+    </div>
+
+    <div class="action-card">
+      <div>
+        <div class="action-header">
+          <h3>Yardmaster's Classification Sheet</h3>
+        </div>
+        <p class="action-desc">
+          Southern Pacific Form 2605 report showing classification track assignments, track capacities, and sequential car cut lists for yardmasters.
+        </p>
+      </div>
+      <a href="/print/yardlist" target="_blank" class="btn-action" style="background: #34495e;">Print Yardmaster Sheet (Form 2605)</a>
+    </div>
+
+    <div class="action-card">
+      <div>
+        <div class="action-header">
+          <h3>Layout Car Inventory &amp; Audit</h3>
+        </div>
+        <p class="action-desc">
+          Track-by-track roll call of spotted cars with over-capacity, off-spot, and passing-siding fouling alerts (Form 2608).
+        </p>
+      </div>
+      <a href="/print/inventory" target="_blank" class="btn-action" style="background: #0f766e;">Print Inventory &amp; Audit (Form 2608)</a>
+    </div>
+
+    <div class="action-card">
+      <div>
+        <div class="action-header">
+          <h3>Agent's Pairs List &amp; Traffic Matrix</h3>
+        </div>
+        <p class="action-desc">
+          Session-prep matrix summarizing all shipper–consignee pairs, commodities, AAR car types, routes, and frequencies (Form 2612).
+        </p>
+      </div>
+      <a href="/print/pairs-list" target="_blank" class="btn-action" style="background: #1e40af;">Print Pairs List (Form 2612)</a>
+    </div>
+
+    {% if layout.has_staging %}
+    <div class="action-card">
+      <div>
+        <div class="action-header">
+          <h3>Active Staging Yardmaster Sheet</h3>
+        </div>
+        <p class="action-desc">
+          Form 2610 showing track-by-track train lineups, car blocks from head-end to caboose, and between-session sleeve turnover checklist. Named in honor of John Armstrong's classic concept of <em>"The Mole"</em>.
+        </p>
+      </div>
+      <a href="/print/active-staging" target="_blank" class="btn-action" style="background: #78350f;">Print Active Staging Sheet (Form 2610)</a>
+    </div>
+    {% endif %}
+
+    {% if layout.has_car_float %}
+    <div class="action-card">
+      <div>
+        <div class="action-header">
+          <h3>Car Float Transfer Manifest</h3>
+        </div>
+        <p class="action-desc">
+          Marine Department Form 3201 for car float barge slips. Displays Port and Starboard track cuts, gross tonnage balance verification, and idler-car reach procedures.
+        </p>
+      </div>
+      <a href="/print/float-manifest" target="_blank" class="btn-action" style="background: #0f766e;">Print Float Manifest (Form 3201)</a>
+    </div>
+    {% endif %}
+  </div>
+</main>
+
+{% include "_export_modal.html.j2" %}
+</body>
+</html>

@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OpsTools &bull; Waybills &amp; Car Cards</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Special+Elite&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<noscript><link href="https://fonts.googleapis.com/css2?family=Special+Elite&display=swap" rel="stylesheet"></noscript>
+<style>
+{% include "_print_styles.html.j2" %}
+</style>
+</head>
+<body>
+
+<div class="ops-page-header">
+  <div class="ops-page-header-inner">
+    <div>
+      <h1 class="ops-page-title">Waybills &amp; Car Cards</h1>
+      <div class="ops-page-sub">Gaming Card Sized &amp; Micro-Mark waybills, labels, and overlay slips for {{ layout.railroad_name }}</div>
+    </div>
+    <div class="ops-page-actions">
+      <button type="button" onclick="openExportPacketModal()" class="ops-btn ops-btn-success">Export Paperwork</button>
+    </div>
+  </div>
+</div>
+
+<main>
+  <div class="grid-stats">
+    <div class="stat-card">
+      <div class="stat-num">{{ cars|length }}</div>
+      <div class="stat-label">Freight Cars</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-num">{{ waybills|length }}</div>
+      <div class="stat-label">Loaded Waybills</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-num">{{ empty_cars|length }}</div>
+      <div class="stat-label">Empty Slips</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-num">{{ bad_orders|length }}</div>
+      <div class="stat-label">Bad Orders</div>
+    </div>
+  </div>
+
+  <div class="dashboard-filter-bar">
+    <div class="view-pills">
+      <button type="button" class="view-pill active" data-view="all" onclick="setDashboardView('all')">All Waybills</button>
+      <button type="button" class="view-pill" data-view="sleeves" onclick="setDashboardView('sleeves')">Gaming Card Sized Waybills (2.5" &times; 3.5")</button>
+      <button type="button" class="view-pill" data-view="micromark" onclick="setDashboardView('micromark')">Micro-Mark (2" &times; 3")</button>
+    </div>
+    <button type="button" class="btn-reset-prefs" id="btnResetPrefs" onclick="resetPrintPrefs()">Reset Print Defaults</button>
+  </div>
+
+  <div class="dashboard-section" data-section-group="sleeves">
+  <div class="section-title">
+    <span>Gaming Card Sized Waybills (2.5" x 3.5")</span>
+  </div>
+  <div class="section-subtitle">
+    Physical rolling stock cards and inserts following Tony Thompson's operational system (Ultra-PRO 2.5" x 3.5" gaming card sleeves &mdash; supports both Bottom Classic and Top Later-Style label placement on every print sheet).
+  </div>
+
+  <div class="action-grid">
+    <div class="action-card">
+      <div>
+        <div class="action-header">
+          <h3>Sleeve Labels (Avery 94200)</h3>
+        </div>
+        <p class="action-desc">
+          1" x 2-5/8" adhesive labels (Avery Presta 94200 / 5160 template, 30 per sheet) to attach to clear plastic sleeves — choose classic Bottom placement or later-style Top placement (for easier overlay waybills).
+        </p>
+      </div>
+      <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+        <a href="/print/labels" target="_blank" class="btn-action" style="flex: 1; background: #0f766e;">Top Label (Default)</a>
+        <a href="/print/labels?label=bottom" target="_blank" class="btn-action btn-alt" style="flex: 1;">Bottom Label (Classic)</a>
+      </div>
+    </div>
+
+    <div class="action-card">
+      <div>
+        <div class="action-header">
+          <h3>Print Waybills (2.5" x 3.5")</h3>
+        </div>
+        <p class="action-desc">
+          Prototypical freight waybills and SP Form 151 empty car bills. Print all waybills together (loaded + empty) or filter by paper stock: standard (white), perishables (pink), or empty/home-route bills (canary yellow).
+        </p>
+      </div>
+      <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+        <a href="/print/waybills" target="_blank" class="btn-action" style="flex: 1 1 100%;">All Waybills</a>
+        <a href="/print/waybills?filter=standard" target="_blank" class="btn-action btn-alt" style="flex: 1; font-size: 0.8rem; background: #475569;">White (Std)</a>
+        <a href="/print/waybills?filter=perishable" target="_blank" class="btn-action btn-sp" style="flex: 1; font-size: 0.8rem; background: #be185d;">Pink (Reefers)</a>
+        <a href="/print/empty" target="_blank" class="btn-action btn-alt" style="flex: 1; font-size: 0.8rem; background: #b45309;">Canary (Empty)</a>
+      </div>
+    </div>
+
+    <div class="action-card">
+      <div>
+        <div class="action-header">
+          <h3>Bad Order Slips (Coral/Salmon — 2.5" x 3.5")</h3>
+        </div>
+        <p class="action-desc">
+          Coral/salmon overlays (SP Form 156) that slide into the sleeve in front of the waybill to mandate setout for mechanical repairs. Recommended on coral/salmon paper.
+        </p>
+      </div>
+      <a href="/print/badorders" target="_blank" class="btn-action btn-sp" style="background: #b91c1c;">Print Bad Orders (Coral Stock)</a>
+    </div>
+
+    <div class="action-card">
+      <div>
+        <div class="action-header">
+          <h3>Sleeve Overlay Slips (2.5" x 3.5")</h3>
+        </div>
+        <p class="action-desc">
+          Special-action sleeve overlays (Diversion/Reconsignment, Hold, Off-Spot, Stop-Off, and Clean-Out) that slide into the sleeve in front of active waybills.
+        </p>
+      </div>
+      <div style="display: flex; gap: 0.45rem; flex-wrap: wrap;">
+        <a href="/print/overlays" target="_blank" class="btn-action" style="flex: 1 1 100%; background: #1e40af;">Print All Overlay Slips</a>
+        <a href="/print/overlays?type=diversion" target="_blank" class="btn-action btn-alt" style="flex: 1; font-size: 0.78rem; background: #1d4ed8;">Diversion</a>
+        <a href="/print/overlays?type=hold" target="_blank" class="btn-action btn-alt" style="flex: 1; font-size: 0.78rem; background: #b45309;">Hold</a>
+        <a href="/print/overlays?type=off_spot" target="_blank" class="btn-action btn-alt" style="flex: 1; font-size: 0.78rem; background: #5b21b6;">Off-Spot</a>
+      </div>
+    </div>
+
+    <div class="action-card">
+      <div>
+        <div class="action-header">
+          <h3>Weigh Slips, Cabooses &amp; MOW</h3>
+        </div>
+        <p class="action-desc">
+          Track scale weigh tickets (Form 158), caboose assignment/pool cards (Form C-14), and MOW / Company Service non-revenue waybills.
+        </p>
+      </div>
+      <div style="display: flex; gap: 0.45rem; flex-wrap: wrap;">
+        <a href="/print/weigh-slips" target="_blank" class="btn-action btn-alt" style="flex: 1; font-size: 0.78rem; background: #475569;">Weigh Slips</a>
+        <a href="/print/caboose-cards" target="_blank" class="btn-action btn-alt" style="flex: 1; font-size: 0.78rem; background: #900C3F;">Caboose Cards</a>
+        <a href="/print/mow-waybills" target="_blank" class="btn-action btn-alt" style="flex: 1; font-size: 0.78rem; background: #78350f;">MOW Bills</a>
+      </div>
+    </div>
+  </div>
+  </div><!-- /sleeves -->
+
+  <div class="dashboard-section" data-section-group="micromark">
+  <div class="section-title">
+    <span>Micro-Mark Pocket Waybills (2" x 3" Single-Move)</span>
+  </div>
+  <div class="section-subtitle">
+    Single-shipment 2.0" wide x 3.0" tall freight waybills and empty car slips formatted 12 per sheet (4x3 grid) for standard Micro-Mark car card pockets.
+  </div>
+
+  <div class="action-grid">
+    <div class="action-card">
+      <div>
+        <div class="action-header">
+          <h3>Micro-Mark Single Cycle Waybills (2" x 3")</h3>
+        </div>
+        <p class="action-desc">
+          Compact 2.0" wide x 3.0" tall single-shipment prototype waybills and SP Form 151 empty car bills formatted 12 per sheet (4x3 grid) for Micro-Mark pockets. Print all waybills together or filter by paper stock.
+        </p>
+      </div>
+      <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+        <a href="/print/waybills-micromark" target="_blank" class="btn-action" style="flex: 1 1 100%; background: #0f766e;">All Waybills (12/Sheet)</a>
+        <a href="/print/waybills-micromark?filter=standard" target="_blank" class="btn-action btn-alt" style="flex: 1; font-size: 0.8rem; background: #475569;">White (Std)</a>
+        <a href="/print/waybills-micromark?filter=perishable" target="_blank" class="btn-action btn-sp" style="flex: 1; font-size: 0.8rem; background: #be185d;">Pink (Reefers)</a>
+        <a href="/print/empty-micromark" target="_blank" class="btn-action btn-alt" style="flex: 1; font-size: 0.8rem; background: #b45309;">Canary (Empty)</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="section-title">
+    <span>Micro-Mark 4-Cycle Waybills (2" x 3" Pockets)</span>
+  </div>
+  <div class="section-subtitle">
+    Four-shipment rotating waybills for 2.0" x 3.0" Micro-Mark car pockets — choose single-sided foldover (6/sheet) or double-sided duplex (12/sheet).
+  </div>
+
+  <div class="action-grid">
+    <div class="action-card">
+      <div>
+        <div class="action-header">
+          <h3>Micro-Mark 4-Cycle Waybills — Foldover (6/Sheet)</h3>
+        </div>
+        <p class="action-desc">
+          Single-sided 4.0" x 3.0" foldover 4-cycle waybills (6 per sheet). Cut along outer dashed lines and fold in half vertically to form 2.0" x 3.0" 4-move waybills.
+        </p>
+      </div>
+      <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+        <a href="/print/waybills-4cycle" target="_blank" class="btn-action" style="flex: 1 1 100%; background: #1d4ed8;">Print 4-Cycle Foldovers (6/Sheet)</a>
+        <a href="/print/waybills-4cycle?filter=standard" target="_blank" class="btn-action btn-alt" style="flex: 1; font-size: 0.8rem; background: #475569;">White Paper (Std)</a>
+        <a href="/print/waybills-4cycle?filter=perishable" target="_blank" class="btn-action btn-sp" style="flex: 1; font-size: 0.8rem; background: #be185d;">Pink Paper (Reefers)</a>
+      </div>
+    </div>
+
+    <div class="action-card">
+      <div>
+        <div class="action-header">
+          <h3>Micro-Mark 4-Cycle Waybills — Double-Sided Duplex (12/Sheet)</h3>
+        </div>
+        <p class="action-desc">
+          Double-sided (Flip on Long Edge) 2.0" x 3.0" 4-cycle waybills formatted 12 per sheet (4x3 grid) with Cycles 1–2 on the front page and horizontally mirrored Cycles 3–4 on the back page.
+        </p>
+      </div>
+      <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+        <a href="/print/waybills-4cycle-duplex" target="_blank" class="btn-action" style="flex: 1 1 100%; background: #4338ca;">Print 4-Cycle Duplex (12/Sheet)</a>
+        <a href="/print/waybills-4cycle-duplex?filter=standard" target="_blank" class="btn-action btn-alt" style="flex: 1; font-size: 0.8rem; background: #475569;">White Paper (Std)</a>
+        <a href="/print/waybills-4cycle-duplex?filter=perishable" target="_blank" class="btn-action btn-sp" style="flex: 1; font-size: 0.8rem; background: #be185d;">Pink Paper (Reefers)</a>
+        <a href="/print/duplex-calibration" target="_blank" class="btn-action btn-alt" style="flex: 1 1 100%; font-size: 0.8rem; background: #334155;">Duplex Calibration Sheet</a>
+      </div>
+    </div>
+  </div>
+  </div><!-- /micromark -->
+
+  <div class="section-title">
+    <span>Rolling Stock Roster</span>
+  </div>
+  <table class="simple-table">
+    <thead>
+      <tr>
+        <th>Initials &amp; Road No.</th>
+        <th>AAR</th>
+        <th>Description</th>
+        <th>Length</th>
+        <th>Color</th>
+        <th>Home Road / Pool</th>
+        <th>Date</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for car in cars %}
+      <tr>
+        <td class="typewriter"><strong>{{ car.reporting_marks }} {{ car.car_number }}</strong></td>
+        <td><span style="background: {{ car.color_accent }}; color: white; padding: 2px 6px; border-radius: 3px; font-weight: bold; font-size: 0.8rem;">{{ car.aar_type }}</span></td>
+        <td>{{ car.car_type_desc or car.aar_description }}</td>
+        <td>{{ car.length }}'</td>
+        <td>{{ car.color or '&mdash;' }}</td>
+        <td>{{ car.home_division or car.home_road }}</td>
+        <td>{{ car.built_date or '&mdash;' }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</main>
+
+<script>
+function setDashboardView(view) {
+  var chosen = view || 'all';
+  if (chosen === 'paperwork') chosen = 'all';
+  document.querySelectorAll('.dashboard-section').forEach(function (sec) {
+    var grp = sec.getAttribute('data-section-group');
+    sec.classList.toggle('hidden', chosen !== 'all' && grp !== chosen);
+  });
+  document.querySelectorAll('.view-pill').forEach(function (btn) {
+    btn.classList.toggle('active', btn.getAttribute('data-view') === chosen);
+  });
+  try {
+    if (window.localStorage) window.localStorage.setItem('opstools.pref.dashboardView', chosen);
+  } catch (e) {}
+}
+
+function resetPrintPrefs() {
+  var keys = [
+    'opstools.pref.labelPosition',
+    'opstools.pref.plainPaper',
+    'opstools.pref.showStamps',
+    'opstools.pref.duplexDx',
+    'opstools.pref.duplexDy',
+    'opstools.pref.dashboardView'
+  ];
+  try {
+    if (window.localStorage) {
+      keys.forEach(function (k) { window.localStorage.removeItem(k); });
+    }
+  } catch (e) {}
+  setDashboardView('all');
+  var btn = document.getElementById('btnResetPrefs');
+  if (btn) {
+    btn.textContent = 'Defaults Restored';
+    setTimeout(function () { btn.textContent = 'Reset Print Defaults'; }, 1500);
+  }
+}
+
+(function initDashboardPrefs() {
+  try {
+    if (!window.localStorage) return;
+    var savedView = window.localStorage.getItem('opstools.pref.dashboardView');
+    if (savedView) setDashboardView(savedView);
+  } catch (e) {}
+})();
+</script>
+
+{% include "_export_modal.html.j2" %}
+</body>
+</html>

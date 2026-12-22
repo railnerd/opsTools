@@ -237,6 +237,9 @@ empty_cars:
     instructions: "Spot at Santa Maria Citrus & Vegetable Assn for vegetable loading."
 ```
 
+> [!NOTE]
+> **Empty Tank Cars (`TM`, `TA`, `TP`)**: Per prototype practice (detailed on [Tony Thompson's *Modeling the SP* blog](https://modelingthesp.blogspot.com/)), empty tank cars never move on SP Form 151 Empty Car Bills because of residual volatile vapors. Return empty tank cars on a regular Freight Waybill (`waybills:`) marked `EMPTY TANK CAR (LAST CONTAINED ...)` with a `DANGEROUS EMPTY` stamp and reverse routing. `ops opsig generate-waybills` and `ops traffic build` do this automatically.
+
 ### Bad Order Slips (SP Form 156 Coral Stock)
 Modeled after Southern Pacific Form 156 (`BAD ORDER CAR BILL`), printed on coral/salmon stock. Slipped into the clear plastic sleeve in front of the car card when equipment develops a mechanical defect and must be set out to the Rip Track. Features authentic ruled `PROBLEM` lines, `FOR HOME` routing, and personalized handwriting fonts (`Homemade Apple`, `Rock Salt`, `Permanent Marker`) matched consistently to individual car inspectors who sign each bill:
 

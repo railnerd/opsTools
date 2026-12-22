@@ -1,6 +1,6 @@
 # opsTools Roadmap & TODO List 📋
 
-Tracking upcoming enhancements, completed features, prototypical paperwork forms, operational mechanics, and digital integrations for **opsTools**.
+Tracking upcoming enhancements, completed features, and prototypical paperwork forms for **opsTools**.
 
 ---
 
@@ -8,7 +8,7 @@ Tracking upcoming enhancements, completed features, prototypical paperwork forms
 
 ### Car Card & Waybill Systems (Gaming Card Sized & Micro-Mark Pockets)
 - [x] **Tony Thompson 2.5" x 3.5" Gaming Card Sized Waybills & Sleeves**:
-  - [x] Sleeve Backer Cards (`ops cards backer`, 9 per sheet, 3x3 grid) and Avery Presta 94200 / 5160 Bottom Labels (`ops cards label`, 30 per sheet).
+  - [x] Avery Presta 94200 / 5160 Bottom Labels (`ops cards label`, 30 per sheet).
   - [x] AAR Loaded Freight Waybills with multi-railroad accounting codes and White/Pink paper separation (`ops waybills --separate-perishable`).
   - [x] SP Form 151 Empty Car Bills on canary stock (`ops empty-bills`) and SP Form 156 Bad Order Slips on coral/salmon stock (`ops bad-orders`).
 - [x] **Micro-Mark Car Card Pocket System (2.0" x 3.0")**:
@@ -32,26 +32,17 @@ Tracking upcoming enhancements, completed features, prototypical paperwork forms
   - [x] Starter CSV export/import for `layout_tracks.csv`, `trains.csv`, `roster.csv`, `waybills.csv`, `empty_cars.csv`, and `bad_orders.csv`, plus direct `--layout`/`--roster`/`--traffic` CSV execution.
 - [x] **Configuration Validator / Doctor (`ops validate` / `/api/validate`)**:
   - [x] Plain-English YAML syntax line/column error reporting (including tab warnings), Pydantic schema hints, and cross-reference checks for cars, stations, tracks, and trains.
-
----
-
-## 1. Operating Session Turnover & State Tracking
-
-- [ ] **Session State & Progression Engine (`ops session`)**:
-  - [ ] Implement persistent session state tracking (`layout_state.yaml` / SQLite) recording current session number, active car locations, and cycle indices.
-  - [ ] Add `ops session advance` / `ops session next` command (and one-click Web Dashboard button) to advance the railroad to the next operating session:
-    - [ ] Cars set out during the session automatically update their physical track locations (e.g. from pickup tracks to customer industry spurs).
-    - [ ] Rotate the active waybill in each car's varied deck to the next insert (`Deck #1` $\rightarrow$ `Deck #2` $\rightarrow$ `Deck #3` $\rightarrow$ `Deck #4` $\rightarrow$ `Deck #1`).
-    - [ ] Keep bad-ordered cars spotted on the Rip Track until cleared and released by a car inspector.
-    - [ ] Auto-generate all next-session paperwork (switch lists, staging sheets, manifests) with zero manual re-entry.
 - [x] **Layout Car Inventory & Audit (`ops inventory`)**:
   - [x] Track-by-track roll call of where every freight car is currently spotted on the layout.
   - [x] Capacity warning alerts for overfilled industry tracks, cars spotted off-spot, or trains fouling passing sidings.
   - [x] Printable yard inventory and turnover sheet for the Guadalupe yardmaster.
+- [x] **Direct Headless PDF Generation (`--pdf`)**:
+  - [x] Add an optional `--pdf` CLI flag to render PDFs directly using a headless engine (e.g. `playwright` or `weasyprint`) without needing a manual browser print dialog.
+  - [x] Batch export multi-page packets (switch lists, manifests, waybill sheets) directly to disk.
 
 ---
 
-## 2. Prototypical Dispatching & Timetable Paperwork
+## 1. Prototypical Dispatching & Timetable Paperwork
 
 - [x] **Dispatcher's Train Sheet (SP Form 2611 / Prototype Ledger)**:
   - [x] Prototypical wide dispatcher ledger for tracking scheduled and extra trains across the operating session.
@@ -72,22 +63,7 @@ Tracking upcoming enhancements, completed features, prototypical paperwork forms
 
 ---
 
-## 3. Digital, Hardware & Conductor Enhancements
-
-- [ ] **Micro-QR Codes on Sleeve Labels**:
-  - [ ] Add an optional high-density micro-QR code (0.35" square) on the Avery Presta 94200 label adjacent to the AAR classification badge.
-  - [ ] Direct smartphone camera scanning at the layout: jumps straight to that car's active waybill or spots it in the Mobile Conductor view (`/conductor?car=SP-94821`).
-  - [ ] Toggle in CLI (`ops cards label --qr`) and Web UI.
-- [x] **Direct Headless PDF Generation (`--pdf`)**:
-  - [x] Add an optional `--pdf` CLI flag to render PDFs directly using a headless engine (e.g. `playwright` or `weasyprint`) without needing a manual browser print dialog.
-  - [x] Batch export multi-page packets (switch lists, manifests, waybill sheets) directly to disk.
-- [ ] **JMRI OperationsPro Two-Way Sync**:
-  - [ ] Bidirectional reading of JMRI XML/CSV layout locations, tracks, trains, and rolling stock rosters.
-  - [ ] Export `opsTools` traffic and switch lists back to JMRI, or import existing JMRI layouts with zero manual reconfiguration.
-
----
-
-## 4. Tony Thompson Prototype Waybill & Special Form Enhancements
+## 2. Tony Thompson Prototype Waybill & Special Form Enhancements
 
 Gaps identified against Tony Thompson's [*Waybills, Part 100: a guide*](https://modelingthesp.blogspot.com/2022/11/waybills-part-100-guide.html):
 
@@ -113,8 +89,10 @@ Gaps identified against Tony Thompson's [*Waybills, Part 100: a guide*](https://
 
 ---
 
-## 5. Micro-Mark & 4-Cycle Waybill Enhancements
+## 3. Upcoming Enhancements
 
 - [ ] **Destination-Based Cycle Marker Shapes (Rick Fortin Style)**:
   - [ ] Add optional geometric shapes around/as the 4-cycle waybill cycle marker (e.g. triangles, squares, circles, diamonds) mapped to destination yards, staging directions, or districts (inspired by Rick Fortin's use of triangles and squares for rapid yard classification).
   - [ ] Support configurable destination-to-shape rules in `layout.yaml` (with sensible defaults by direction/staging/yard) and a print/CLI toggle so operators can sort cars at a glance by shape without reading fine print.
+- [ ] **JMRI OperationsPro One-Way Import**:
+  - [ ] Optional one-way import of JMRI OperationsPro XML/CSV locations, tracks, trains, and rolling stock rosters into `opsTools` YAML workspaces (no two-way sync).
