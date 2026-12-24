@@ -156,7 +156,7 @@ def test_render_micromark_4cycle_waybills():
     assert html.count('<div class="print-page">') == 2
     assert "const batchSize = 6;" in html
     assert "data:image/svg+xml" in html
-    assert "padding: 0.09in 0.12in;" in html
+    assert "padding: 0.05in 0.08in;" in html
     assert "font-size: 10pt;" in html
     assert '<span class="quad-label">FROM</span>' in html
     assert "quad-footer" not in html

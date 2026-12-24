@@ -84,14 +84,14 @@
   .cycle-quadrant {
     width: 2.0in;
     height: 1.5in;
-    padding: 0.09in 0.12in;
+    padding: 0.05in 0.08in;
     display: flex;
     flex-direction: column;
     justify-content: flex-start;
     overflow: hidden;
     color: #000;
     font-size: 7pt;
-    line-height: 1.12;
+    line-height: 1.06;
   }
   .cycle-quadrant.quad-top {
     border-bottom: 1px solid #888;
@@ -109,22 +109,30 @@
     justify-content: space-between;
     align-items: center;
     gap: 4px;
+    height: 18px;
+    box-sizing: border-box;
     border-bottom: 1px solid #ccc;
-    padding-bottom: 2px;
-    margin-bottom: 3px;
+    padding-bottom: 1px;
+    margin-bottom: 1px;
     flex-shrink: 0;
   }
   .cycle-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 15px;
+    min-width: 19px;
+    box-sizing: border-box;
     font-size: 8pt;
     font-weight: 900;
     background: #111;
     color: #fff;
-    padding: 1px 5px;
-    min-width: 16px;
+    padding: 0 4px;
     text-align: center;
     border-radius: 2px;
     text-transform: uppercase;
     white-space: nowrap;
+    flex-shrink: 0;
   }
   .cycle-badge.cycle-2,
   .cycle-badge.cycle-4 {
@@ -134,17 +142,19 @@
     display: none;
     align-items: center;
     justify-content: center;
+    width: 19px;
+    height: 16px;
     flex-shrink: 0;
     line-height: 1;
   }
   .cycle-shape-badge svg {
     display: block;
-    width: 18px;
-    height: 18px;
+    width: 15px;
+    height: 15px;
   }
   .cycle-shape-badge.shape-triangle svg {
-    width: 23px;
-    height: 21px;
+    width: 19px;
+    height: 16px;
   }
   body.show-cycle-shapes .quad-header.has-shape .cycle-badge {
     display: none;
@@ -152,7 +162,7 @@
   body.show-cycle-shapes .quad-header:not(.has-shape) .cycle-badge {
     background: transparent;
     color: #111;
-    padding: 0 2px;
+    padding: 0;
     font-size: 9pt;
   }
   body.show-cycle-shapes .quad-header:not(.has-shape) .cycle-badge.cycle-2,
@@ -193,27 +203,28 @@
   }
   .quad-field {
     border-bottom: 1px solid #ccc;
-    padding: 1.5px 0;
+    padding: 0.5px 0;
     overflow: hidden;
+    flex-shrink: 0;
   }
   .quad-field:last-child {
     border-bottom: none;
   }
   .quad-label {
     display: block;
-    font-size: 5pt;
+    font-size: 4.5pt;
     font-weight: 800;
     text-transform: uppercase;
     letter-spacing: 0.3px;
     color: #555;
     line-height: 1;
-    margin-bottom: 1px;
+    margin-bottom: 0;
   }
   .quad-val-dest {
     display: block;
     font-size: 10pt;
     font-weight: 700;
-    line-height: 1.08;
+    line-height: 1.04;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -225,10 +236,11 @@
     white-space: normal;
     overflow: hidden;
     font-size: 8.5pt;
-    line-height: 1.1;
+    line-height: 1.04;
   }
   .quad-field.quad-lading {
     flex: 1;
+    flex-shrink: 1;
     min-height: 0;
     display: flex;
     flex-direction: column;
@@ -241,12 +253,12 @@
     white-space: normal;
     overflow: hidden;
     font-size: 8.5pt;
-    line-height: 1.1;
+    line-height: 1.04;
   }
   .quad-val-from {
     display: block;
     font-size: 8pt;
-    line-height: 1.08;
+    line-height: 1.04;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -303,9 +315,9 @@
         <text x="10" y="14.2" text-anchor="middle" fill="#fff" font-size="11.5" font-weight="900" font-family="Helvetica, Arial, sans-serif">{{ cycle.cycle_number }}</text>
       </svg>
       {% elif cycle.marker_shape == 'triangle' %}
-      <svg viewBox="0 0 24 22" aria-label="West {{ cycle.cycle_number }}">
-        <polygon points="12,0.5 23.5,21.5 0.5,21.5" fill="{{ shape_fill }}"/>
-        <text x="12" y="18.2" text-anchor="middle" fill="#fff" font-size="12.5" font-weight="900" font-family="Helvetica, Arial, sans-serif">{{ cycle.cycle_number }}</text>
+      <svg viewBox="0 0 24 21" aria-label="West {{ cycle.cycle_number }}">
+        <polygon points="12,0.5 23.5,20.5 0.5,20.5" fill="{{ shape_fill }}"/>
+        <text x="12" y="17.5" text-anchor="middle" fill="#fff" font-size="12" font-weight="900" font-family="Helvetica, Arial, sans-serif">{{ cycle.cycle_number }}</text>
       </svg>
       {% endif %}
     </span>
