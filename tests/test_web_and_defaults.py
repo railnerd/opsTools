@@ -41,7 +41,7 @@ def base_url():
         ("/simulator", "PERISHABLE WAYBILL"),
         ("/waybills", 'Gaming Card Sized Waybills (2.5" x 3.5")'),
         ("/waybills", 'Micro-Mark Pocket Waybills (2" x 3" Single-Move)'),
-        ("/waybills", 'Micro-Mark Single Cycle Waybills (2" x 3")'),
+        ("/waybills", 'Micro-Mark Single-Move Waybills (2" x 3")'),
         ("/waybills", 'Micro-Mark 4-Cycle Waybills (2" x 3" Pockets)'),
         ("/waybills", "Micro-Mark 4-Cycle Waybills — Foldover"),
         ("/waybills", "Micro-Mark 4-Cycle Waybills — Double-Sided Duplex"),

@@ -48,6 +48,7 @@ ops waybills                                 # 2.5" x 3.5" loaded waybills (9/sh
 ops waybills --separate-perishable           # Splits into _standard.html (white) & _perishable.html (pink)
 ops waybills --filter standard               # White paper only
 ops waybills --filter perishable             # Pink paper only
+ops waybills --max-per-car 4                 # Cap waybills printed per car (e.g. 2 or 4)
 ops waybills --mow                           # MOW / Company Service non-revenue waybills
 ops empty-bills                              # SP Form 151 empty car bills (9/sheet, canary)
 ops bad-orders                               # SP Form 156 bad order slips (9/sheet, coral)
@@ -57,10 +58,11 @@ ops weigh-slips                              # Form 158 Track Scale Weigh Slips 
 ops caboose-cards                            # Form C-14 Caboose Assignment / Pool Cards (9/sheet)
 
 # 2.0" x 3.0" Micro-Mark Car Card Pocket System
-ops waybills --micromark                     # Single-cycle 2" x 3" loaded waybills (12/sheet)
-ops empty-bills --micromark                  # Single-cycle 2" x 3" empty car bills (12/sheet)
+ops waybills --micromark                     # Single-move 2" x 3" loaded waybills (12/sheet)
+ops empty-bills --micromark                  # Single-move 2" x 3" empty car bills (12/sheet)
 ops waybills --four-cycle                    # 4-cycle foldover waybills (6/sheet)
 ops waybills --four-cycle --double-sided     # 4-cycle duplex waybills (12/sheet, Flip on Long Edge)
+ops waybills --four-cycle --destination-shapes  # Square (East) / triangle (West) cycle markers for off-layout destinations
 ops calibration                              # 2-page Duplex Alignment & Scale Calibration Sheet
 ```
 

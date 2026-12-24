@@ -364,15 +364,18 @@ For most model railroad operations, assigning a **deck of 3 to 6 varied shipment
 
 If you use traditional **2.0" x 3.0" Micro-Mark car card pockets** (or prefer rotating four-sided cards instead of stacked single-move inserts), `opsTools` can pair sequential shipments per car into **4-cycle waybills** supporting two print workflows:
 
-- **Foldover 4-Cycle (`ops waybills --four-cycle` / `/print/waybills-4cycle`)**: Prints 6 cards per Letter page (`4.0" x 3.0"` unfolded) with numeric `1`–`4` badges, stacked labels, multi-line `LADING`, and opaque canary empty quadrants. Cycles 1–2 sit on the left half and inverted Cycles 3–4 on the right half; cut the outer dashed box and fold vertically along the center fold line to fit a 2.0" x 3.0" pocket.
+- **Foldover 4-Cycle (`ops waybills --four-cycle` / `/print/waybills-4cycle`)**: Prints 6 cards per Letter page (`4.0" x 3.0"` unfolded) with numeric `1`–`4` badges, stacked labels, multi-line `LADING`, and opaque canary empty quadrants. The left panel carries Cycle 1 (upright) and Cycle 2 (inverted); the right panel carries Cycle 3 (upright) and Cycle 4 (inverted). Trim at the outer grey crop ticks and fold vertically along the center dotted line to fit a 2.0" x 3.0" pocket.
 - **Double-Sided Duplex 4-Cycle (`ops waybills --four-cycle --double-sided` / `/print/waybills-4cycle-duplex`)**: Prints 12 cards per sheet in a 4x3 grid (Cycles 1–2 on the front page, horizontally mirrored Cycles 3–4 on the back page). Choose **"Flip on Long Edge"** in your printer's duplex dialog so front and back cycles align cleanly when cut.
+- **Direction Shapes (optional)**: Check **Direction Shapes (■ East / ▲ West)** in the 4-cycle print toolbar (or add `--destination-shapes`) to draw the cycle number inside a square for eastern off-layout destinations or a triangle for western ones (Rick Fortin style), so cars can be classified at a glance. On-layout destinations keep the plain cycle number.
 
-Single-move 2.0" x 3.0" waybills (`--micromark` / `/print/waybills-micromark`) and empty car bills (`ops empty-bills --micromark` / `/print/empty-micromark`) include top `CAR INITIAL` / `CAR NUMBER` boxes and are also available in a 4x3 grid (12 per sheet):
+A typical 4-cycle card rotates through:
 
 - **Cycle 1 (Inbound Load)**: Off-layout shipper delivers raw materials to an on-layout industry.
 - **Cycle 2 (Outbound Load)**: On-layout industry ships finished products to an off-layout consignee.
 - **Cycle 3 (Secondary Move)**: Inbound load to a team track or local industry.
-- **Cycle 4 (Empty Return)**: Car returns to home road under car service rules (SP Form 151).
+- **Cycle 4 (Empty Return)**: Car returns to home road under car service rules (SP Form 151; empty tank cars instead travel on a `DANGEROUS EMPTY` freight waybill).
+
+Single-move 2.0" x 3.0" waybills (`--micromark` / `/print/waybills-micromark`) and empty car bills (`ops empty-bills --micromark` / `/print/empty-micromark`) include top `CAR INITIAL` / `CAR NUMBER` boxes and print 12 per sheet in a 4x3 grid.
 
 ---
 

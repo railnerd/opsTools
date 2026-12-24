@@ -2,7 +2,7 @@
 
 > **Navigation:** [Home](../README.md) &bull; [Shelf Layout Tutorial](SHELF_LAYOUT_TUTORIAL.md) &bull; [Full Operations Tutorial](TUTORIAL.md) &bull; [CLI Reference](CLI_REFERENCE.md)
 
-OpsTools supports two physical car-card systems. Pick whichever fits your fascia boxes and club standards—or filter the **Waybills** page (`/waybills`) to hide the one you don't use.
+opsTools supports two physical car-card systems. Pick whichever fits your fascia boxes and club standards—or filter the **Waybills** page (`/waybills`) to hide the one you don't use.
 
 ---
 
@@ -18,9 +18,11 @@ OpsTools supports two physical car-card systems. Pick whichever fits your fascia
 
 ### Option B: Micro-Mark Car Card Pockets (`2.0" × 3.0"`)
 - Sized for **Micro-Mark** `2" × 3"` car card pockets (`12/sheet` on 4×3 Letter grid):
-  - **Single-Cycle Waybills** (`/print/waybills-micromark`) & **Empty Car Bills** (`/print/empty-micromark`) with top `CAR INITIAL` / `CAR NUMBER` boxes.
+  - **Single-Move Waybills** (`/print/waybills-micromark`) & **Empty Car Bills** (`/print/empty-micromark`) with top `CAR INITIAL` / `CAR NUMBER` boxes.
   - **4-Cycle Foldover Waybills** (`/print/waybills-4cycle`, `6/sheet`): `4.0" × 3.0"` cards that fold vertically in half to `2.0" × 3.0"` (Cycles 1 & 3 upright, Cycles 2 & 4 inverted).
   - **4-Cycle Double-Sided Duplex Waybills** (`/print/waybills-4cycle-duplex`, `12/sheet`): Cycles 1–2 on front, horizontally mirrored Cycles 3–4 on back for **"Flip on Long Edge"** two-sided printing.
+  - **Direction Shapes** (optional, both 4-cycle formats): check **Direction Shapes (■ East / ▲ West)** in the print toolbar (or pass `--destination-shapes`) to draw the cycle number inside a **square** for eastern off-layout destinations or a **triangle** for western ones (Rick Fortin style). On-layout destinations keep the plain cycle number.
+- **Bills / Car**: The **Waybills** page filter bar caps single-move waybills printed per car at **2**, **4** (default), or **All** (CLI: `--max-per-car`).
 
 ---
 
@@ -46,7 +48,7 @@ OpsTools supports two physical car-card systems. Pick whichever fits your fascia
 3. **Outer Grey Crop Tick Marks**: Card and waybill sheets print subtle grey crop ticks in the outer page margins (instead of heavy dashed boxes around every card) so your trimmed cards look crisp and clean.
 4. **Pre-Colored Paper Ink Saver**: When feeding physical pink, canary yellow, or coral paper into your printer, check **Pre-colored Paper (Plain Background)** in the page toolbar to suppress HTML background fills.
 5. **Avery Sleeve Labels**: Die-cut borders are hidden by default when printing. To test alignment on plain paper first, check **Print with Alignment Outlines** in the `/print/labels` toolbar.
-6. **Saved Browser Preferences**: Every print page automatically remembers your **Label Position**, **Pre-colored Paper**, **Show Rubber Stamps**, and **Duplex Back X / Y (mm)** settings in `localStorage`. Click **Reset Print Defaults** on the **Waybills** page (`/waybills`) to clear them.
+6. **Saved Browser Preferences**: Every print page automatically remembers your **Label Position**, **Pre-colored Paper**, **Show Rubber Stamps**, **Bills / Car**, **Direction Shapes**, and **Duplex Back X / Y (mm)** settings in `localStorage`. Click **Reset Print Defaults** on the **Waybills** page (`/waybills`) to clear them.
 
 ---
 

@@ -16,9 +16,9 @@ opsTools organizes your workspace and session paperwork into seven focused views
 
 | Web View | Route | What It Does / Produces |
 | :--- | :--- | :--- |
-| **OpsTools (Layouts)** | `/` | Home page. Cards for every layout in `~/Documents/opsTools/` (with station/train/car counts), built-in examples, **+ New Layout**, *Open a layout folder elsewhere*, and **Export ZIP** |
+| **OpsTools (Layouts)** | `/` | Home page. Cards for every layout in `~/Documents/opsTools/` (with station/train/car/waybill counts and **Editor**, **Waybills**, **Switch Lists**, **Export ZIP**, and **Delete** buttons), **+ New Layout**, **Open Folder…** for layouts stored elsewhere, and *Start from a template* (Blank, Minimal Starter, Alameda Switching Lead, Southern Pacific Full Sample → **Create a copy**) |
 | **Editor** | `/editor` | Edit stations, tracks, trains, cars, and waybills in your browser, import CSVs, run the **Config Doctor** (with one-click **Auto-Fix** and **Edit →** jump links; CLI: `ops validate --fix`), or download OpSIG regions and auto-generate traffic |
-| **Waybills** | `/waybills` *(alias `/print`)* | 2.5" × 3.5" Gaming Card Sized & 2" × 3" Micro-Mark waybills (single-move, 4-cycle foldover, 4-cycle duplex), Avery 94200/5160 sleeve labels, SP Form 151 Empty Car Bills, Form 156 Bad Orders, Overlay Slips, Track Scale Weigh Slips, Caboose Cards, MOW waybills, and Duplex Calibration sheets |
+| **Waybills** | `/waybills` *(alias `/print`)* | 2.5" × 3.5" Gaming Card Sized & 2" × 3" Micro-Mark waybills (single-move, 4-cycle foldover, 4-cycle duplex with optional ■ East / ▲ West direction shapes), Avery 94200/5160 sleeve labels, SP Form 151 Empty Car Bills, Form 156 Bad Orders, Overlay Slips, Track Scale Weigh Slips, Caboose Cards, MOW waybills, and Duplex Calibration sheets |
 | **Switch Lists** | `/switchlists` | Conductor's Switch Lists (Form 2603, half-sheet & full-sheet), Yardmaster's Classification Sheet (Form 2605), Car Inventory & Capacity Audit (Form 2608), Agent's Pairs List (Form 2612), Active Staging ("The Mole", Form 2610), and Marine Car Float Manifest (Form 3201) |
 | **Dispatch** | `/dispatch` | Employee Timetables (ETT No. 154), Dispatcher's Train Sheet (Form 2611), Form 19 Train Orders, Clearance Card Form A, and Track Warrants (GCOR Rule 14) |
 | **Topology** | `/topology` | Interactive SVG schematic of your railroad's towns, industries, yards, staging, and train routes (`?format=svg` also supported) |
@@ -52,7 +52,7 @@ Every web view, switch list, waybill card, and PDF packet is generated from **fo
 
 ## The 4-Step Workflow
 
-1. **Create or Pick a Layout** — Open the web app (`ops serve`) and choose a starter template, an included example (such as Alameda Switching or Southern Pacific Coast Division), or import CSV spreadsheets / pull off-layout industries from the OpSIG database.
+1. **Create or Pick a Layout** — Open the web app (`ops serve`) and click **Create a copy** on a template (Blank Layout, Minimal Starter, Alameda Switching Lead, or Southern Pacific Full Sample), or import CSV spreadsheets / pull off-layout industries from the OpSIG database.
 2. **Refine Towns, Trains & Traffic** — Adjust industries, trains, car roster, and shipments in **Editor** (`/editor`), or auto-generate off-layout, local, and bridge traffic (with an optional **Max Waybills to Add** cap in *Varied Deck per Car* mode).
 3. **Preview & Print Paperwork** — Open **Waybills** (`/waybills`), **Switch Lists** (`/switchlists`), or **Dispatch** (`/dispatch`) to print directly from your browser.
 4. **Export a Session Packet** — Use **Export Paperwork** (or `ops packet`) to save a ready-to-print folder of PDFs for your crew.

@@ -253,7 +253,7 @@ function card(w, active, summ) {
     ? '<button type="button" class="btn danger" data-path="' + esc(w.path) + '" data-name="' + esc(w.name) + '" data-title="' + esc(title) + '" onclick="openDeleteFromBtn(this)">Delete</button>'
     : '';
   h += '<div class="actions">' +
-    '<button class="btn primary" onclick="openLayout(' + p + ',\'/editor\')">Edit</button>' +
+    '<button class="btn primary" onclick="openLayout(' + p + ',\'/editor\')">Editor</button>' +
     '<button class="btn" onclick="openLayout(' + p + ',\'/waybills\')">Waybills</button>' +
     '<button class="btn" onclick="openLayout(' + p + ',\'/switchlists\')">Switch Lists</button>' +
     '<a class="btn" href="/api/workspaces/export-zip?path=' + encodeURIComponent(w.path) + '">Export ZIP</a>' +

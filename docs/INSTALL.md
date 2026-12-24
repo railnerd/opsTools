@@ -1,4 +1,4 @@
-# Installing OpsTools
+# Installing opsTools
 
 > **Navigation:** [Home](../README.md) &bull; [Small Shelf Layout Tutorial](SHELF_LAYOUT_TUTORIAL.md) &bull; [Car Cards & Printing](CAR_CARDS_AND_PRINTING.md) &bull; [CLI Reference](CLI_REFERENCE.md)
 

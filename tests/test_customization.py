@@ -352,7 +352,7 @@ def test_web_editor_and_save_workflow(tmp_path):
         with urllib.request.urlopen(f"{base}/editor") as resp:
             assert resp.status == 200
             html = resp.read().decode("utf-8")
-            assert "Visual Layout &amp; Traffic Editor" in html or "Visual Layout & Traffic Editor" in html
+            assert "Layout &amp; Traffic Editor" in html or "Layout & Traffic Editor" in html
 
         # 2. GET /api/validate
         with urllib.request.urlopen(f"{base}/api/validate") as resp:

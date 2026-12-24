@@ -21,7 +21,7 @@ New to `opsTools`? Start with the **[Introduction to opsTools](docs/INTRODUCTION
 3. **Open [http://localhost:8000](http://localhost:8000)** in your browser:
    - Click **OpsTools** in the top nav anytime to return to your Layouts home page — pick a layout to open **Editor**, **Waybills**, **Switch Lists**, or **Export ZIP**, or start a new one.
    - On **Waybills** (`/waybills`), use the top **View Filter Bar** to focus on *Gaming Card Sized Waybills* or *Micro-Mark*, and preview card alignment in **Sleeve Simulator** (`/simulator`).
-   - Your print preferences (Label Position, Pre-colored Paper, Rubber Stamps, Duplex Back X/Y offsets) are saved automatically in your browser.
+   - Your print preferences (Label Position, Pre-colored Paper, Rubber Stamps, Bills / Car, Direction Shapes, Duplex Back X/Y offsets) are saved automatically in your browser.
 
 ---
 
@@ -39,7 +39,7 @@ New to `opsTools`? Start with the **[Introduction to opsTools](docs/INTRODUCTION
 | **[Staging Yards & Active Staging](docs/STAGING_GUIDE.md)** | Designing staging yards, why waybills omit staging, and running "The Mole" (Form 2610) |
 | **[Marine Car Float Operations](docs/CAR_FLOATS.md)** | Port/Starboard tonnage balancing, idler reach flatcars, and barge manifests (Form 3201) |
 | **[CLI Command Reference](docs/CLI_REFERENCE.md)** | Every `ops` terminal command, flag, CSV import/export, and output directory option |
-| **[Roadmap & TODO](TODO.md)** | Upcoming features (4-cycle destination shapes, one-way JMRI OperationsPro import) |
+| **[Roadmap & TODO](TODO.md)** | Completed features and what's next (one-way JMRI OperationsPro import) |
 
 ---
 

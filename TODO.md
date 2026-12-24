@@ -91,8 +91,9 @@ Gaps identified against Tony Thompson's [*Waybills, Part 100: a guide*](https://
 
 ## 3. Upcoming Enhancements
 
-- [ ] **Destination-Based Cycle Marker Shapes (Rick Fortin Style)**:
-  - [ ] Add optional geometric shapes around/as the 4-cycle waybill cycle marker (e.g. triangles, squares, circles, diamonds) mapped to destination yards, staging directions, or districts (inspired by Rick Fortin's use of triangles and squares for rapid yard classification).
-  - [ ] Support configurable destination-to-shape rules in `layout.yaml` (with sensible defaults by direction/staging/yard) and a print/CLI toggle so operators can sort cars at a glance by shape without reading fine print.
+- [x] **Destination-Based Cycle Marker Shapes (Rick Fortin Style)**:
+  - [x] Optional square (East) / triangle (West) 4-cycle cycle markers for off-layout destinations, inferred from destination state, staging direction, and route; on-layout destinations keep the plain cycle number.
+  - [x] Print toolbar toggle (**Direction Shapes**, saved in the browser) and CLI flag (`ops waybills --four-cycle --destination-shapes`).
+  - [ ] Configurable destination-to-shape rules in `layout.yaml` (e.g. circles/diamonds for specific yards or districts).
 - [ ] **JMRI OperationsPro One-Way Import**:
   - [ ] Optional one-way import of JMRI OperationsPro XML/CSV locations, tracks, trains, and rolling stock rosters into `opsTools` YAML workspaces (no two-way sync).
