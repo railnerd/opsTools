@@ -130,6 +130,38 @@
   .cycle-badge.cycle-4 {
     background: #92400e;
   }
+  .cycle-shape-badge {
+    display: none;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    line-height: 1;
+  }
+  .cycle-shape-badge svg {
+    display: block;
+    width: 18px;
+    height: 18px;
+  }
+  .cycle-shape-badge.shape-triangle svg {
+    width: 23px;
+    height: 21px;
+  }
+  body.show-cycle-shapes .quad-header.has-shape .cycle-badge {
+    display: none;
+  }
+  body.show-cycle-shapes .quad-header:not(.has-shape) .cycle-badge {
+    background: transparent;
+    color: #111;
+    padding: 0 2px;
+    font-size: 9pt;
+  }
+  body.show-cycle-shapes .quad-header:not(.has-shape) .cycle-badge.cycle-2,
+  body.show-cycle-shapes .quad-header:not(.has-shape) .cycle-badge.cycle-4 {
+    color: #92400e;
+  }
+  body.show-cycle-shapes .cycle-shape-badge {
+    display: inline-flex;
+  }
   .quad-meta-inline {
     flex: 1;
     min-width: 0;
@@ -256,12 +288,28 @@
   }
 </style>
 </head>
-<body>
+<body{% if destination_shapes %} class="show-cycle-shapes"{% endif %}>
 
 {% macro render_quadrant(wb, style, cycle, position_cls) %}
 <div class="cycle-quadrant {{ position_cls }}{% if cycle.is_empty %} cycle-empty{% endif %}">
-  <div class="quad-header">
+  <div class="quad-header{% if cycle.marker_shape %} has-shape{% endif %}">
     <span class="cycle-badge cycle-{{ cycle.cycle_number }}">{{ cycle.cycle_number }}</span>
+    {% if cycle.marker_shape %}
+    {% set shape_fill = "#92400e" if cycle.cycle_number in (2, 4) else "#111" %}
+    <span class="cycle-shape-badge shape-{{ cycle.marker_shape }}" title="{{ 'Eastern off-layout destination' if cycle.marker_shape == 'square' else 'Western off-layout destination' }}">
+      {% if cycle.marker_shape == 'square' %}
+      <svg viewBox="0 0 20 20" aria-label="East {{ cycle.cycle_number }}">
+        <rect x="1" y="1" width="18" height="18" rx="1.5" fill="{{ shape_fill }}"/>
+        <text x="10" y="14.2" text-anchor="middle" fill="#fff" font-size="11.5" font-weight="900" font-family="Helvetica, Arial, sans-serif">{{ cycle.cycle_number }}</text>
+      </svg>
+      {% elif cycle.marker_shape == 'triangle' %}
+      <svg viewBox="0 0 24 22" aria-label="West {{ cycle.cycle_number }}">
+        <polygon points="12,0.5 23.5,21.5 0.5,21.5" fill="{{ shape_fill }}"/>
+        <text x="12" y="18.2" text-anchor="middle" fill="#fff" font-size="12.5" font-weight="900" font-family="Helvetica, Arial, sans-serif">{{ cycle.cycle_number }}</text>
+      </svg>
+      {% endif %}
+    </span>
+    {% endif %}
     <span class="quad-meta-inline">
       WB {{ wb.waybill_number or "A-74821" }} &middot; {% if cycle.is_empty %}EMPTY{% else %}{{ cycle.route }}{% endif %}
     </span>
@@ -312,6 +360,10 @@
       <input type="number" id="duplex-dy" value="0" min="-10" max="10" step="0.5" style="width: 52px; padding: 2px 4px; border-radius: 3px; border: 1px solid #64748b;" onchange="updateDuplexOffset()" oninput="updateDuplexOffset()">
     </label>
     {% endif %}
+    <label class="paper-toggle" title="Use Square (East) and Triangle (West) cycle markers for off-layout destinations (Rick Fortin style)">
+      <input type="checkbox" id="toggle-cycle-shapes" {% if destination_shapes %}checked{% endif %} onchange="toggleCycleShapes(this.checked)">
+      Direction Shapes (&#9632; East / &#9650; West)
+    </label>
     <label class="paper-toggle" title="Disables background color tint when printing directly onto pre-colored cardstock">
       <input type="checkbox" id="toggle-plain-paper" onchange="togglePlainPaper(this.checked)">
       Pre-colored Paper (Plain Background)
@@ -497,6 +549,29 @@ function filterWaybills(mode) {
 function togglePlainPaper(checked) {
   document.body.classList.toggle('plain-paper', checked);
 }
+
+function toggleCycleShapes(checked) {
+  document.body.classList.toggle('show-cycle-shapes', checked);
+  try {
+    if (window.localStorage) window.localStorage.setItem('opstools.pref.cycleShapes', checked ? '1' : '0');
+  } catch (e) {}
+}
+
+(function initCycleShapesPref() {
+  try {
+    var cb = document.getElementById('toggle-cycle-shapes');
+    if (!cb || !window.localStorage) return;
+    if ({{ 'true' if destination_shapes else 'false' }}) {
+      toggleCycleShapes(true);
+      return;
+    }
+    var saved = window.localStorage.getItem('opstools.pref.cycleShapes');
+    if (saved === '1' || saved === '0') {
+      cb.checked = (saved === '1');
+      document.body.classList.toggle('show-cycle-shapes', cb.checked);
+    }
+  } catch (e) {}
+})();
 
 function updateDuplexOffset() {
   var dxEl = document.getElementById('duplex-dx');

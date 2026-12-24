@@ -1076,7 +1076,7 @@ def _convert_empty_tank_to_waybill(
 
     from opstools.importers.opsig import infer_aar_car_type
 
-    last_comm = "PETROLEUM PRODUCTS"
+    last_comm = "PETROLEUM"
     for wb in waybills:
         if (
             str(wb.get("car_reporting_marks") or "").strip().upper() == marks
@@ -1092,7 +1092,7 @@ def _convert_empty_tank_to_waybill(
     origin_station = eb.get("billing_station") or first_station
     home_jct = eb.get("home_junction")
     route = eb.get("return_via_route") or (
-        f"{road} - {home_jct} - {home_road}" if home_jct else f"{road} - RECORD RIGHTS (REVERSE ROUTE)"
+        f"{road} - {home_jct} - {home_road}" if home_jct else f"{road} - REVERSE ROUTE"
     )
 
     wb_num = _next_mt_waybill_number(road, existing_wb_nums)
@@ -1106,15 +1106,13 @@ def _convert_empty_tank_to_waybill(
         destination_track=eb.get("destination_track"),
         consignee=eb.get("private_owner") or f"{home_road} Tank Car Return / Refinery",
         route=route,
-        commodity=f"EMPTY TANK CAR (LAST CONTAINED {last_comm})",
+        commodity=f"EMPTY TANK CAR (LAST: {last_comm})",
         car_reporting_marks=marks,
         car_number=num,
         car_aar_type=aar,
         weight_lbs=0,
         stamps=["DANGEROUS EMPTY"],
-        special_instructions=(
-            "DANGEROUS EMPTY — Return via reverse route (record rights). Retain DANGEROUS EMPTY placards."
-        ),
+        special_instructions="DANGEROUS EMPTY — Reverse route. Retain placards.",
     )
     return record.model_dump(exclude_none=True, mode="json")
 
@@ -1294,11 +1292,11 @@ def autofix_raw_data(
 
         if is_tank_car_aar(aar) and comm_upper.startswith("EMPTY"):
             if not is_tank_car_aar(inferred) and _wants("fix_empty_tank_lading", "waybills", idx):
-                wb["commodity"] = "EMPTY TANK CAR (LAST CONTAINED PETROLEUM PRODUCTS)"
+                wb["commodity"] = "EMPTY TANK CAR (LAST: PETROLEUM)"
                 applied.append(
                     FixAction(
                         fix_code="fix_empty_tank_lading",
-                        description=f"Updated empty tank car waybill {wb_lbl} lading to PETROLEUM PRODUCTS.",
+                        description=f"Updated empty tank car waybill {wb_lbl} lading to PETROLEUM.",
                     )
                 )
             stamps = list(wb.get("stamps") or [])

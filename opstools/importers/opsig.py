@@ -563,19 +563,15 @@ def _build_empty_tank_car_waybill(
         conn_rr = gateway_track[1].connecting_railroads[0]
         route = f"{layout_road} - {gateway_track[1].junction_name or gateway_track[0].name} - {conn_rr}"
     else:
-        route = f"{layout_road} - RECORD RIGHTS (REVERSE ROUTE)"
+        route = f"{layout_road} - REVERSE ROUTE"
 
     dest_station = car.home_division or "Avon, CA"
     consignee = f"{home_road} Tank Car Return / Refinery"
     if last_commodity and is_tank_car_aar(infer_aar_car_type(last_commodity)):
         last_comm = last_commodity.strip().upper()
     else:
-        last_comm = "PETROLEUM PRODUCTS"
-    deck_note = f" (Deck #{cycle_idx})" if cycle_idx else ""
-    instructions = (
-        f"DANGEROUS EMPTY — Return via reverse route (record rights). "
-        f"Retain DANGEROUS EMPTY placards.{deck_note}"
-    )
+        last_comm = "PETROLEUM"
+    instructions = "DANGEROUS EMPTY — Reverse route. Retain placards."
 
     return WaybillRecord(
         waybill_number=f"{layout_road}-MT-{wb_seq:04d}",
@@ -586,7 +582,7 @@ def _build_empty_tank_car_waybill(
         destination_station=dest_station,
         consignee=consignee,
         route=route,
-        commodity=f"EMPTY TANK CAR (LAST CONTAINED {last_comm})",
+        commodity=f"EMPTY TANK CAR (LAST: {last_comm})",
         car_reporting_marks=car.reporting_marks,
         car_number=car.car_number,
         car_aar_type=car.aar_type,

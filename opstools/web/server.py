@@ -541,10 +541,16 @@ class OpsHttpHandler(http.server.BaseHTTPRequestHandler):
                     except ValueError:
                         max_per_car = 4
 
+                home_stations = [s.name for s in data["layout"].stations]
+                destination_shapes = query.get("shapes", ["0"])[0].lower() in ("1", "true", "yes")
                 if is_duplex:
-                    html = render_micromark_4cycle_waybills(target_wbs, double_sided=True)
+                    html = render_micromark_4cycle_waybills(
+                        target_wbs, double_sided=True, home_stations=home_stations, destination_shapes=destination_shapes
+                    )
                 elif "4cycle" in path or wb_cycles == "4" or wb_size in ("micromark-4cycle", "4cycle", "4-cycle", "2x3-4cycle"):
-                    html = render_micromark_4cycle_waybills(target_wbs)
+                    html = render_micromark_4cycle_waybills(
+                        target_wbs, home_stations=home_stations, destination_shapes=destination_shapes
+                    )
                 elif "micromark" in path or wb_size in ("micromark", "2x3", "mm"):
                     limited_wbs, limited_ebs = limit_waybills_per_car(target_wbs, included_empty, max_per_car=max_per_car)
                     html = render_micromark_waybills(limited_wbs, empty_cars=limited_ebs)

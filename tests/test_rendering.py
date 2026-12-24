@@ -381,6 +381,125 @@ def test_render_micromark_4cycle_duplex_partial_row_alignment():
     assert back_idxs[8:12] == [("duplex-spacer", ""), ("duplex-spacer", ""), ("duplex-spacer", ""), ("duplex-spacer", "")]
 
 
+def test_four_cycle_destination_marker_shapes():
+    from opstools.models.waybill import infer_destination_marker_shape
+
+    home = ["Guadalupe", "Santa Maria"]
+    assert infer_destination_marker_shape("Chicago, IL", "SP - OGDEN - UP - CNW", home_stations=home) == "square"
+    assert infer_destination_marker_shape("Los Angeles, CA", "SP", home_stations=home) == "square"
+    assert infer_destination_marker_shape("Eugene, OR", "SP", home_stations=home) == "triangle"
+    assert infer_destination_marker_shape("Oakland, CA", "SP", home_stations=home) == "triangle"
+    assert infer_destination_marker_shape("Guadalupe, CA", "SP", home_stations=home) is None
+
+    wbs = [
+        WaybillRecord(
+            waybill_number="SHP-1",
+            origin_station="Guadalupe, CA",
+            shipper="Grower",
+            destination_station="Chicago, IL",
+            consignee="Market",
+            route="SP-UP",
+            commodity="Celery",
+            car_reporting_marks="PFE",
+            car_number="41982",
+            car_aar_type="RS",
+        ),
+        WaybillRecord(
+            waybill_number="SHP-2",
+            origin_station="Eugene, OR",
+            shipper="Lumber Co.",
+            destination_station="Guadalupe, CA",
+            consignee="Lumber Yard",
+            route="SP",
+            commodity="Lumber",
+            car_reporting_marks="SP",
+            car_number="94821",
+            car_aar_type="XM",
+        ),
+    ]
+    html = render_micromark_4cycle_waybills(wbs, home_stations=home, destination_shapes=True)
+    assert '<body class="show-cycle-shapes">' in html
+    assert "shape-square" in html
+    assert "shape-triangle" in html
+    assert "toggleCycleShapes" in html
+    assert ".quad-header:not(.has-shape) .cycle-badge" in html
+    assert '<div class="quad-header">' in html
+
+
+def test_aar_road_codes_and_freelance_fallback():
+    wb_sps = WaybillRecord(
+        waybill_number="SP&S-85009",
+        origin_road="SP&S LINES",
+        origin_station="Portland, OR",
+        shipper="Mill",
+        destination_station="Guadalupe, CA",
+        consignee="Lumber Yard",
+        route="SP&S - SP",
+        commodity="Lumber",
+        car_aar_type="XM",
+    )
+    assert wb_sps.road_style["road_code"] == "727"
+
+    wb_as = WaybillRecord(
+        waybill_number="EStL Connecting/A&S-85001",
+        origin_road="EStL Connecting/A&S LINES",
+        origin_station="East St. Louis, IL",
+        shipper="Terminal",
+        destination_station="Guadalupe, CA",
+        consignee="Freight House",
+        route="A&S - SP",
+        commodity="L.C.L. Freight",
+        car_aar_type="XM",
+    )
+    assert wb_as.road_style["road_code"] == "032"
+
+    wb_np = WaybillRecord(
+        waybill_number="NP-85008",
+        origin_road="NP LINES",
+        origin_station="Tacoma, WA",
+        shipper="Co.",
+        destination_station="Guadalupe, CA",
+        consignee="Co.",
+        route="NP - SP",
+        commodity="Lumber",
+        car_aar_type="XM",
+    )
+    assert wb_np.road_style["road_code"] == "558"
+
+    wb_free = WaybillRecord(
+        waybill_number="MY-1001",
+        origin_road="My Layout",
+        origin_station="My Town, CA",
+        shipper="Shipper",
+        destination_station="Avon, CA",
+        consignee="Consignee",
+        route="MY - SP",
+        commodity="Merchandise",
+        car_aar_type="XM",
+    )
+    assert wb_free.road_style["road_code"] == ""
+    assert wb_free.road_style["full_name"] == "MY LAYOUT"
+    html = render_prototype_waybills([wb_free, wb_sps])
+    assert "000 MY LAYOUT 000" not in html
+    assert "carrier-xs" in html
+    assert "fitCarrierNames" in html
+
+    wb_ri = WaybillRecord(
+        waybill_number="RI-85002",
+        origin_road="RI LINES",
+        origin_station="Moline, IL",
+        shipper="Works",
+        destination_station="Guadalupe, CA",
+        consignee="Co.",
+        route="RI - SP",
+        commodity="Tractors",
+        car_aar_type="FM",
+    )
+    mm_html = render_micromark_waybills([wb_ri])
+    assert "carrier-xs" in mm_html
+    assert "fitCarrierNames" in mm_html
+
+
 def test_render_empty_car_bills():
     empty = [
         EmptyCarRecord(

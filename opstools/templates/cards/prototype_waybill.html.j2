@@ -43,11 +43,33 @@
     display: flex;
     justify-content: space-between;
     align-items: baseline;
+    gap: 3px;
     padding: 0 4px;
     font-size: 8pt;
     font-weight: 900;
     letter-spacing: 0.3px;
     text-transform: uppercase;
+    white-space: nowrap;
+    overflow: hidden;
+  }
+  .wb-carrier-code {
+    flex-shrink: 0;
+  }
+  .wb-carrier-name {
+    flex: 1;
+    min-width: 0;
+    text-align: center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .wb-carrier-name.carrier-sm {
+    font-size: 6.5pt;
+    letter-spacing: 0.1px;
+  }
+  .wb-carrier-name.carrier-xs {
+    font-size: 5.5pt;
+    letter-spacing: 0;
   }
   .wb-title {
     font-family: Georgia, "Times New Roman", Times, serif;
@@ -165,10 +187,11 @@
   .wb-articles-box {
     border-bottom: 1px solid #000;
     padding: 2px 2px;
-    min-height: 0.28in;
+    min-height: 0;
     display: flex;
     align-items: center;
     flex: 1;
+    overflow: hidden;
   }
   .wb-bottom-group {
     display: flex;
@@ -308,6 +331,15 @@
     font-size: 8.5pt;
     line-height: 1.12;
     margin-top: 2px;
+    overflow: hidden;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow-wrap: break-word;
+  }
+  .val-route.route-sm {
+    font-size: 6.8pt;
+    line-height: 1.06;
   }
   .val-subbox {
     font-size: 8.5pt;
@@ -317,10 +349,27 @@
   .val-commodity {
     font-size: 9pt;
     line-height: 1.12;
+    overflow: hidden;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+  }
+  .val-commodity.comm-sm {
+    font-size: 7.5pt;
+    line-height: 1.08;
   }
   .val-instr {
     font-size: 7.5pt;
     line-height: 1.1;
+    overflow: hidden;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+  }
+  .val-instr.instr-sm {
+    font-size: 6pt;
+    line-height: 1.03;
+    -webkit-line-clamp: 3;
   }
 
   /* Clear Zone left unprinted behind the sleeve label (bottom classic mode) */
@@ -499,10 +548,11 @@
         <!-- Header -->
         <div class="wb-header">
           <div class="wb-form-corner">{{ style.form_no }}</div>
+          {% set cname_len = style.carrier_name | length %}
           <div class="wb-carrier-row" data-carrier="{{ style.full_name }}">
-            <span>{{ style.road_code }}</span>
-            <span>{{ style.carrier_name }}</span>
-            <span>{{ style.road_code }}</span>
+            <span class="wb-carrier-code">{{ style.road_code }}</span>
+            <span class="wb-carrier-name{% if cname_len > 30 %} carrier-xs{% elif cname_len > 22 %} carrier-sm{% endif %}">{{ style.carrier_name }}</span>
+            <span class="wb-carrier-code">{{ style.road_code }}</span>
           </div>
           <div class="wb-title">{{ "COMPANY SERVICE WAYBILL" if wb.is_mow else style.title_override }}</div>
           <div class="wb-subtitle">
@@ -557,7 +607,7 @@
         <div class="wb-row-2">
           <div class="wb-col-left">
             <div class="wb-label-inline">ROUTE <small>Show in route order</small></div>
-            <div class="typewriter val-route">{{ wb.route }}</div>
+            <div class="typewriter val-route{% if (wb.route or '') | length > 20 %} route-sm{% endif %}">{{ wb.route }}</div>
           </div>
           <div class="wb-route-right">
             <div class="wb-subbox">
@@ -585,7 +635,7 @@
           <span>DESCRIPTION OF ARTICLES</span>
         </div>
         <div class="wb-articles-box">
-          <div class="typewriter val-commodity">{{ wb.commodity }}</div>
+          <div class="typewriter val-commodity{% if (wb.commodity or '') | length > 28 %} comm-sm{% endif %}">{{ wb.commodity }}</div>
         </div>
       </div>
 
@@ -602,9 +652,8 @@
         <!-- Row 5: ON C. L. TRAFFIC - INSTRUCTIONS & EXCEPTIONS -->
         <div class="wb-instructions-box">
           <div class="wb-instr-header">
-            ON C. L. TRAFFIC - INSTRUCTIONS<br>
-            (Regarding Icing, Ventilation, Etc.)<br>
-            &amp; EXCEPTIONS
+            ON C. L. TRAFFIC - INSTRUCTIONS &amp; EXCEPTIONS<br>
+            (Icing, Ventilation, Placards, Etc.)
           </div>
           {% if wb.car_count > 1 or wb.cut_cars %}
           <div class="typewriter val-instr" style="font-weight: bold; margin-top: 2px;">
@@ -617,7 +666,7 @@
           </div>
           {% endif %}
           {% if wb.special_instructions %}
-          <div class="typewriter val-instr">{{ wb.special_instructions }}</div>
+          <div class="typewriter val-instr{% if (wb.special_instructions or '') | length > 40 %} instr-sm{% endif %}">{{ wb.special_instructions }}</div>
           {% endif %}
         </div>
       </div>
@@ -715,6 +764,23 @@ function filterWaybills(mode) {
 
 function togglePlainPaper(checked) {
   document.body.classList.toggle('plain-paper', checked);
+}
+
+function fitCarrierNames() {
+  document.querySelectorAll('.wb-carrier-name').forEach(function (el) {
+    if (!el.clientWidth || el.scrollWidth <= el.clientWidth) return;
+    var sizePt = parseFloat(window.getComputedStyle(el).fontSize) * 0.75;
+    while (el.scrollWidth > el.clientWidth && sizePt > 4.5) {
+      sizePt = Math.max(4.5, sizePt - 0.4);
+      el.style.fontSize = sizePt.toFixed(1) + 'pt';
+      el.style.letterSpacing = '0';
+    }
+  });
+}
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', fitCarrierNames);
+} else {
+  fitCarrierNames();
 }
 </script>
 

@@ -314,13 +314,19 @@ def cmd_waybills(args):
         or getattr(args, "size", "standard") in ("micromark-4cycle", "4cycle")
     )
     is_micromark = getattr(args, "micromark", False) or getattr(args, "size", "standard") in ("micromark", "2x3")
+    home_stations = [s.name for s in layout.stations] if layout else None
+    dest_shapes = getattr(args, "destination_shapes", False)
     if is_double_sided:
         default_filename = "micromark_4cycle_duplex_waybills.html"
-        render_fn = lambda wbs: render_micromark_4cycle_waybills(wbs, double_sided=True)
+        render_fn = lambda wbs: render_micromark_4cycle_waybills(
+            wbs, double_sided=True, home_stations=home_stations, destination_shapes=dest_shapes
+        )
         size_label = 'Micro-Mark 4-cycle double-sided (2"x3") '
     elif is_four_cycle:
         default_filename = "micromark_4cycle_waybills.html"
-        render_fn = render_micromark_4cycle_waybills
+        render_fn = lambda wbs: render_micromark_4cycle_waybills(
+            wbs, home_stations=home_stations, destination_shapes=dest_shapes
+        )
         size_label = 'Micro-Mark 4-cycle (2"x3") '
     elif is_micromark:
         default_filename = "micromark_waybills.html"
@@ -1355,6 +1361,7 @@ def build_parser():
     p_wb.add_argument("--label-position", choices=["bottom", "top"], default="top", help="Sleeve label clearance position for 2.5x3.5 sleeve waybills: 'top' (default, later style) or 'bottom' (classic)")
     p_wb.add_argument("--filter", choices=["all", "standard", "perishable"], default="all", help="Filter waybills by paper type: standard (white paper) or perishable (pink paper)")
     p_wb.add_argument("--max-per-car", type=int, default=None, help="Cap number of waybills printed per car (e.g. 2 or 4)")
+    p_wb.add_argument("--destination-shapes", action="store_true", help="Show Rick Fortin-style 4-cycle destination shapes (square=East, triangle=West)")
     p_wb.add_argument("--mow", action="store_true", help="Render MOW / Company Service non-revenue waybills")
     p_wb.add_argument("--separate-perishable", action="store_true", help="Separate waybills into two print files: _standard.html (white paper) and _perishable.html (pink paper)")
     p_wb.add_argument("--perishable-output", help="Optional path to save rendered perishable reefer waybills (defaults to <output_stem>_perishable.html when separating)")

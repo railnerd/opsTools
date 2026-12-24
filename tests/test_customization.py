@@ -857,5 +857,5 @@ def test_validator_waybill_sanity_checks_and_autofixes():
     applied_codes = {a.fix_code for a in fixed.applied}
     assert {"fix_waybill_commodity", "fix_empty_tank_lading", "add_dangerous_empty_stamp"} <= applied_codes
     assert fixed.traffic["waybills"][0]["commodity"] == "Fuel Oil"
-    assert fixed.traffic["waybills"][1]["commodity"] == "EMPTY TANK CAR (LAST CONTAINED PETROLEUM PRODUCTS)"
+    assert fixed.traffic["waybills"][1]["commodity"] == "EMPTY TANK CAR (LAST: PETROLEUM)"
     assert "DANGEROUS EMPTY" in fixed.traffic["waybills"][1]["stamps"]

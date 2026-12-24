@@ -145,6 +145,59 @@ RAILROAD_WAYBILL_STYLES: Dict[str, Dict[str, Any]] = {
     },
 }
 
+# Standard AAR Rule 260 Railroad Accounting Codes for OpSIG & interline carriers
+AAR_RAILROAD_CODES: Dict[str, Tuple[str, str]] = {
+    "AS": ("032", "ALTON & SOUTHERN R.R."),
+    "A&S": ("032", "ALTON & SOUTHERN R.R."),
+    "ACL": ("028", "ATLANTIC COAST LINE R.R."),
+    "BO": ("050", "BALTIMORE & OHIO R.R."),
+    "B&O": ("050", "BALTIMORE & OHIO R.R."),
+    "BM": ("069", "BOSTON & MAINE R.R."),
+    "B&M": ("069", "BOSTON & MAINE R.R."),
+    "BNSF": ("777", "BNSF RAILWAY CO."),
+    "CN": ("103", "CANADIAN NATIONAL RY."),
+    "CP": ("105", "CANADIAN PACIFIC RY."),
+    "CO": ("125", "CHESAPEAKE & OHIO RY. CO."),
+    "C&O": ("125", "CHESAPEAKE & OHIO RY. CO."),
+    "CNW": ("131", "CHICAGO & NORTH WESTERN RY."),
+    "C&NW": ("131", "CHICAGO & NORTH WESTERN RY."),
+    "MILW": ("140", "MILWAUKEE ROAD (C.M.ST.P.&P.)"),
+    "RI": ("145", "CHICAGO, ROCK ISLAND & PACIFIC R.R."),
+    "CRIP": ("145", "CHICAGO, ROCK ISLAND & PACIFIC R.R."),
+    "CSX": ("712", "CSX TRANSPORTATION"),
+    "DLW": ("189", "DELAWARE, LACKAWANNA & WESTERN R.R."),
+    "DRGW": ("197", "DENVER & RIO GRANDE WESTERN R.R."),
+    "D&RGW": ("197", "DENVER & RIO GRANDE WESTERN R.R."),
+    "ERIE": ("240", "ERIE RAILROAD CO."),
+    "IC": ("351", "ILLINOIS CENTRAL R.R."),
+    "KCS": ("400", "KANSAS CITY SOUTHERN RY."),
+    "LV": ("431", "LEHIGH VALLEY R.R."),
+    "LN": ("444", "LOUISVILLE & NASHVILLE R.R."),
+    "L&N": ("444", "LOUISVILLE & NASHVILLE R.R."),
+    "MKT": ("490", "MISSOURI-KANSAS-TEXAS R.R."),
+    "MP": ("494", "MISSOURI PACIFIC R.R."),
+    "NH": ("548", "NEW HAVEN R.R."),
+    "NKP": ("541", "NICKEL PLATE ROAD (N.Y.C.&ST.L.)"),
+    "NP": ("558", "NORTHERN PACIFIC RY. CO."),
+    "NS": ("555", "NORFOLK SOUTHERN RY."),
+    "NWP": ("559", "NORTHWESTERN PACIFIC R.R."),
+    "OE": ("600", "OREGON ELECTRIC RY. CO."),
+    "PE": ("608", "PACIFIC ELECTRIC RY."),
+    "RDG": ("623", "READING COMPANY"),
+    "SLSF": ("693", "ST. LOUIS-SAN FRANCISCO RY."),
+    "SSW": ("694", "ST. LOUIS SOUTHWESTERN RY."),
+    "SAL": ("712", "SEABOARD AIR LINE R.R."),
+    "SOO": ("720", "SOO LINE R.R."),
+    "SOU": ("724", "SOUTHERN RAILWAY CO."),
+    "SPS": ("727", "SPOKANE, PORTLAND & SEATTLE RY."),
+    "SP&S": ("727", "SPOKANE, PORTLAND & SEATTLE RY."),
+    "SMV": ("741", "SANTA MARIA VALLEY R.R."),
+    "TNO": ("759", "TEXAS & NEW ORLEANS R.R."),
+    "T&NO": ("759", "TEXAS & NEW ORLEANS R.R."),
+    "TP": ("763", "TEXAS & PACIFIC RY."),
+    "WAB": ("825", "WABASH RAILROAD CO."),
+}
+
 
 class WaybillCycle(BaseModel):
     """A single movement quadrant (Move 1..4) on a 4-cycle Micro-Mark waybill."""
@@ -158,6 +211,7 @@ class WaybillCycle(BaseModel):
     route: str = Field(..., description="Routing instructions")
     commodity: str = Field(..., description="Lading / Commodity or EMPTY status")
     special_instructions: Optional[str] = Field(None, description="Special handling instructions")
+    marker_shape: Optional[str] = Field(None, description="Optional Rick Fortin-style cycle marker shape: 'square' (East) or 'triangle' (West)")
 
 
 class WaybillRecord(BaseModel):
@@ -418,14 +472,44 @@ class WaybillRecord(BaseModel):
         if key and key in RAILROAD_WAYBILL_STYLES:
             style = dict(RAILROAD_WAYBILL_STYLES[key])
         else:
-            style = {
-                "road_code": "000",
-                "carrier_name": self.origin_road.upper(),
-                "full_name": f"000 {self.origin_road.upper()} 000",
-                "form_no": "A.A.R. Form AD-98",
-                "font_class": "font-generic",
-                "paper_tint": "#ffffff",
-            }
+            aar_match = None
+            raw_tokens = [
+                t.strip()
+                for t in re.split(r"[\s/,–—-]+", f"{orig} {wb_prefix}")
+                if t.strip()
+            ]
+            for tok in raw_tokens:
+                if tok in AAR_RAILROAD_CODES:
+                    aar_match = AAR_RAILROAD_CODES[tok]
+                    break
+            if aar_match is None:
+                for tok in raw_tokens:
+                    stripped = tok.replace("&", "")
+                    if stripped in AAR_RAILROAD_CODES:
+                        aar_match = AAR_RAILROAD_CODES[stripped]
+                        break
+
+            if aar_match is not None:
+                code, official_name = aar_match
+                carrier = self.origin_road.upper() if len(orig) > 12 else official_name
+                style = {
+                    "road_code": code,
+                    "carrier_name": carrier,
+                    "full_name": f"{code} {carrier} {code}",
+                    "form_no": "A.A.R. Form AD-98",
+                    "font_class": "font-generic",
+                    "paper_tint": "#ffffff",
+                }
+            else:
+                carrier = self.origin_road.upper()
+                style = {
+                    "road_code": "",
+                    "carrier_name": carrier,
+                    "full_name": carrier,
+                    "form_no": "A.A.R. Form AD-98",
+                    "font_class": "font-generic",
+                    "paper_tint": "#ffffff",
+                }
 
         # Apply pink paper stock for perishable freight waybills (Tony Thompson style)
         if self.is_perishable:
@@ -452,7 +536,95 @@ def is_tank_car_aar(aar_type: Optional[str]) -> bool:
     return (aar_type or "").strip().upper().startswith("T")
 
 
-def build_four_cycle_waybills(waybills: List[WaybillRecord]) -> List[Dict[str, Any]]:
+_STATE_LONGITUDE: Dict[str, float] = {
+    "AK": -152.0, "HI": -157.0, "BC": -123.0, "WA": -120.5, "OR": -120.5, "CA": -119.5,
+    "NV": -117.0, "ID": -114.5, "AB": -114.5, "UT": -111.5, "AZ": -111.5, "MT": -110.0,
+    "WY": -107.5, "SK": -106.0, "CO": -105.5, "NM": -106.0, "ND": -100.5, "SD": -100.0,
+    "NE": -99.5, "TX": -99.0, "KS": -98.5, "OK": -97.5, "MB": -97.0, "MN": -94.5,
+    "IA": -93.5, "MO": -92.5, "AR": -92.5, "LA": -92.0, "WI": -89.5, "IL": -89.0,
+    "MS": -89.5, "AL": -86.8, "TN": -86.3, "IN": -86.1, "MI": -84.5, "KY": -85.0,
+    "ON": -84.0, "GA": -83.5, "OH": -82.8, "FL": -81.8, "SC": -81.0, "WV": -80.5,
+    "NC": -79.5, "VA": -78.5, "PA": -77.5, "MD": -76.8, "DE": -75.5, "NY": -75.0,
+    "NJ": -74.5, "QC": -73.5, "VT": -72.7, "CT": -72.7, "MA": -71.8, "NH": -71.5,
+    "RI": -71.5, "ME": -69.0, "NB": -66.0, "NS": -63.5,
+}
+
+_WEST_HINTS = {
+    "san francisco", "oakland", "san jose", "richmond", "avon", "eugene",
+    "portland", "seattle", "tacoma", "spokane", "vancouver", "sacramento",
+    "west staging", "westbound",
+}
+_EAST_HINTS = {
+    "los angeles", "ogden", "el paso", "denver", "chicago", "kansas city",
+    "new orleans", "st. louis", "houston", "dallas", "salt lake", "roseville",
+    "stockton", "fresno", "bakersfield", "east staging", "eastbound",
+}
+_EAST_ROADS = {"UP", "CNW", "PRR", "NYC", "CBQ", "MP", "RI", "DRGW", "TNO", "T&NO", "IC", "SOU", "BO", "CO"}
+
+
+def infer_destination_marker_shape(
+    destination_station: str,
+    route: str = "",
+    home_stations: Optional[List[str]] = None,
+    home_state: Optional[str] = None,
+) -> Optional[str]:
+    """
+    Infers Rick Fortin-style 4-cycle marker shape for off-layout destinations:
+      - 'square' for eastern off-layout destinations
+      - 'triangle' for western/northwestern off-layout destinations
+      - None for on-layout destinations
+    """
+    dest = (destination_station or "").strip()
+    if not dest:
+        return None
+    dest_lower = dest.lower()
+    dest_city = dest_lower.split(",")[0].strip()
+
+    for stn in (home_stations or []):
+        stn_city = (stn or "").split(",")[0].strip().lower()
+        if stn_city and (stn_city == dest_city or stn_city == dest_lower):
+            return None
+
+    route_lower = (route or "").lower()
+    if "eastbound" in dest_lower or "eastbound" in route_lower or "east staging" in dest_lower:
+        return "square"
+    if "westbound" in dest_lower or "westbound" in route_lower or "west staging" in dest_lower:
+        return "triangle"
+
+    # Determine reference home longitude (default CA)
+    ref_state = (home_state or "").strip().upper()
+    if not ref_state:
+        for stn in (home_stations or []):
+            m_st = re.search(r",\s*([A-Z]{2})\b", (stn or "").upper())
+            if m_st and m_st.group(1) in _STATE_LONGITUDE:
+                ref_state = m_st.group(1)
+                break
+    home_lon = _STATE_LONGITUDE.get(ref_state or "CA", -119.5)
+
+    m_dest = re.search(r",\s*([A-Z]{2})\b", dest.upper())
+    if m_dest and m_dest.group(1) in _STATE_LONGITUDE:
+        dest_lon = _STATE_LONGITUDE[m_dest.group(1)]
+        if dest_lon > home_lon + 0.5:
+            return "square"
+        if dest_lon < home_lon - 0.5:
+            return "triangle"
+
+    if any(h in dest_lower for h in _WEST_HINTS):
+        return "triangle"
+    if any(h in dest_lower for h in _EAST_HINTS):
+        return "square"
+
+    route_tokens = {t.strip().upper() for t in re.split(r"[\s\-–—/]+", route or "") if t.strip()}
+    if route_tokens & _EAST_ROADS:
+        return "square"
+    return None
+
+
+def build_four_cycle_waybills(
+    waybills: List[WaybillRecord],
+    home_stations: Optional[List[str]] = None,
+    home_state: Optional[str] = None,
+) -> List[Dict[str, Any]]:
     """
     Builds a 4-cycle waybill dataset (Moves 1-4) with one card per physical car
     (using that car's own stacked shipments for Moves 1 & 3 when multiple waybills exist),
@@ -479,10 +651,13 @@ def build_four_cycle_waybills(waybills: List[WaybillRecord]) -> List[Dict[str, A
     for loaded_wbs, wb in primary_loaded:
         if wb.cycles:
             raw_cycles = list(wb.cycles)
-            padded = [
-                raw_cycles[i % len(raw_cycles)].model_copy(update={"cycle_number": i + 1})
-                for i in range(4)
-            ]
+            padded = []
+            for i in range(4):
+                c = raw_cycles[i % len(raw_cycles)]
+                shape = c.marker_shape or infer_destination_marker_shape(
+                    c.destination_station, c.route, home_stations=home_stations, home_state=home_state
+                )
+                padded.append(c.model_copy(update={"cycle_number": i + 1, "marker_shape": shape}))
             results.append({"waybill": wb, "cycles": padded})
             continue
 
@@ -507,8 +682,12 @@ def build_four_cycle_waybills(waybills: List[WaybillRecord]) -> List[Dict[str, A
             route=wb.route,
             commodity=wb.commodity,
             special_instructions=wb.special_instructions,
+            marker_shape=infer_destination_marker_shape(
+                wb.destination_station, wb.route, home_stations=home_stations, home_state=home_state
+            ),
         )
         is_tank = is_tank_car_aar(wb.car_aar_type)
+        m2_route = _reverse_route(wb.route)
         move2 = WaybillCycle(
             cycle_number=2,
             is_empty=True,
@@ -517,12 +696,15 @@ def build_four_cycle_waybills(waybills: List[WaybillRecord]) -> List[Dict[str, A
             destination_station=alt_wb.origin_station,
             destination_track="Tank Return / Refinery" if is_tank else "Loading Track",
             consignee=alt_wb.shipper,
-            route=_reverse_route(wb.route),
+            route=m2_route,
             commodity=f"EMPTY TANK CAR (LAST: {wb.commodity})" if is_tank else "EMPTY — FOR LOADING",
             special_instructions=(
-                "DANGEROUS EMPTY — Reverse route (record rights). Retain DANGEROUS EMPTY placards."
+                "DANGEROUS EMPTY — Reverse route. Retain placards."
                 if is_tank
                 else "Spot empty car for outbound loading."
+            ),
+            marker_shape=infer_destination_marker_shape(
+                alt_wb.origin_station, m2_route, home_stations=home_stations, home_state=home_state
             ),
         )
         move3 = WaybillCycle(
@@ -536,7 +718,11 @@ def build_four_cycle_waybills(waybills: List[WaybillRecord]) -> List[Dict[str, A
             route=alt_wb.route,
             commodity=alt_wb.commodity,
             special_instructions=alt_wb.special_instructions,
+            marker_shape=infer_destination_marker_shape(
+                alt_wb.destination_station, alt_wb.route, home_stations=home_stations, home_state=home_state
+            ),
         )
+        m4_route = _reverse_route(alt_wb.route)
         move4 = WaybillCycle(
             cycle_number=4,
             is_empty=True,
@@ -545,12 +731,15 @@ def build_four_cycle_waybills(waybills: List[WaybillRecord]) -> List[Dict[str, A
             destination_station=wb.origin_station,
             destination_track="Tank Return / Home" if is_tank else "Loading / Home Route",
             consignee=wb.shipper,
-            route=_reverse_route(alt_wb.route),
+            route=m4_route,
             commodity=f"EMPTY TANK CAR (LAST: {alt_wb.commodity})" if is_tank else "EMPTY — HOME ROUTE",
             special_instructions=(
                 "DANGEROUS EMPTY — Reverse route (record rights). Retain DANGEROUS EMPTY placards."
                 if is_tank
                 else "Return empty via reverse route under Car Service Rules."
+            ),
+            marker_shape=infer_destination_marker_shape(
+                wb.origin_station, m4_route, home_stations=home_stations, home_state=home_state
             ),
         )
         results.append({"waybill": wb, "cycles": [move1, move2, move3, move4]})
