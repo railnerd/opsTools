@@ -252,7 +252,7 @@ def infer_aar_car_type(commodity: str) -> str:
     c = commodity.lower()
     if any(k in c for k in ("celery", "lettuce", "orange", "citrus", "fruit", "vegetable", "produce", "meat", "frozen", "butter", "cheese", "potato", "apple", "pear", "ice", "beer")):
         return "RS"
-    if any(k in c for k in ("oil", "gasoline", "lpg", "propane", "butane", "chemical", "acid", "alcohol", "caustic", "chlorine", "asphalt", "molasses", "tallow", "kerosene", "diesel")):
+    if any(k in c for k in ("oil", "gasoline", "lpg", "propane", "butane", "chemical", "acid", "alcohol", "caustic", "chlorine", "asphalt", "molasses", "tallow", "kerosene", "diesel", "petroleum", "fuel", "solvent", "wine", "syrup", "lube", "naphtha", "benzene", "tar", "liquid")):
         return "TM"
     if any(k in c for k in ("cement", "covered", "potash", "soda ash", "plastic pellet", "flour", "malt")):
         return "LO"
@@ -265,6 +265,55 @@ def infer_aar_car_type(commodity: str) -> str:
     if any(k in c for k in ("cattle", "livestock", "hogs", "sheep", "stock")):
         return "SM"
     return "XM"
+
+
+_DEFAULT_COMMODITIES_BY_AAR: Dict[str, List[str]] = {
+    "TM": ["Fuel Oil", "Gasoline", "Diesel Fuel"],
+    "TA": ["Industrial Acid", "Liquid Chemicals"],
+    "TL": ["Liquid Latex", "Chemical Solvent"],
+    "TP": ["LPG Propane", "Butane"],
+    "TMI": ["Asphalt", "Corn Syrup"],
+    "RS": ["Fresh Produce", "Citrus Fruit"],
+    "RP": ["Frozen Foods", "Fresh Meat"],
+    "RB": ["Canned Beverages", "Wine"],
+    "SM": ["Livestock"],
+    "HM": ["Coal", "Crushed Rock"],
+    "HT": ["Coal", "Iron Ore"],
+    "LO": ["Bulk Cement", "Soda Ash"],
+    "GS": ["Structural Steel", "Scrap Metal"],
+    "GB": ["Steel Pipe", "Scrap Metal"],
+    "GA": ["Gravel", "Crushed Stone"],
+    "FM": ["Farm Machinery", "Utility Poles"],
+    "FC": ["Machinery", "Tractors"],
+}
+
+
+def _fallback_candidates_for_car(car: Car, layout: Layout) -> List[Tuple[str, Any, Any, str]]:
+    """Builds AAR-compatible inbound candidates when no on-layout industry handles `car.aar_type`."""
+    aar = (car.aar_type or "XM").strip().upper()
+    comms = _DEFAULT_COMMODITIES_BY_AAR.get(aar)
+    if not comms and is_tank_car_aar(aar):
+        comms = _DEFAULT_COMMODITIES_BY_AAR["TM"]
+    if not comms:
+        return []
+
+    target_stn = None
+    target_trk = None
+    for stn in layout.stations:
+        for trk in stn.tracks:
+            if trk.track_type in (TrackType.TEAM, TrackType.INTERCHANGE, TrackType.INDUSTRY):
+                target_stn, target_trk = stn, trk
+                if trk.track_type == TrackType.TEAM:
+                    break
+        if target_trk and target_trk.track_type == TrackType.TEAM:
+            break
+    if target_stn is None and layout.stations:
+        target_stn = layout.stations[0]
+        target_trk = target_stn.tracks[0] if target_stn.tracks else None
+    if target_stn is None or target_trk is None:
+        return []
+
+    return [("INBOUND", target_stn, target_trk, comm) for comm in comms]
 
 
 def _build_opsig_waybill(
@@ -304,6 +353,13 @@ def _build_opsig_waybill(
             )
             if matches:
                 break
+        if not matches:
+            aar_is_tank = is_tank_car_aar(aar_type)
+            matches = [
+                ind for ind in search_base
+                if infer_aar_car_type(ind.commodity) == aar_type
+                or (aar_is_tank and is_tank_car_aar(infer_aar_car_type(ind.commodity)))
+            ]
         if not matches:
             matches = dir_pool if dir_pool is not None else (search_opsig(pool, direction=needed_dir) or pool)
         if match_cache is not None:
@@ -351,6 +407,10 @@ def _build_opsig_waybill(
     if cycle_idx is not None:
         wb_num_str = f"{off_rr}-{wb_seq} (Deck #{cycle_idx})"
 
+    off_aar = infer_aar_car_type(off_ind.commodity)
+    off_compatible = (off_aar == aar_type) or (is_tank_car_aar(aar_type) and is_tank_car_aar(off_aar))
+    commodity_label = f"{commodity} ({off_ind.commodity})" if off_compatible else commodity
+
     return WaybillRecord(
         waybill_number=wb_num_str,
         date=date_str,
@@ -361,7 +421,7 @@ def _build_opsig_waybill(
         destination_track=destination_track,
         consignee=consignee,
         route=route,
-        commodity=f"{commodity} ({off_ind.commodity})",
+        commodity=commodity_label,
         car_reporting_marks=car_marks,
         car_number=car_num,
         car_aar_type=aar_type,
@@ -507,7 +567,10 @@ def _build_empty_tank_car_waybill(
 
     dest_station = car.home_division or "Avon, CA"
     consignee = f"{home_road} Tank Car Return / Refinery"
-    last_comm = (last_commodity or "PETROLEUM PRODUCTS").upper()
+    if last_commodity and is_tank_car_aar(infer_aar_car_type(last_commodity)):
+        last_comm = last_commodity.strip().upper()
+    else:
+        last_comm = "PETROLEUM PRODUCTS"
     deck_note = f" (Deck #{cycle_idx})" if cycle_idx else ""
     instructions = (
         f"DANGEROUS EMPTY — Return via reverse route (record rights). "
@@ -617,11 +680,14 @@ def generate_traffic_from_opsig(
             if cap is not None and (len(waybills) + len(empty_cars)) >= cap:
                 break
 
+            car_is_tank = is_tank_car_aar(car.aar_type)
             car_candidates = [
-                c for c in on_layout_candidates if infer_aar_car_type(c[3]) == car.aar_type
+                c for c in on_layout_candidates
+                if infer_aar_car_type(c[3]) == car.aar_type
+                or (car_is_tank and is_tank_car_aar(infer_aar_car_type(c[3])))
             ]
             if not car_candidates:
-                car_candidates = on_layout_candidates
+                car_candidates = _fallback_candidates_for_car(car, layout) or on_layout_candidates
 
             pool_shuffled = list(car_candidates)
             rng.shuffle(pool_shuffled)

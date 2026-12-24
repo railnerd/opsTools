@@ -755,3 +755,107 @@ def test_validator_detects_and_trims_multi_deck_and_over_capacity():
     assert trimmed.applied[0].fix_code == "trim_extra_decks"
     assert len(trimmed.traffic["waybills"]) == 2
     assert len(trimmed.traffic["empty_cars"]) == 0
+
+
+def test_validator_waybill_sanity_checks_and_autofixes():
+    from opstools.validator import autofix_raw_data
+    from opstools.discovery import ALAMEDA_EXAMPLE_DIR, INIT_TEMPLATES_DIR
+
+    # 1. Bundled examples should pass with zero waybill sanity warnings
+    for ex_dir in (SAMPLE_DIR, ALAMEDA_EXAMPLE_DIR, INIT_TEMPLATES_DIR):
+        rep = validate_files(ex_dir / "layout.yaml", ex_dir / "roster.yaml", ex_dir / "traffic.yaml")
+        assert rep.is_valid
+
+    layout_data = {
+        "railroad_name": "Southern Pacific",
+        "stations": [
+            {
+                "name": "Guadalupe",
+                "order": 1,
+                "tracks": [{"name": "Team Track", "track_type": "team", "capacity_cars": 10}],
+            }
+        ],
+    }
+    roster_data = {
+        "cars": [
+            {"reporting_marks": "GATX", "car_number": "28415", "aar_type": "TM", "home_road": "GATX"},
+            {"reporting_marks": "SP", "car_number": "70100", "aar_type": "SM", "home_road": "SP"},
+            {"reporting_marks": "PFE", "car_number": "41982", "aar_type": "RS", "home_road": "PFE"},
+        ]
+    }
+    traffic_data = {
+        "waybills": [
+            {
+                "waybill_number": "WB-TANK-BAD",
+                "origin_station": "Eugene, OR",
+                "shipper": "Booth-Kelly",
+                "destination_station": "Guadalupe",
+                "consignee": "Local Yard",
+                "route": "SP",
+                "commodity": "Lumber (Lumber, Shook)",
+                "car_reporting_marks": "GATX",
+                "car_number": "28415",
+                "car_aar_type": "TM",
+                "weight_lbs": 42000,
+            },
+            {
+                "waybill_number": "SP-MT-9001",
+                "origin_station": "Guadalupe",
+                "shipper": "Local Agent",
+                "destination_station": "Avon, CA",
+                "consignee": "Refinery",
+                "route": "SP",
+                "commodity": "EMPTY TANK CAR (LAST CONTAINED LUMBER (LUMBER, SHOOK))",
+                "car_reporting_marks": "GATX",
+                "car_number": "28415",
+                "car_aar_type": "TM",
+                "weight_lbs": 0,
+            },
+            {
+                "waybill_number": "WB-STOCK-BAD",
+                "origin_station": "Guadalupe",
+                "shipper": "Ranch",
+                "destination_station": "Guadalupe",
+                "consignee": "Ranch",
+                "route": "SP",
+                "commodity": "Lumber",
+                "car_reporting_marks": "SP",
+                "car_number": "70100",
+                "car_aar_type": "SM",
+                "weight_lbs": 0,
+            },
+            {
+                "waybill_number": "WB-REEFER-BAD",
+                "origin_station": "Denver, CO",
+                "shipper": "Mine",
+                "destination_station": "Guadalupe",
+                "consignee": "Dealer",
+                "route": "DRGW-SP",
+                "commodity": "Coal",
+                "car_reporting_marks": "PFE",
+                "car_number": "41982",
+                "car_aar_type": "RS",
+                "weight_lbs": 50000,
+            },
+        ],
+        "empty_cars": [],
+        "bad_orders": [],
+    }
+
+    report = validate_raw_data(layout_data, roster_data, traffic_data)
+    fix_codes = {i.fix_code for i in report.issues if i.fix_code}
+    msgs = "\n".join(i.message for i in report.issues)
+    assert "fix_waybill_commodity" in fix_codes
+    assert "fix_empty_tank_lading" in fix_codes
+    assert "add_dangerous_empty_stamp" in fix_codes
+    assert "Stock-car mismatch" in msgs
+    assert "Refrigerator car" in msgs
+    assert "identical origin/destination" in msgs
+    assert "non-positive lading weight" in msgs
+
+    fixed = autofix_raw_data(layout_data, roster_data, traffic_data)
+    applied_codes = {a.fix_code for a in fixed.applied}
+    assert {"fix_waybill_commodity", "fix_empty_tank_lading", "add_dangerous_empty_stamp"} <= applied_codes
+    assert fixed.traffic["waybills"][0]["commodity"] == "Fuel Oil"
+    assert fixed.traffic["waybills"][1]["commodity"] == "EMPTY TANK CAR (LAST CONTAINED PETROLEUM PRODUCTS)"
+    assert "DANGEROUS EMPTY" in fixed.traffic["waybills"][1]["stamps"]

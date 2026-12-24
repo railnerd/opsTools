@@ -307,6 +307,161 @@ def validate_models(
                     )
                 )
 
+        # Waybill semantic / prototype sanity checks
+        from opstools.importers.opsig import infer_aar_car_type
+
+        aar = (wb.car_aar_type or "XM").strip().upper()
+        comm = (wb.commodity or "").strip()
+        comm_upper = comm.upper()
+        inferred = infer_aar_car_type(comm)
+
+        if is_tank_car_aar(aar) and comm_upper.startswith("EMPTY"):
+            if not is_tank_car_aar(inferred):
+                issues.append(
+                    ValidationIssue(
+                        severity="warning",
+                        category="cross_ref",
+                        file="traffic",
+                        location=f"waybills[{idx}] ({label}).commodity",
+                        message=(
+                            f"Empty tank car waybill '{label}' ({aar}) lists incompatible prior lading '{comm}'."
+                        ),
+                        suggestion="Update commodity to 'EMPTY TANK CAR (LAST CONTAINED PETROLEUM PRODUCTS)'.",
+                        fix_code="fix_empty_tank_lading",
+                        fix_label="Fix Empty Tank Lading",
+                        target_tab="waybills",
+                        target_section="waybills",
+                        target_index=idx,
+                    )
+                )
+            has_dangerous = any("DANGEROUS EMPTY" in s.upper() for s in (wb.stamps or [])) or (
+                "DANGEROUS EMPTY" in (wb.special_instructions or "").upper()
+            )
+            if not has_dangerous:
+                issues.append(
+                    ValidationIssue(
+                        severity="warning",
+                        category="cross_ref",
+                        file="traffic",
+                        location=f"waybills[{idx}] ({label}).stamps",
+                        message=f"Empty tank car waybill '{label}' ({aar}) is missing the DANGEROUS EMPTY stamp.",
+                        suggestion="Add 'DANGEROUS EMPTY' to stamps.",
+                        fix_code="add_dangerous_empty_stamp",
+                        fix_label="Add DANGEROUS EMPTY Stamp",
+                        target_tab="waybills",
+                        target_section="waybills",
+                        target_index=idx,
+                    )
+                )
+        elif comm and not comm_upper.startswith("EMPTY"):
+            if is_tank_car_aar(aar) and not is_tank_car_aar(inferred):
+                issues.append(
+                    ValidationIssue(
+                        severity="warning",
+                        category="cross_ref",
+                        file="traffic",
+                        location=f"waybills[{idx}] ({label}).commodity",
+                        message=f"Tank car waybill '{label}' ({aar}) is billed with non-liquid commodity '{comm}'.",
+                        suggestion="Use a liquid/chemical/petroleum commodity (e.g. Fuel Oil) or assign a boxcar/flatcar.",
+                        fix_code="fix_waybill_commodity",
+                        fix_label="Set to Fuel Oil",
+                        target_tab="waybills",
+                        target_section="waybills",
+                        target_index=idx,
+                    )
+                )
+            elif inferred == "TM" and not is_tank_car_aar(aar) and not any(
+                pkg in comm.lower() for pkg in ("canned", "drummed", "bottled", "cased", "barrel", "packaged", "crated")
+            ):
+                issues.append(
+                    ValidationIssue(
+                        severity="warning",
+                        category="cross_ref",
+                        file="traffic",
+                        location=f"waybills[{idx}] ({label}).car_aar_type",
+                        message=f"Waybill '{label}' ships bulk liquid '{comm}' in non-tank car '{aar}'.",
+                        suggestion="Assign a tank car (TM) or specify packaged/drummed goods.",
+                        target_tab="waybills",
+                        target_section="waybills",
+                        target_index=idx,
+                    )
+                )
+            elif (aar == "SM" and inferred != "SM") or (inferred == "SM" and aar != "SM"):
+                issues.append(
+                    ValidationIssue(
+                        severity="warning",
+                        category="cross_ref",
+                        file="traffic",
+                        location=f"waybills[{idx}] ({label}).commodity",
+                        message=f"Stock-car mismatch on waybill '{label}': car type '{aar}' with commodity '{comm}'.",
+                        suggestion="Stock cars (SM) should carry livestock; non-stock cars should not.",
+                        target_tab="waybills",
+                        target_section="waybills",
+                        target_index=idx,
+                    )
+                )
+            elif aar in ("RS", "RP") and inferred in ("TM", "HM", "GS", "FM", "SM"):
+                issues.append(
+                    ValidationIssue(
+                        severity="warning",
+                        category="cross_ref",
+                        file="traffic",
+                        location=f"waybills[{idx}] ({label}).commodity",
+                        message=f"Refrigerator car waybill '{label}' ({aar}) is billed with incompatible '{comm}'.",
+                        suggestion="Reefers (RS/RP) carry perishables or protected merchandise, not bulk/open-top/liquid freight.",
+                        target_tab="waybills",
+                        target_section="waybills",
+                        target_index=idx,
+                    )
+                )
+            elif aar in ("HM", "HT") and inferred in ("RS", "SM", "TM"):
+                issues.append(
+                    ValidationIssue(
+                        severity="warning",
+                        category="cross_ref",
+                        file="traffic",
+                        location=f"waybills[{idx}] ({label}).commodity",
+                        message=f"Open hopper waybill '{label}' ({aar}) is billed with incompatible '{comm}'.",
+                        suggestion="Open hoppers (HM/HT) carry coal, ore, ballast, or aggregate.",
+                        target_tab="waybills",
+                        target_section="waybills",
+                        target_index=idx,
+                    )
+                )
+
+            if wb.weight_lbs is not None and wb.weight_lbs <= 0 and not wb.is_mow:
+                issues.append(
+                    ValidationIssue(
+                        severity="warning",
+                        category="cross_ref",
+                        file="traffic",
+                        location=f"waybills[{idx}] ({label}).weight_lbs",
+                        message=f"Loaded waybill '{label}' has non-positive lading weight ({wb.weight_lbs} lbs).",
+                        suggestion="Enter a realistic lading weight in lbs (or mark as an EMPTY / MOW movement).",
+                        target_tab="waybills",
+                        target_section="waybills",
+                        target_index=idx,
+                    )
+                )
+
+        if (
+            wb.origin_station.strip().lower() == wb.destination_station.strip().lower()
+            and wb.shipper.strip().lower() == wb.consignee.strip().lower()
+        ):
+            issues.append(
+                ValidationIssue(
+                    severity="warning",
+                    category="cross_ref",
+                    file="traffic",
+                    location=f"waybills[{idx}] ({label})",
+                    message=f"Waybill '{label}' has identical origin/destination ({wb.origin_station}) and shipper/consignee ({wb.shipper}).",
+                    suggestion="Update either the origin or destination so the car makes a real movement.",
+                    target_tab="waybills",
+                    target_section="waybills",
+                    target_index=idx,
+                )
+            )
+
     # Check empty cars
     for idx, eb in enumerate(empty_cars):
         car_key = f"{eb.reporting_marks.strip().upper()} {eb.car_number.strip()}"
@@ -919,6 +1074,8 @@ def _convert_empty_tank_to_waybill(
     railroad_name = layout_data.get("railroad_name") or "SOUTHERN PACIFIC COMPANY"
     road = infer_home_road_code(railroad_name) or "SP"
 
+    from opstools.importers.opsig import infer_aar_car_type
+
     last_comm = "PETROLEUM PRODUCTS"
     for wb in waybills:
         if (
@@ -926,7 +1083,7 @@ def _convert_empty_tank_to_waybill(
             and str(wb.get("car_number") or "").strip() == num
         ):
             comm = str(wb.get("commodity") or "").strip()
-            if comm and not comm.upper().startswith("EMPTY"):
+            if comm and not comm.upper().startswith("EMPTY") and is_tank_car_aar(infer_aar_car_type(comm)):
                 last_comm = comm.upper()
                 break
 
@@ -1123,6 +1280,49 @@ def autofix_raw_data(
         else:
             seen_wb.add(num_str)
 
+    # 5b. Fix waybill commodity / empty tank lading / DANGEROUS EMPTY stamp issues
+    from opstools.importers.opsig import infer_aar_car_type
+
+    for idx, wb in enumerate(waybills):
+        if not isinstance(wb, dict):
+            continue
+        aar = str(wb.get("car_aar_type") or "XM").strip().upper()
+        comm = str(wb.get("commodity") or "").strip()
+        comm_upper = comm.upper()
+        inferred = infer_aar_car_type(comm)
+        wb_lbl = wb.get("waybill_number") or idx + 1
+
+        if is_tank_car_aar(aar) and comm_upper.startswith("EMPTY"):
+            if not is_tank_car_aar(inferred) and _wants("fix_empty_tank_lading", "waybills", idx):
+                wb["commodity"] = "EMPTY TANK CAR (LAST CONTAINED PETROLEUM PRODUCTS)"
+                applied.append(
+                    FixAction(
+                        fix_code="fix_empty_tank_lading",
+                        description=f"Updated empty tank car waybill {wb_lbl} lading to PETROLEUM PRODUCTS.",
+                    )
+                )
+            stamps = list(wb.get("stamps") or [])
+            instr = str(wb.get("special_instructions") or "")
+            if not any("DANGEROUS EMPTY" in str(s).upper() for s in stamps) and "DANGEROUS EMPTY" not in instr.upper():
+                if _wants("add_dangerous_empty_stamp", "waybills", idx):
+                    stamps.append("DANGEROUS EMPTY")
+                    wb["stamps"] = stamps
+                    applied.append(
+                        FixAction(
+                            fix_code="add_dangerous_empty_stamp",
+                            description=f"Added DANGEROUS EMPTY stamp to empty tank car waybill {wb_lbl}.",
+                        )
+                    )
+        elif comm and not comm_upper.startswith("EMPTY") and is_tank_car_aar(aar) and not is_tank_car_aar(inferred):
+            if _wants("fix_waybill_commodity", "waybills", idx):
+                wb["commodity"] = "Fuel Oil"
+                applied.append(
+                    FixAction(
+                        fix_code="fix_waybill_commodity",
+                        description=f"Updated tank car waybill {wb_lbl} commodity from '{comm}' to 'Fuel Oil'.",
+                    )
+                )
+
     # 6. Trim extra stacked decks (keep at most 1 active bill per physical car)
     from collections import Counter
 
@@ -1277,7 +1477,16 @@ def autofix_files(
         applied_codes = {a.fix_code for a in result.applied}
         if applied_codes & {"add_missing_car_to_roster", "dedupe_roster_car"}:
             roster_path.write_text(yaml.safe_dump(result.roster, sort_keys=False), encoding="utf-8")
-        if applied_codes & {"empty_tank_to_waybill", "sync_waybill_aar", "dedupe_waybill_number", "trim_extra_decks", "limit_to_4_per_car"}:
+        if applied_codes & {
+            "empty_tank_to_waybill",
+            "sync_waybill_aar",
+            "dedupe_waybill_number",
+            "trim_extra_decks",
+            "limit_to_4_per_car",
+            "fix_empty_tank_lading",
+            "add_dangerous_empty_stamp",
+            "fix_waybill_commodity",
+        }:
             traffic_path.write_text(yaml.safe_dump(result.traffic, sort_keys=False), encoding="utf-8")
 
     return result

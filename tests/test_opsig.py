@@ -410,3 +410,73 @@ def test_generate_traffic_memoizes_commodity_lookups():
     assert len(bundle["waybills"]) == 18
     # 1st call for max_year pool filter + 2 calls for pool_by_dir (S, R) + 1 cached lookup for ("Canned Goods", "R")
     assert spy_search.call_count <= 4
+
+
+def test_tank_car_never_assigned_lumber_when_no_oil_industry_on_layout():
+    from opstools.models.layout import Layout, Station, Track, TrackType
+    from opstools.models.roster import Car
+    from opstools.importers.opsig import generate_traffic_from_opsig, infer_aar_car_type
+    from opstools.models.waybill import is_tank_car_aar
+
+    layout = Layout(
+        railroad_name="Southern Pacific",
+        stations=[
+            Station(
+                name="Alameda",
+                order=1,
+                tracks=[
+                    Track(
+                        name="Team Track",
+                        track_type=TrackType.TEAM,
+                        capacity_cars=3,
+                        commodities_received=["Lumber"],
+                    ),
+                    Track(
+                        name="Cannery Spur",
+                        track_type=TrackType.INDUSTRY,
+                        capacity_cars=2,
+                        industry_name="Coastline Cannery",
+                        commodities_shipped=["Canned Goods"],
+                    ),
+                ],
+            )
+        ],
+    )
+    tank = Car(reporting_marks="GATX", car_number="28415", aar_type="TM", length=38, home_road="GATX")
+    recs = [
+        OpSigIndustry(
+            era="1953",
+            industry_name="Booth-Kelly Lumber",
+            city="Eugene",
+            state="OR",
+            railroad="SP",
+            direction="S",
+            commodity="Lumber, Shook",
+        ),
+        OpSigIndustry(
+            era="1953",
+            industry_name="Avon Refinery",
+            city="Avon",
+            state="CA",
+            railroad="SP",
+            direction="S",
+            commodity="Fuel Oil",
+        ),
+    ]
+
+    bundle = generate_traffic_from_opsig(
+        layout=layout,
+        opsig_records=recs,
+        cars=[tank],
+        per_car=4,
+        include_empty=True,
+        seed=5,
+    )
+    assert bundle["empty_cars"] == []
+    assert len(bundle["waybills"]) == 4
+    for wb in bundle["waybills"]:
+        assert "LUMBER" not in wb.commodity.upper()
+        assert "CANNED" not in wb.commodity.upper()
+    mt_wbs = [w for w in bundle["waybills"] if w.commodity.startswith("EMPTY TANK CAR")]
+    assert len(mt_wbs) == 1
+    assert is_tank_car_aar(infer_aar_car_type(mt_wbs[0].commodity))
