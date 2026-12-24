@@ -78,12 +78,46 @@ class OpsEngine:
             notes.append(f"Interchange at {gateway_trk.junction_name}")
         return " | ".join(notes) if notes else None
 
+    def _active_session_traffic(self):
+        """
+        Selects at most one active bill per physical car for single-session switch lists
+        and inventory audits (priority: bad_order > first waybill > first empty_car).
+        Full multi-card decks remain intact on self.waybills / self.empty_cars for waybill printing.
+        """
+        seen_cars = set()
+        active_bos = []
+        for bo in self.bad_orders:
+            key = f"{bo.reporting_marks.strip().upper()} {bo.car_number.strip()}"
+            if key not in seen_cars:
+                seen_cars.add(key)
+                active_bos.append(bo)
+
+        active_wbs = []
+        for wb in self.waybills:
+            if wb.car_reporting_marks and wb.car_number:
+                key = f"{wb.car_reporting_marks.strip().upper()} {wb.car_number.strip()}"
+                if key in seen_cars:
+                    continue
+                seen_cars.add(key)
+            active_wbs.append(wb)
+
+        active_ebs = []
+        for ec in self.empty_cars:
+            key = f"{ec.reporting_marks.strip().upper()} {ec.car_number.strip()}"
+            if key in seen_cars:
+                continue
+            seen_cars.add(key)
+            active_ebs.append(ec)
+
+        return active_bos, active_wbs, active_ebs
+
     def _generate_all_moves(self) -> List[SwitchMove]:
         moves: List[SwitchMove] = []
         seq = 1
+        active_bos, active_wbs, active_ebs = self._active_session_traffic()
 
         # 1. Process Bad Orders first (immediate setout priority)
-        for bo in self.bad_orders:
+        for bo in active_bos:
             moves.append(
                 SwitchMove(
                     sequence=seq,
@@ -102,7 +136,7 @@ class OpsEngine:
             seq += 1
 
         # 2. Process loaded waybills
-        for wb in self.waybills:
+        for wb in active_wbs:
             car_init = wb.car_reporting_marks or "SP"
             car_num = wb.car_number or "10001"
             car_kind = wb.car_aar_type
@@ -193,7 +227,7 @@ class OpsEngine:
                 seq += 1
 
         # 3. Process empty car distributions
-        for ec in self.empty_cars:
+        for ec in active_ebs:
             dest_stn = self._is_on_layout(ec.destination_station)
             dst_trk = self._find_on_layout_track(dest_stn, ec.destination_track) if dest_stn else None
             is_outbound_yard = dst_trk and dst_trk.track_type in (TrackType.YARD, TrackType.STAGING, TrackType.INTERCHANGE, TrackType.CAR_FLOAT)
@@ -837,8 +871,10 @@ class OpsEngine:
                 return True
             return False
 
+        active_bos, active_wbs, active_ebs = self._active_session_traffic()
+
         # 1. Bad Orders -> set-out station rip/specified track
-        for bo in self.bad_orders:
+        for bo in active_bos:
             stn = self._is_on_layout(bo.station_set_out) or (self.layout.stations[0] if self.layout.stations else None)
             trk = self._find_on_layout_track(stn, bo.track) if stn else None
             _spot_car(
@@ -856,7 +892,7 @@ class OpsEngine:
             )
 
         # 2. Loaded Waybills -> origin shipper track (outbound) or destination track (inbound/local)
-        for wb in self.waybills:
+        for wb in active_wbs:
             car_init = wb.car_reporting_marks or "SP"
             car_num = wb.car_number or "10001"
             origin_stn = self._is_on_layout(wb.origin_station)
@@ -884,7 +920,7 @@ class OpsEngine:
             )
 
         # 3. Empty Car Bills -> destination station & track
-        for ec in self.empty_cars:
+        for ec in active_ebs:
             stn = self._is_on_layout(ec.destination_station) or (self.layout.stations[0] if self.layout.stations else None)
             trk = self._find_on_layout_track(stn, ec.destination_track) if stn else None
             _spot_car(

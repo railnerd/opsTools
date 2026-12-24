@@ -592,6 +592,9 @@ def test_editor_autofix_endpoint_and_ui(base_url):
         editor_html = resp.read().decode("utf-8")
     assert "runAutoFix" in editor_html
     assert "jumpToIssue" in editor_html
+    assert "runAutoFixFromBtn" in editor_html
+    assert "jumpToIssueFromBtn" in editor_html
+    assert 'onclick="jumpToIssue(${JSON.stringify' not in editor_html
     assert "btn-autofix-all" in editor_html
 
     payload = {
@@ -684,3 +687,48 @@ def test_editor_generate_traffic_max_waybills(base_url):
         res = _json.loads(resp.read().decode("utf-8"))
     assert res["ok"] is True
     assert len(res["waybills"]) + len(res["empty_cars"]) == 5
+
+
+def test_workspace_summary_and_opsig_caches(tmp_path):
+    from unittest.mock import patch
+    from opstools.discovery import SAMPLE_LAYOUT_DIR
+    import shutil
+
+    server.clear_app_data_cache()
+    ws = tmp_path / "cached_ws"
+    ws.mkdir()
+    for fn in ("layout.yaml", "trains.yaml", "roster.yaml", "traffic.yaml"):
+        shutil.copyfile(SAMPLE_LAYOUT_DIR / fn, ws / fn)
+
+    with patch("opstools.web.server.summarize_layout_dir", wraps=server.summarize_layout_dir) as spy_sum:
+        s1 = server._summarize_layout_dir_cached(ws)
+        s2 = server._summarize_layout_dir_cached(ws)
+        assert s1 == s2
+        assert spy_sum.call_count == 1
+
+        # Modifying roster.yaml invalidates the summary cache automatically
+        roster_p = ws / "roster.yaml"
+        roster_p.write_text(roster_p.read_text(encoding="utf-8") + "\n", encoding="utf-8")
+        s3 = server._summarize_layout_dir_cached(ws)
+        assert s3["ok"] is True
+        assert spy_sum.call_count == 2
+
+    with patch("opstools.web.server.load_opsig_file", wraps=server.load_opsig_file) as spy_opsig:
+        r1 = server._load_opsig_records_for_web()
+        first_calls = spy_opsig.call_count
+        assert first_calls >= 1
+        r2 = server._load_opsig_records_for_web()
+        assert r1 is r2
+        assert spy_opsig.call_count == first_calls
+
+
+def test_waybills_per_car_limit_ui_and_route(base_url):
+    with urllib.request.urlopen(base_url + "/waybills") as resp:
+        wb_dash = resp.read().decode("utf-8")
+    assert "setPerCarLimit" in wb_dash
+    assert "Bills / Car:" in wb_dash
+
+    with urllib.request.urlopen(base_url + "/print/waybills?per_car=2") as resp:
+        assert resp.status == 200
+        html2 = resp.read().decode("utf-8")
+    assert "FREIGHT WAYBILL" in html2

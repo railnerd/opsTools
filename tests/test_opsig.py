@@ -354,3 +354,59 @@ def test_per_car_max_waybills_limit():
         max_waybills=5,
     )
     assert len(capped["waybills"]) + len(capped["empty_cars"]) == 5
+
+
+def test_generate_traffic_memoizes_commodity_lookups():
+    from unittest.mock import patch
+    from opstools.models.layout import Layout, Station, Track, TrackType
+    from opstools.models.roster import Car
+    from opstools.importers import opsig as opsig_mod
+
+    layout = Layout(
+        railroad_name="Southern Pacific",
+        stations=[
+            Station(
+                name="Guadalupe",
+                order=1,
+                tracks=[
+                    Track(
+                        name="Cannery Spur",
+                        track_type=TrackType.INDUSTRY,
+                        capacity_cars=4,
+                        industry_name="Guadalupe Cannery",
+                        commodities_shipped=["Canned Goods"],
+                    )
+                ],
+            )
+        ],
+    )
+    cars = [
+        Car(reporting_marks="SP", car_number=str(95000 + i), aar_type="XM", length=40)
+        for i in range(6)
+    ]
+    recs = [
+        OpSigIndustry(
+            era="1953",
+            industry_name="Bay Cannery",
+            city="Oakland",
+            state="CA",
+            railroad="SP",
+            direction="R",
+            commodity="Canned Goods",
+        )
+    ]
+
+    orig_search = opsig_mod.search_opsig
+    with patch("opstools.importers.opsig.search_opsig", wraps=orig_search) as spy_search:
+        bundle = opsig_mod.generate_traffic_from_opsig(
+            layout=layout,
+            opsig_records=recs,
+            cars=cars,
+            per_car=4,
+            include_empty=True,
+            seed=11,
+        )
+
+    assert len(bundle["waybills"]) == 18
+    # 1st call for max_year pool filter + 2 calls for pool_by_dir (S, R) + 1 cached lookup for ("Canned Goods", "R")
+    assert spy_search.call_count <= 4

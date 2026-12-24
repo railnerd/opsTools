@@ -303,3 +303,24 @@ def test_live_headless_pdf_rendering(tmp_path):
     assert cli_pdf.exists()
     assert cli_pdf.read_bytes().startswith(b"%PDF-")
     assert cli_pdf.stat().st_size > 1000
+
+
+def test_export_html_batch_chrome_parallel_preserves_order(tmp_path):
+    from opstools.renderers import pdf_renderer
+
+    items = [(f"<html>{i}</html>", tmp_path / f"doc_{i}.pdf") for i in range(6)]
+
+    def fake_render(html, pdf_path, engine="auto", timeout=60):
+        pdf_path.write_bytes(b"%PDF-1.4\n" + html.encode("utf-8"))
+        return pdf_path
+
+    with (
+        patch("opstools.renderers.pdf_renderer.detect_pdf_engine", return_value="chrome"),
+        patch("opstools.renderers.pdf_renderer.render_html_to_pdf", side_effect=fake_render) as mock_render,
+    ):
+        written = pdf_renderer.export_html_batch_to_pdfs(items, engine="chrome", max_workers=3)
+
+    assert mock_render.call_count == 6
+    assert written == [p for _, p in items]
+    for i, p in enumerate(written):
+        assert p.read_bytes() == f"%PDF-1.4\n<html>{i}</html>".encode("utf-8")

@@ -52,7 +52,15 @@
       <button type="button" class="view-pill" data-view="sleeves" onclick="setDashboardView('sleeves')">Gaming Card Sized Waybills (2.5" &times; 3.5")</button>
       <button type="button" class="view-pill" data-view="micromark" onclick="setDashboardView('micromark')">Micro-Mark (2" &times; 3")</button>
     </div>
-    <button type="button" class="btn-reset-prefs" id="btnResetPrefs" onclick="resetPrintPrefs()">Reset Print Defaults</button>
+    <div style="display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap;">
+      <div class="view-pills" title="Limit single-move waybills printed per car">
+        <span style="font-size: 0.78rem; font-weight: 700; color: var(--muted); padding: 0 0.35rem; align-self: center;">Bills / Car:</span>
+        <button type="button" class="view-pill percar-pill" data-percar="2" onclick="setPerCarLimit('2')">2</button>
+        <button type="button" class="view-pill percar-pill active" data-percar="4" onclick="setPerCarLimit('4')">4</button>
+        <button type="button" class="view-pill percar-pill" data-percar="all" onclick="setPerCarLimit('all')">All</button>
+      </div>
+      <button type="button" class="btn-reset-prefs" id="btnResetPrefs" onclick="resetPrintPrefs()">Reset Print Defaults</button>
+    </div>
   </div>
 
   <div class="dashboard-section" data-section-group="sleeves">
@@ -252,11 +260,28 @@ function setDashboardView(view) {
     var grp = sec.getAttribute('data-section-group');
     sec.classList.toggle('hidden', chosen !== 'all' && grp !== chosen);
   });
-  document.querySelectorAll('.view-pill').forEach(function (btn) {
+  document.querySelectorAll('.view-pill:not(.percar-pill)').forEach(function (btn) {
     btn.classList.toggle('active', btn.getAttribute('data-view') === chosen);
   });
   try {
     if (window.localStorage) window.localStorage.setItem('opstools.pref.dashboardView', chosen);
+  } catch (e) {}
+}
+
+function setPerCarLimit(val) {
+  var chosen = (val === '2' || val === '4' || val === 'all') ? val : '4';
+  document.querySelectorAll('.percar-pill').forEach(function (btn) {
+    btn.classList.toggle('active', btn.getAttribute('data-percar') === chosen);
+  });
+  document.querySelectorAll('a[href^="/print/waybills"]').forEach(function (a) {
+    var raw = a.getAttribute('href') || '';
+    if (raw.indexOf('4cycle') !== -1 || raw.indexOf('duplex') !== -1) return;
+    var url = new URL(raw, window.location.origin);
+    url.searchParams.set('per_car', chosen);
+    a.setAttribute('href', url.pathname + url.search);
+  });
+  try {
+    if (window.localStorage) window.localStorage.setItem('opstools_per_car', chosen);
   } catch (e) {}
 }
 
@@ -267,7 +292,8 @@ function resetPrintPrefs() {
     'opstools.pref.showStamps',
     'opstools.pref.duplexDx',
     'opstools.pref.duplexDy',
-    'opstools.pref.dashboardView'
+    'opstools.pref.dashboardView',
+    'opstools_per_car'
   ];
   try {
     if (window.localStorage) {
@@ -275,6 +301,7 @@ function resetPrintPrefs() {
     }
   } catch (e) {}
   setDashboardView('all');
+  setPerCarLimit('4');
   var btn = document.getElementById('btnResetPrefs');
   if (btn) {
     btn.textContent = 'Defaults Restored';
@@ -287,6 +314,8 @@ function resetPrintPrefs() {
     if (!window.localStorage) return;
     var savedView = window.localStorage.getItem('opstools.pref.dashboardView');
     if (savedView) setDashboardView(savedView);
+    var savedPerCar = window.localStorage.getItem('opstools_per_car');
+    setPerCarLimit(savedPerCar || '4');
   } catch (e) {}
 })();
 </script>

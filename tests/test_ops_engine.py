@@ -484,3 +484,59 @@ def test_mole_staging_sheet_generation():
     assert t1.cars[0].car_number == "94821"
     assert len(mole_sheet.turnover_checklist) == 5
 
+
+def test_multi_deck_waybills_deduplicated_on_switchlist_and_inventory():
+    from opstools.models.layout import Train
+
+    layout = Layout(
+        stations=[
+            Station(
+                name="Alameda",
+                order=1,
+                tracks=[
+                    Track(name="Team Track", track_type=TrackType.TEAM, capacity_cars=4),
+                    Track(name="Cannery Spur", track_type=TrackType.INDUSTRY, capacity_cars=2),
+                ],
+            )
+        ],
+        trains=[Train(name="Alameda Job", stations=["Alameda"])],
+    )
+    cars = [Car(reporting_marks="SP", car_number="94821", aar_type="XM", length=40)]
+    waybills = [
+        WaybillRecord(
+            waybill_number=f"WB-{i}",
+            origin_station="Eugene, OR",
+            shipper="Lumber Co.",
+            destination_station="Alameda, CA",
+            destination_track="Team Track",
+            consignee="Bayview Lumber",
+            route="SP",
+            commodity=f"Lumber Lot {i}",
+            car_reporting_marks="SP",
+            car_number="94821",
+            car_aar_type="XM",
+        )
+        for i in range(1, 4)
+    ]
+    empty_cars = [
+        EmptyCarRecord(
+            reporting_marks="SP",
+            car_number="94821",
+            aar_type="XM",
+            home_road="SP",
+            home_junction="Oakland",
+            destination_station="Alameda, CA",
+            destination_track="Team Track",
+            billing_station="Alameda, CA",
+        )
+    ]
+    engine = OpsEngine(layout=layout, cars=cars, waybills=waybills, empty_cars=empty_cars)
+
+    sheet = engine.generate_switch_list(train_id="Alameda Job")
+    assert len(sheet.moves) == 1
+    assert sheet.moves[0].contents == "Lumber Lot 1"
+
+    inv = engine.generate_inventory_audit()
+    assert sum(t.car_count for t in inv.tracks) == 1
+    assert inv.alerts == []
+

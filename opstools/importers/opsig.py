@@ -277,23 +277,37 @@ def _build_opsig_waybill(
     date_str: str,
     rng: random.Random,
     cycle_idx: Optional[int] = None,
+    pool_by_dir: Optional[Dict[str, List[OpSigIndustry]]] = None,
+    match_cache: Optional[Dict[Tuple[str, str], List[OpSigIndustry]]] = None,
 ) -> WaybillRecord:
     flow_type, station, track, commodity = candidate
     aar_type = infer_aar_car_type(commodity)
 
-    keywords = [
-        w for w in re.split(r"\W+", commodity.lower())
-        if len(w) >= 4 and w not in ("under", "standard", "general", "crated", "bagged", "refined")
-    ]
     needed_dir = "R" if flow_type == "OUTBOUND" else "S"
+    cache_key = (commodity, needed_dir)
+    if match_cache is not None and cache_key in match_cache:
+        matches = match_cache[cache_key]
+    else:
+        keywords = [
+            w for w in re.split(r"\W+", commodity.lower())
+            if len(w) >= 4 and w not in ("under", "standard", "general", "crated", "bagged", "refined")
+        ]
+        dir_pool = (pool_by_dir.get(needed_dir) if pool_by_dir else None)
+        search_base = dir_pool if dir_pool is not None else pool
 
-    matches: List[OpSigIndustry] = []
-    for kw in keywords:
-        matches = search_opsig(pool, commodity=kw, direction=needed_dir)
-        if matches:
-            break
-    if not matches:
-        matches = search_opsig(pool, direction=needed_dir) or pool
+        matches = []
+        for kw in keywords:
+            matches = search_opsig(
+                search_base,
+                commodity=kw,
+                direction=None if dir_pool is not None else needed_dir,
+            )
+            if matches:
+                break
+        if not matches:
+            matches = dir_pool if dir_pool is not None else (search_opsig(pool, direction=needed_dir) or pool)
+        if match_cache is not None:
+            match_cache[cache_key] = matches
 
     off_ind = rng.choice(matches)
     off_rr = off_ind.clean_railroad
@@ -582,6 +596,11 @@ def generate_traffic_from_opsig(
         layout_rr_abbrev = "UP"
 
     wb_seq = 85001
+    pool_by_dir: Dict[str, List[OpSigIndustry]] = {
+        "S": search_opsig(pool, direction="S") or pool,
+        "R": search_opsig(pool, direction="R") or pool,
+    }
+    match_cache: Dict[Tuple[str, str], List[OpSigIndustry]] = {}
 
     if per_car and cars:
         # Determine how many loaded waybills vs empty bills per car
@@ -621,6 +640,8 @@ def generate_traffic_from_opsig(
                     date_str=date_str,
                     rng=rng,
                     cycle_idx=i + 1,
+                    pool_by_dir=pool_by_dir,
+                    match_cache=match_cache,
                 )
                 waybills.append(wb)
                 wb_seq += 1
@@ -672,6 +693,8 @@ def generate_traffic_from_opsig(
             wb_seq=wb_seq,
             date_str=date_str,
             rng=rng,
+            pool_by_dir=pool_by_dir,
+            match_cache=match_cache,
         )
         waybills.append(wb)
         wb_seq += 1

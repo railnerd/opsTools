@@ -666,3 +666,85 @@ def test_autofix_files_and_cli(tmp_path):
     assert updated_traffic["empty_cars"] == []
     assert len(updated_traffic["waybills"]) == 1
     assert "DANGEROUS EMPTY" in updated_traffic["waybills"][0]["stamps"]
+
+
+def test_validator_detects_and_trims_multi_deck_and_over_capacity():
+    from opstools.validator import autofix_raw_data
+
+    layout_data = {
+        "railroad_name": "Alameda Lead",
+        "stations": [
+            {
+                "name": "Alameda",
+                "order": 1,
+                "tracks": [{"name": "Team Track", "track_type": "team", "capacity_cars": 1}],
+            }
+        ],
+    }
+    roster_data = {
+        "cars": [
+            {"reporting_marks": "SP", "car_number": "94821", "aar_type": "XM", "home_road": "SP"},
+            {"reporting_marks": "SP", "car_number": "94822", "aar_type": "XM", "home_road": "SP"},
+        ]
+    }
+    traffic_data = {
+        "waybills": [
+            {
+                "waybill_number": f"WB-{i}",
+                "origin_station": "Eugene, OR",
+                "shipper": "Lumber Co.",
+                "destination_station": "Alameda",
+                "destination_track": "Team Track",
+                "consignee": "Bayview Lumber",
+                "route": "SP",
+                "commodity": "Lumber",
+                "car_reporting_marks": "SP",
+                "car_number": "94821",
+                "car_aar_type": "XM",
+            }
+            for i in range(1, 4)
+        ]
+        + [
+            {
+                "waybill_number": "WB-99",
+                "origin_station": "Eugene, OR",
+                "shipper": "Lumber Co.",
+                "destination_station": "Alameda",
+                "destination_track": "Team Track",
+                "consignee": "Bayview Lumber",
+                "route": "SP",
+                "commodity": "Plywood",
+                "car_reporting_marks": "SP",
+                "car_number": "94822",
+                "car_aar_type": "XM",
+            }
+        ],
+        "empty_cars": [
+            {
+                "reporting_marks": "SP",
+                "car_number": "94821",
+                "aar_type": "XM",
+                "home_road": "SP",
+                "home_junction": "Oakland",
+                "destination_station": "Alameda",
+                "destination_track": "Team Track",
+                "billing_station": "Alameda",
+            }
+        ],
+        "bad_orders": [],
+    }
+
+    report = validate_raw_data(layout_data, roster_data, traffic_data)
+    codes = {i.fix_code for i in report.issues if i.fix_code}
+    cats = {i.category for i in report.issues}
+    assert "trim_extra_decks" in codes
+    assert "capacity" in cats
+    assert any("OVER_CAPACITY" in i.message or "capacity 1" in i.message for i in report.issues)
+    assert any("exceeds total layout track capacity" in i.message for i in report.issues)
+
+    trimmed = autofix_raw_data(layout_data, roster_data, traffic_data, fix_code="trim_extra_decks")
+    assert len(trimmed.applied) == 1
+    assert trimmed.applied[0].fix_code == "trim_extra_decks"
+    assert len(trimmed.traffic["waybills"]) == 2
+    assert len(trimmed.traffic["empty_cars"]) == 0
+    assert not any(i.fix_code == "trim_extra_decks" for i in trimmed.validation.issues)

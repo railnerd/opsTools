@@ -543,8 +543,8 @@
         </select>
       </div>
       <div class="field" id="opsig-percar-wrap">
-        <label>Cards per Car</label>
-        <input type="number" id="opsig-per-car" value="4" min="1" max="10">
+        <label>Cards per Car (2 or 4)</label>
+        <input type="number" id="opsig-per-car" value="2" min="1" max="4">
       </div>
       <div class="field" id="opsig-max-wrap">
         <label>Max Waybills to Add (blank = all cars)</label>
@@ -795,11 +795,27 @@ function renderValidation(report) {
         ${i.suggestion ? `<div class="issue-fix">Fix: ${escHtml(i.suggestion)}</div>` : ""}
       </div>
       <div class="issue-actions">
-        ${i.fix_code ? `<button type="button" class="btn btn-teal btn-sm" onclick="runAutoFix(${JSON.stringify(i.fix_code)}, ${JSON.stringify(i.target_section || null)}, ${i.target_index === null || i.target_index === undefined ? 'null' : Number(i.target_index)})">${escHtml(i.fix_label || 'Auto-Fix')}</button>` : ""}
-        ${i.target_tab ? `<button type="button" class="btn btn-outline btn-sm" onclick="jumpToIssue(${JSON.stringify(i.target_tab)}, ${JSON.stringify(i.target_section || null)}, ${i.target_index === null || i.target_index === undefined ? 'null' : Number(i.target_index)})">Edit &rarr;</button>` : ""}
+        ${i.fix_code ? `<button type="button" class="btn btn-teal btn-sm" data-fix-code="${escAttr(i.fix_code)}" data-section="${escAttr(i.target_section || '')}" data-index="${i.target_index === null || i.target_index === undefined ? '' : escAttr(String(i.target_index))}" onclick="runAutoFixFromBtn(this)">${escHtml(i.fix_label || 'Auto-Fix')}</button>` : ""}
+        ${i.target_tab ? `<button type="button" class="btn btn-outline btn-sm" data-tab="${escAttr(i.target_tab)}" data-section="${escAttr(i.target_section || '')}" data-index="${i.target_index === null || i.target_index === undefined ? '' : escAttr(String(i.target_index))}" onclick="jumpToIssueFromBtn(this)">Edit &rarr;</button>` : ""}
       </div>
     </div>
   `).join("");
+}
+
+function runAutoFixFromBtn(btn) {
+  const fixCode = btn.dataset.fixCode || null;
+  const section = btn.dataset.section || null;
+  const rawIdx = btn.dataset.index;
+  const index = (rawIdx !== undefined && rawIdx !== "") ? parseInt(rawIdx, 10) : null;
+  runAutoFix(fixCode, section, isNaN(index) ? null : index);
+}
+
+function jumpToIssueFromBtn(btn) {
+  const tab = btn.dataset.tab || null;
+  const section = btn.dataset.section || null;
+  const rawIdx = btn.dataset.index;
+  const index = (rawIdx !== undefined && rawIdx !== "") ? parseInt(rawIdx, 10) : null;
+  jumpToIssue(tab, section, isNaN(index) ? null : index);
 }
 
 function jumpToIssue(tab, section, index) {
@@ -813,11 +829,13 @@ function jumpToIssue(tab, section, index) {
     }
   }
   if (!section || index === null || index === undefined) return;
-  const target = document.querySelector(`[data-item-key="${section}-${index}"]`);
-  if (!target) return;
-  target.scrollIntoView({ behavior: "smooth", block: "center" });
-  target.classList.add("issue-highlight");
-  setTimeout(() => target.classList.remove("issue-highlight"), 2200);
+  requestAnimationFrame(() => {
+    const target = document.querySelector(`[data-item-key="${section}-${index}"]`);
+    if (!target) return;
+    target.scrollIntoView({ behavior: "smooth", block: "center" });
+    target.classList.add("issue-highlight");
+    setTimeout(() => target.classList.remove("issue-highlight"), 2200);
+  });
 }
 
 function renderRailroadMeta() {

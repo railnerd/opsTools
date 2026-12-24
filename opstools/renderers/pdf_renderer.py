@@ -8,6 +8,7 @@ Supports:
 
 from __future__ import annotations
 
+from concurrent.futures import ThreadPoolExecutor
 import importlib.util
 import os
 import shutil
@@ -252,6 +253,7 @@ def export_html_batch_to_pdfs(
     items: Iterable[Tuple[str, Path]],
     engine: str = "auto",
     timeout: int = 60,
+    max_workers: int = 4,
 ) -> List[Path]:
     """Batch-render a sequence of ``(html, pdf_path)`` pairs to PDF files."""
     item_list = [(html, Path(pdf_path)) for html, pdf_path in items]
@@ -303,6 +305,15 @@ def export_html_batch_to_pdfs(
             finally:
                 browser.close()
         return written
+
+    if resolved == "chrome" and len(item_list) > 1 and max_workers > 1:
+        workers = min(max_workers, len(item_list))
+        with ThreadPoolExecutor(max_workers=workers) as pool:
+            futures = [
+                pool.submit(render_html_to_pdf, html, pdf_path, engine="chrome", timeout=timeout)
+                for html, pdf_path in item_list
+            ]
+            return [fut.result() for fut in futures]
 
     for html, pdf_path in item_list:
         written.append(

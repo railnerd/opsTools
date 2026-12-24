@@ -454,17 +454,29 @@ def is_tank_car_aar(aar_type: Optional[str]) -> bool:
 
 def build_four_cycle_waybills(waybills: List[WaybillRecord]) -> List[Dict[str, Any]]:
     """
-    Builds a 4-cycle waybill dataset (Moves 1-4) for each input WaybillRecord.
-    Moves 1 and 3 represent loaded legs; Moves 2 and 4 represent empty positioning/return legs.
+    Builds a 4-cycle waybill dataset (Moves 1-4) with one card per physical car
+    (using that car's own stacked shipments for Moves 1 & 3 when multiple waybills exist),
+    or one card per unassigned waybill. Moves 2 and 4 represent empty positioning/return legs.
     """
+    grouped: Dict[Any, List[WaybillRecord]] = {}
+    for idx_in, wb in enumerate(waybills):
+        if wb.car_reporting_marks and wb.car_number:
+            key: Any = ("car", f"{wb.car_reporting_marks.strip().upper()} {wb.car_number.strip()}")
+        else:
+            key = ("unassigned", idx_in)
+        grouped.setdefault(key, []).append(wb)
+
     by_aar: Dict[str, List[WaybillRecord]] = {}
-    for wb in waybills:
-        by_aar.setdefault(wb.car_aar_type, []).append(wb)
+    primary_loaded: List[Tuple[List[WaybillRecord], WaybillRecord]] = []
+    for car_wbs in grouped.values():
+        loaded_wbs = [w for w in car_wbs if not (w.commodity or "").strip().upper().startswith("EMPTY")] or car_wbs
+        primary_loaded.append((loaded_wbs, loaded_wbs[0]))
+        by_aar.setdefault(loaded_wbs[0].car_aar_type, []).append(loaded_wbs[0])
 
     aar_offsets: Dict[str, int] = {}
     results: List[Dict[str, Any]] = []
 
-    for wb in waybills:
+    for loaded_wbs, wb in primary_loaded:
         if wb.cycles:
             raw_cycles = list(wb.cycles)
             padded = [
@@ -477,7 +489,12 @@ def build_four_cycle_waybills(waybills: List[WaybillRecord]) -> List[Dict[str, A
         group = by_aar.get(wb.car_aar_type, [wb])
         idx = aar_offsets.get(wb.car_aar_type, 0)
         aar_offsets[wb.car_aar_type] = idx + 1
-        alt_wb = group[(idx + 1) % len(group)] if len(group) > 1 else wb
+        if len(loaded_wbs) > 1:
+            alt_wb = loaded_wbs[1]
+        elif len(group) > 1:
+            alt_wb = group[(idx + 1) % len(group)]
+        else:
+            alt_wb = wb
 
         move1 = WaybillCycle(
             cycle_number=1,
@@ -539,6 +556,50 @@ def build_four_cycle_waybills(waybills: List[WaybillRecord]) -> List[Dict[str, A
         results.append({"waybill": wb, "cycles": [move1, move2, move3, move4]})
 
     return results
+
+
+def limit_waybills_per_car(
+    waybills: List[WaybillRecord],
+    empty_cars: Optional[List["EmptyCarRecord"]] = None,
+    max_per_car: Optional[int] = None,
+) -> Tuple[List[WaybillRecord], List["EmptyCarRecord"]]:
+    """
+    Caps the number of printed bills (loaded waybills + empty car bills) per physical car.
+    When max_per_car >= 2 and a car has an empty car bill, reserves 1 slot for its empty return.
+    Unassigned waybills (missing reporting marks or number) are always preserved.
+    """
+    ebs = list(empty_cars or [])
+    if max_per_car is None or max_per_car <= 0:
+        return list(waybills), ebs
+
+    eb_by_car: Dict[str, "EmptyCarRecord"] = {}
+    for eb in ebs:
+        key = f"{eb.reporting_marks.strip().upper()} {eb.car_number.strip()}"
+        if key not in eb_by_car:
+            eb_by_car[key] = eb
+
+    wb_counts: Dict[str, int] = {}
+    kept_wbs: List[WaybillRecord] = []
+    for wb in waybills:
+        if wb.car_reporting_marks and wb.car_number:
+            key = f"{wb.car_reporting_marks.strip().upper()} {wb.car_number.strip()}"
+            wb_limit = (max_per_car - 1) if (max_per_car >= 2 and key in eb_by_car) else max_per_car
+            if wb_counts.get(key, 0) >= wb_limit:
+                continue
+            wb_counts[key] = wb_counts.get(key, 0) + 1
+        kept_wbs.append(wb)
+
+    kept_ebs: List["EmptyCarRecord"] = []
+    seen_eb_cars: set = set()
+    for eb in ebs:
+        key = f"{eb.reporting_marks.strip().upper()} {eb.car_number.strip()}"
+        if key in seen_eb_cars:
+            continue
+        if wb_counts.get(key, 0) < max_per_car:
+            seen_eb_cars.add(key)
+            kept_ebs.append(eb)
+
+    return kept_wbs, kept_ebs
 
 
 class EmptyCarRecord(BaseModel):

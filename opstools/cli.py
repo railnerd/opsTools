@@ -292,6 +292,11 @@ def cmd_waybills(args):
     )
     layout = load_layout_file(layout_path, trains_file=getattr(args, "trains", None)) if layout_path.exists() else None
     waybills = load_waybills_file(traffic_path)
+    max_per_car = getattr(args, "max_per_car", None)
+    if max_per_car:
+        from opstools.models.waybill import limit_waybills_per_car
+
+        waybills, _ = limit_waybills_per_car(waybills, max_per_car=max_per_car)
     if getattr(args, "mow", False):
         mow_bills = [w for w in waybills if w.is_mow]
         waybills = mow_bills if mow_bills else default_mow_waybills(
@@ -418,6 +423,11 @@ def cmd_weigh_slips(args):
     layout = _get_layout(args)
     _, _, traffic_path = resolve_layout_files(layout_dir=getattr(args, "layout_dir", None), traffic_file=args.traffic)
     waybills = load_waybills_file(traffic_path)
+    max_per_car = getattr(args, "max_per_car", None)
+    if max_per_car:
+        from opstools.models.waybill import limit_waybills_per_car
+
+        waybills, _ = limit_waybills_per_car(waybills, max_per_car=max_per_car)
     default_stn = layout.stations[0].name if (layout and layout.stations) else "Guadalupe"
     slips = build_weigh_slips(waybills, default_scale_station=default_stn)
     html = render_weigh_slips(slips, label_position=getattr(args, "label_position", "top"))
@@ -1344,6 +1354,7 @@ def build_parser():
     p_wb.add_argument("--double-sided", "--duplex", "-d", dest="double_sided", action="store_true", help="Format 4-cycle Micro-Mark waybills for double-sided (duplex, flip on long edge) printing (12 cards per sheet, front & mirrored back pages)")
     p_wb.add_argument("--label-position", choices=["bottom", "top"], default="top", help="Sleeve label clearance position for 2.5x3.5 sleeve waybills: 'top' (default, later style) or 'bottom' (classic)")
     p_wb.add_argument("--filter", choices=["all", "standard", "perishable"], default="all", help="Filter waybills by paper type: standard (white paper) or perishable (pink paper)")
+    p_wb.add_argument("--max-per-car", type=int, default=None, help="Cap number of waybills printed per car (e.g. 2 or 4)")
     p_wb.add_argument("--mow", action="store_true", help="Render MOW / Company Service non-revenue waybills")
     p_wb.add_argument("--separate-perishable", action="store_true", help="Separate waybills into two print files: _standard.html (white paper) and _perishable.html (pink paper)")
     p_wb.add_argument("--perishable-output", help="Optional path to save rendered perishable reefer waybills (defaults to <output_stem>_perishable.html when separating)")

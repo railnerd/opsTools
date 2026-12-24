@@ -23,6 +23,7 @@ from opstools.models.waybill import (
     default_mow_waybills,
     build_weigh_slips,
     build_caboose_cards,
+    limit_waybills_per_car,
     RAILROAD_WAYBILL_STYLES,
     infer_home_road_code,
 )
@@ -128,6 +129,9 @@ MAX_JSON_BODY_BYTES = 10 * 1024 * 1024  # 10 MB cap on API JSON payloads
 
 _CACHE_LOCK = threading.Lock()
 _APP_DATA_CACHE = {"key": None, "data": None}
+_OPSIG_RECORDS_CACHE = {"key": None, "records": None}
+_OPSIG_STATUS_CACHE = {"key": None, "status": None}
+_SUMMARY_CACHE = {}
 
 
 def _get_configured_paths_snapshot() -> dict:
@@ -166,10 +170,15 @@ class _LazyAppData(dict):
 
 
 def clear_app_data_cache() -> None:
-    """Clears the cached parsed layout/roster/traffic bundle."""
+    """Clears the cached parsed layout/roster/traffic bundle, OpSIG caches, and workspace summaries."""
     with _CACHE_LOCK:
         _APP_DATA_CACHE["key"] = None
         _APP_DATA_CACHE["data"] = None
+        _OPSIG_RECORDS_CACHE["key"] = None
+        _OPSIG_RECORDS_CACHE["records"] = None
+        _OPSIG_STATUS_CACHE["key"] = None
+        _OPSIG_STATUS_CACHE["status"] = None
+        _SUMMARY_CACHE.clear()
 
 
 def _file_sig(path: Path):
@@ -247,21 +256,36 @@ def resolve_writable_paths():
 def _load_opsig_records_for_web():
     cache_dir = resolve_cache_dir(None)
     cached_files = sorted(cache_dir.glob("OpSig*.txt")) if cache_dir.exists() else []
-    if cached_files:
-        records = []
-        for cf in cached_files:
-            records.extend(load_opsig_file(cf))
-        return records
-    return load_opsig_file(SAMPLE_LAYOUT_DIR / "sample_opsig_db.txt")
+    target_files = cached_files if cached_files else [SAMPLE_LAYOUT_DIR / "sample_opsig_db.txt"]
+    cache_key = tuple(_file_sig(f) for f in target_files)
+
+    with _CACHE_LOCK:
+        if _OPSIG_RECORDS_CACHE["key"] == cache_key and _OPSIG_RECORDS_CACHE["records"] is not None:
+            return _OPSIG_RECORDS_CACHE["records"]
+
+    records = []
+    for f in target_files:
+        records.extend(load_opsig_file(f))
+
+    with _CACHE_LOCK:
+        _OPSIG_RECORDS_CACHE["key"] = cache_key
+        _OPSIG_RECORDS_CACHE["records"] = records
+    return records
 
 
 def _get_opsig_cache_status() -> dict:
     cache_dir = resolve_cache_dir(None)
+    target_paths = [(reg_key, cache_dir / f"OpSig{reg_key.upper()}.txt") for reg_key in OPSIG_URLS]
+    cache_key = (str(cache_dir), tuple(_file_sig(fp) for _, fp in target_paths))
+
+    with _CACHE_LOCK:
+        if _OPSIG_STATUS_CACHE["key"] == cache_key and _OPSIG_STATUS_CACHE["status"] is not None:
+            return _OPSIG_STATUS_CACHE["status"]
+
     regions = {}
     total_records = 0
-    for reg_key in OPSIG_URLS:
-        fname = f"OpSig{reg_key.upper()}.txt"
-        fpath = cache_dir / fname
+    for reg_key, fpath in target_paths:
+        fname = fpath.name
         count = 0
         cached = fpath.exists()
         if cached:
@@ -279,13 +303,47 @@ def _get_opsig_cache_status() -> dict:
             "records": count,
         }
         total_records += count
-    return {
+    status = {
         "ok": True,
         "cache_dir": str(cache_dir),
         "using_sample_fallback": total_records == 0,
         "total_cached_records": total_records,
         "regions": regions,
     }
+    with _CACHE_LOCK:
+        _OPSIG_STATUS_CACHE["key"] = cache_key
+        _OPSIG_STATUS_CACHE["status"] = status
+    return status
+
+
+_SUMMARY_WATCHED_FILES = (
+    "layout.yaml",
+    "trains.yaml",
+    "roster.yaml",
+    "traffic.yaml",
+    "sample_layout.yaml",
+    "sample_roster.yaml",
+    "sample_traffic.yaml",
+    "layout_tracks.csv",
+    "layout.csv",
+    "trains.csv",
+    "roster.csv",
+    "waybills.csv",
+)
+
+
+def _summarize_layout_dir_cached(directory) -> dict:
+    dir_path = Path(directory).resolve()
+    key_str = str(dir_path)
+    sig = tuple(_file_sig(dir_path / fn) for fn in _SUMMARY_WATCHED_FILES)
+    with _CACHE_LOCK:
+        cached = _SUMMARY_CACHE.get(key_str)
+        if cached is not None and cached[0] == sig:
+            return cached[1]
+    summary = summarize_layout_dir(dir_path)
+    with _CACHE_LOCK:
+        _SUMMARY_CACHE[key_str] = (sig, summary)
+    return summary
 
 
 def load_app_data():
@@ -473,22 +531,33 @@ class OpsHttpHandler(http.server.BaseHTTPRequestHandler):
                     or wb_size in ("micromark-4cycle-duplex", "4cycle-duplex", "4-cycle-duplex", "duplex-4cycle")
                 )
                 included_empty = data["empty_cars"] if wb_filter is None else []
+                raw_per_car = query.get("per_car", ["4"])[0].strip().lower()
+                if raw_per_car in ("all", "0", "none", "unlimited"):
+                    max_per_car = None
+                else:
+                    try:
+                        max_per_car = max(1, int(raw_per_car))
+                    except ValueError:
+                        max_per_car = 4
+
                 if is_duplex:
                     html = render_micromark_4cycle_waybills(target_wbs, double_sided=True)
                 elif "4cycle" in path or wb_cycles == "4" or wb_size in ("micromark-4cycle", "4cycle", "4-cycle", "2x3-4cycle"):
                     html = render_micromark_4cycle_waybills(target_wbs)
                 elif "micromark" in path or wb_size in ("micromark", "2x3", "mm"):
-                    html = render_micromark_waybills(target_wbs, empty_cars=included_empty)
+                    limited_wbs, limited_ebs = limit_waybills_per_car(target_wbs, included_empty, max_per_car=max_per_car)
+                    html = render_micromark_waybills(limited_wbs, empty_cars=limited_ebs)
                 else:
+                    limited_wbs, limited_ebs = limit_waybills_per_car(target_wbs, included_empty, max_per_car=max_per_car)
                     label_pos = query.get("label_position", query.get("label", ["top"]))[0].lower()
                     home_road = infer_home_road_code(data["layout"].railroad_name)
                     home_stations = [s.name for s in data["layout"].stations]
                     html = render_prototype_waybills(
-                        target_wbs,
+                        limited_wbs,
                         label_position=label_pos,
                         home_road=home_road,
                         home_stations=home_stations,
-                        empty_cars=included_empty,
+                        empty_cars=limited_ebs,
                     )
                 self._send_html(html)
             elif path in (
@@ -1041,12 +1110,12 @@ class OpsHttpHandler(http.server.BaseHTTPRequestHandler):
     @staticmethod
     def _build_summaries_payload() -> dict:
         """Per-layout stats for the home page cards (keyed by workspace path)."""
-        summaries = {"__sample__": summarize_layout_dir(SAMPLE_LAYOUT_DIR)}
+        summaries = {"__sample__": _summarize_layout_dir_cached(SAMPLE_LAYOUT_DIR)}
         for w in list_user_layouts():
-            summaries[str(w["path"])] = summarize_layout_dir(w["path"])
+            summaries[str(w["path"])] = _summarize_layout_dir_cached(w["path"])
         active = _get_configured_paths_snapshot().get("layout_dir")
         if active and str(Path(active).resolve()) not in summaries and not is_inside_repo(active):
-            summaries[str(Path(active).resolve())] = summarize_layout_dir(active)
+            summaries[str(Path(active).resolve())] = _summarize_layout_dir_cached(active)
         return {"ok": True, "summaries": summaries}
 
     @staticmethod

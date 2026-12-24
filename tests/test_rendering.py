@@ -202,6 +202,149 @@ def test_render_micromark_4cycle_duplex_waybills():
     assert render_prototype_waybills(wbs, size="4cycle-duplex") == html
 
 
+def test_build_four_cycle_waybills_one_card_per_car():
+    from opstools.models.waybill import build_four_cycle_waybills
+
+    wbs = [
+        WaybillRecord(
+            waybill_number="WB-1A",
+            origin_station="Eugene, OR",
+            shipper="Booth-Kelly",
+            destination_station="Alameda, CA",
+            consignee="Bayview Lumber",
+            route="SP",
+            commodity="Lumber",
+            car_reporting_marks="SP",
+            car_number="94821",
+            car_aar_type="XM",
+        ),
+        WaybillRecord(
+            waybill_number="WB-1B",
+            origin_station="Alameda, CA",
+            shipper="Coastline Cannery",
+            destination_station="Chicago, IL",
+            consignee="Midwest Grocer",
+            route="SP-UP",
+            commodity="Canned Tomatoes",
+            car_reporting_marks="SP",
+            car_number="94821",
+            car_aar_type="XM",
+        ),
+        WaybillRecord(
+            waybill_number="WB-1C",
+            origin_station="Oakland, CA",
+            shipper="Steel Co.",
+            destination_station="Alameda, CA",
+            consignee="Bayview Lumber",
+            route="SP",
+            commodity="Nails",
+            car_reporting_marks="SP",
+            car_number="94821",
+            car_aar_type="XM",
+        ),
+        WaybillRecord(
+            waybill_number="WB-2A",
+            origin_station="Avon, CA",
+            shipper="Refinery",
+            destination_station="Alameda, CA",
+            consignee="Acme Oil",
+            route="SP",
+            commodity="Fuel Oil",
+            car_reporting_marks="GATX",
+            car_number="84120",
+            car_aar_type="TM",
+        ),
+        WaybillRecord(
+            waybill_number="WB-2B",
+            origin_station="Richmond, CA",
+            shipper="Standard Oil",
+            destination_station="Alameda, CA",
+            consignee="Acme Oil",
+            route="SP",
+            commodity="Diesel Fuel",
+            car_reporting_marks="GATX",
+            car_number="84120",
+            car_aar_type="TM",
+        ),
+        WaybillRecord(
+            waybill_number="SP-MT-0001",
+            origin_station="Alameda, CA",
+            shipper="Local Agent",
+            destination_station="Avon, CA",
+            consignee="GATX Refinery",
+            route="SP",
+            commodity="EMPTY TANK CAR (LAST CONTAINED FUEL OIL)",
+            car_reporting_marks="GATX",
+            car_number="84120",
+            car_aar_type="TM",
+            weight_lbs=0,
+            stamps=["DANGEROUS EMPTY"],
+        ),
+    ]
+
+    cards = build_four_cycle_waybills(wbs)
+    assert len(cards) == 2
+
+    sp_card, gatx_card = cards
+    assert sp_card["waybill"].car_number == "94821"
+    assert sp_card["cycles"][0].commodity == "Lumber"
+    assert sp_card["cycles"][2].commodity == "Canned Tomatoes"
+
+    assert gatx_card["waybill"].car_number == "84120"
+    assert gatx_card["cycles"][0].commodity == "Fuel Oil"
+    assert gatx_card["cycles"][2].commodity == "Diesel Fuel"
+    assert "DANGEROUS EMPTY" in (gatx_card["cycles"][1].special_instructions or "")
+
+    html = render_micromark_4cycle_waybills(wbs)
+    assert html.count("WB WB-1A") == 4
+    assert html.count("WB WB-2A") == 4
+    assert "WB WB-1C" not in html
+
+
+def test_limit_waybills_per_car():
+    from opstools.models.waybill import limit_waybills_per_car
+
+    wbs = [
+        WaybillRecord(
+            waybill_number=f"WB-{i}",
+            origin_station="Eugene, OR",
+            shipper="Lumber Co.",
+            destination_station="Alameda, CA",
+            consignee="Bayview Lumber",
+            route="SP",
+            commodity=f"Lumber {i}",
+            car_reporting_marks="SP",
+            car_number="94821",
+            car_aar_type="XM",
+        )
+        for i in range(1, 6)
+    ]
+    ebs = [
+        EmptyCarRecord(
+            reporting_marks="SP",
+            car_number="94821",
+            aar_type="XM",
+            home_road="SP",
+            home_junction="Oakland",
+            destination_station="Alameda, CA",
+            billing_station="Alameda, CA",
+        )
+    ]
+
+    w2, e2 = limit_waybills_per_car(wbs, ebs, max_per_car=2)
+    assert len(w2) == 1
+    assert len(e2) == 1
+    assert w2[0].waybill_number == "WB-1"
+
+    w4, e4 = limit_waybills_per_car(wbs, ebs, max_per_car=4)
+    assert len(w4) == 3
+    assert len(e4) == 1
+
+    wall, eall = limit_waybills_per_car(wbs, ebs, max_per_car=None)
+    assert len(wall) == 5
+    assert len(eall) == 1
+
+
 def test_render_empty_car_bills():
     empty = [
         EmptyCarRecord(
