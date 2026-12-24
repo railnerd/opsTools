@@ -51,17 +51,18 @@ def test_resolve_output_dir_layout_dir_default(tmp_path):
     assert (layout_dir / "output").exists()
 
 
-def test_resolve_output_dir_repo_fallback(monkeypatch):
+def test_resolve_output_dir_repo_fallback(tmp_path, monkeypatch):
     # When running inside the opsTools source repository without custom args,
     # it must fall back outside the source tree (~/Documents/opsTools/output or ~/.opstools/output)!
+    monkeypatch.setenv("OPSTOOLS_HOME", str(tmp_path))
     monkeypatch.delenv("OPSTOOLS_OUTPUT_DIR", raising=False)
     monkeypatch.delenv("OPS_OUTPUT_DIR", raising=False)
     res = resolve_output_dir(layout_dir=SAMPLE_LAYOUT_DIR)
     assert not is_inside_repo(res)
-    assert res == (get_user_data_root() / "output").resolve()
+    assert res == (tmp_path / "output").resolve()
 
 
-def test_resolve_output_file(tmp_path):
+def test_resolve_output_file(tmp_path, monkeypatch):
     custom_dir = tmp_path / "out"
 
     # 1. Bare filename with out_dir
@@ -72,11 +73,14 @@ def test_resolve_output_file(tmp_path):
     f2 = resolve_output_file("default.html", output_arg=None, out_dir_arg=custom_dir)
     assert f2 == custom_dir / "default.html"
 
-    # 3. Path with directory components uses that path directly
+    # 3. Path with directory components uses that path directly without creating fallback output/
+    home_dir = tmp_path / "opstools_home"
+    monkeypatch.setenv("OPSTOOLS_HOME", str(home_dir))
     explicit_path = tmp_path / "another_dir" / "specific.html"
-    f3 = resolve_output_file("default.html", output_arg=str(explicit_path), out_dir_arg=custom_dir)
+    f3 = resolve_output_file("default.html", output_arg=str(explicit_path))
     assert f3 == explicit_path.resolve()
     assert (tmp_path / "another_dir").exists()
+    assert not (home_dir / "output").exists()
 
 
 def test_resolve_cache_dir_no_repo_pollution(tmp_path):

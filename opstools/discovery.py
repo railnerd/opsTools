@@ -460,6 +460,13 @@ def resolve_output_file(
     - If output_arg is None (or empty):
         - Places default_filename inside the resolved output directory.
     """
+    if output_arg:
+        p = Path(output_arg).expanduser()
+        if len(p.parts) > 1:
+            dest = p.resolve()
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            return dest
+
     out_dir = resolve_output_dir(
         out_dir=out_dir_arg,
         layout_dir=layout_dir_arg,
@@ -468,14 +475,9 @@ def resolve_output_file(
 
     if output_arg:
         p = Path(output_arg).expanduser()
-        if len(p.parts) > 1:
-            dest = p.resolve()
-            dest.parent.mkdir(parents=True, exist_ok=True)
-            return dest
-        else:
-            dest = out_dir / p.name
-            dest.parent.mkdir(parents=True, exist_ok=True)
-            return dest
+        dest = out_dir / p.name
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        return dest
 
     dest = out_dir / default_filename
     dest.parent.mkdir(parents=True, exist_ok=True)
