@@ -12,6 +12,7 @@ from typing import Dict, List, Optional, Tuple, Union
 
 # Bundled templates and example layouts
 REPO_ROOT = Path(__file__).resolve().parent.parent
+BLANK_TEMPLATE_DIR = Path(__file__).resolve().parent / "templates" / "blank"
 INIT_TEMPLATES_DIR = Path(__file__).resolve().parent / "templates" / "init"
 ALAMEDA_EXAMPLE_DIR = Path(__file__).resolve().parent / "templates" / "examples" / "alameda_shelf"
 SAMPLE_LAYOUT_DIR = Path(__file__).resolve().parent / "templates" / "examples" / "sp_coast_division"
@@ -182,49 +183,65 @@ def create_user_layout(
         raise FileExistsError(f"A railroad workspace named '{safe_name}' already exists at {target}.")
 
     mode = (template or ("sample" if sample else "starter")).strip().lower()
-    target.mkdir(parents=True, exist_ok=True)
     if mode == "blank":
-        import yaml
-
-        (target / "layout.yaml").write_text(
-            yaml.safe_dump(
-                {
-                    "railroad_name": raw_name,
-                    "era": "1950s",
-                    "session_date": "OCTOBER 15, 1953",
-                    "division_name": "",
-                    "chief_dispatcher": "",
-                    "stations": [],
-                },
-                sort_keys=False,
-            ),
-            encoding="utf-8",
-        )
-        (target / "trains.yaml").write_text(yaml.safe_dump({"trains": []}, sort_keys=False), encoding="utf-8")
-        (target / "roster.yaml").write_text(yaml.safe_dump({"cars": []}, sort_keys=False), encoding="utf-8")
-        (target / "traffic.yaml").write_text(
-            yaml.safe_dump({"waybills": [], "empty_cars": [], "bad_orders": []}, sort_keys=False),
-            encoding="utf-8",
-        )
+        src_dir = BLANK_TEMPLATE_DIR
     elif mode in ("alameda", "shelf", "alameda_shelf"):
-        for fname in ("layout.yaml", "trains.yaml", "roster.yaml", "traffic.yaml"):
-            shutil.copyfile(ALAMEDA_EXAMPLE_DIR / fname, target / fname)
+        src_dir = ALAMEDA_EXAMPLE_DIR
     elif mode == "sample":
-        for fname in ("layout.yaml", "trains.yaml", "roster.yaml", "traffic.yaml"):
-            shutil.copyfile(SAMPLE_LAYOUT_DIR / fname, target / fname)
+        src_dir = SAMPLE_LAYOUT_DIR
     else:
-        for fname in ("layout.yaml", "trains.yaml", "roster.yaml", "traffic.yaml"):
-            shutil.copyfile(INIT_TEMPLATES_DIR / fname, target / fname)
-        # Personalize railroad_name in starter layout.yaml
-        import yaml
+        src_dir = INIT_TEMPLATES_DIR
 
-        layout_file = target / "layout.yaml"
-        data = yaml.safe_load(layout_file.read_text(encoding="utf-8")) or {}
-        if isinstance(data, dict):
-            data["railroad_name"] = raw_name
-            layout_file.write_text(yaml.safe_dump(data, sort_keys=False), encoding="utf-8")
+    target.mkdir(parents=True, exist_ok=True)
+    for fname in ("layout.yaml", "trains.yaml", "roster.yaml", "traffic.yaml"):
+        shutil.copyfile(src_dir / fname, target / fname)
+
+    import yaml
+
+    layout_file = target / "layout.yaml"
+    data = yaml.safe_load(layout_file.read_text(encoding="utf-8")) or {}
+    if isinstance(data, dict):
+        data["railroad_name"] = raw_name
+        layout_file.write_text(yaml.safe_dump(data, sort_keys=False), encoding="utf-8")
 
     set_last_active_layout_dir(target)
+    return target
+
+
+def delete_user_layout(path: Union[str, Path], confirm_name: str) -> Path:
+    """
+    Safely delete a user layout workspace inside get_user_data_root().
+    Requires exact folder-name confirmation (case-insensitive) and refuses to delete
+    built-in repo examples, the root data directory itself, or folders outside it.
+    """
+    raw = str(path or "").strip()
+    if not raw or raw == "__sample__":
+        raise ValueError("Cannot delete the built-in sample layout.")
+
+    target = Path(raw).expanduser().resolve()
+    root = get_user_data_root().resolve()
+
+    if is_inside_repo(target):
+        raise ValueError("Refusing to delete files inside the opsTools repository.")
+    if target == root or target.parent != root:
+        raise ValueError("Only layouts stored directly inside your opsTools folder can be deleted from the UI.")
+    if not target.is_dir() or not has_layout_file(target):
+        raise ValueError(f"Layout folder not found: {target}")
+
+    expected = target.name.strip()
+    if (confirm_name or "").strip().lower() != expected.lower():
+        raise ValueError(f"Confirmation name did not match '{expected}'. Layout was not deleted.")
+
+    shutil.rmtree(target)
+
+    marker = _active_layout_marker_path()
+    try:
+        if marker.exists() and Path(marker.read_text(encoding="utf-8").strip()).expanduser().resolve() == target:
+            remaining = list_user_layouts()
+            set_last_active_layout_dir(Path(remaining[0]["path"]) if remaining else None)
+    except OSError:
+        pass
+
     return target
 
 

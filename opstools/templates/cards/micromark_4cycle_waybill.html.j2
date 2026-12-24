@@ -318,8 +318,8 @@
     </label>
     <div class="filter-group">
       <button class="btn-filter active" id="btn-all" onclick="filterWaybills('all')">All ({{ four_cycle_items|length }})</button>
-      <button class="btn-filter" id="btn-std" onclick="filterWaybills('std')">White Paper ({{ waybills | rejectattr('is_perishable') | list | length }})</button>
-      <button class="btn-filter" id="btn-per" onclick="filterWaybills('per')">Pink Paper ({{ waybills | selectattr('is_perishable') | list | length }})</button>
+      <button class="btn-filter" id="btn-std" onclick="filterWaybills('std')">White Paper ({{ four_cycle_items | rejectattr('waybill.is_perishable') | list | length }})</button>
+      <button class="btn-filter" id="btn-per" onclick="filterWaybills('per')">Pink Paper ({{ four_cycle_items | selectattr('waybill.is_perishable') | list | length }})</button>
     </div>
     {% if double_sided %}
     <button type="button" class="btn-print" onclick="return opsPrintPage(this);">Print 4-Cycle Duplex (Letter 4x3 — 12/Sheet)</button>
@@ -331,12 +331,12 @@
 
 <div id="waybills-container">
 {% if double_sided %}
-  {% for page_items in four_cycle_items | batch(12, none) %}
+  {% for page_items in four_cycle_items | batch(12, false) %}
   {% set page_offset = loop.index0 * 12 %}
   <!-- Front Page: Cycles 1 & 2 (left-to-right columns 0..3) -->
   <div class="print-page duplex-page duplex-front-page">
     {% for item in page_items %}
-      {% if item is not none %}
+      {% if item %}
       {% set wb = item.waybill %}
       {% set cycles = item.cycles %}
       {% set style = wb.road_style %}
@@ -351,10 +351,10 @@
   </div>
   <!-- Back Page: Cycles 3 & 4 horizontally mirrored per row for Flip on Long Edge -->
   <div class="print-page duplex-page duplex-back-page">
-    {% for row_items in page_items | batch(4, none) %}
+    {% for row_items in page_items | batch(4, false) %}
       {% set row_idx = loop.index0 %}
       {% for item in row_items | reverse %}
-        {% if item is not none %}
+        {% if item %}
         {% set wb = item.waybill %}
         {% set cycles = item.cycles %}
         {% set style = wb.road_style %}

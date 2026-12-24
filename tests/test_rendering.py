@@ -345,6 +345,42 @@ def test_limit_waybills_per_car():
     assert len(eall) == 1
 
 
+def test_render_micromark_4cycle_duplex_partial_row_alignment():
+    import re
+
+    wbs = [
+        WaybillRecord(
+            waybill_number=f"DUP-{i}",
+            origin_station="Santa Maria, CA",
+            shipper="Grower",
+            destination_station="Chicago, IL",
+            consignee="Market",
+            route="SP-UP",
+            commodity=f"Commodity {i}",
+            car_reporting_marks="SP",
+            car_number=str(94000 + i),
+            car_aar_type="XM",
+        )
+        for i in range(5)
+    ]
+    html = render_micromark_4cycle_waybills(wbs, double_sided=True)
+    front_block = html.split('<div class="print-page duplex-page duplex-front-page">')[1].split("<!-- Back Page:")[0]
+    back_block = html.split('<div class="print-page duplex-page duplex-back-page">')[1].split("<script>")[0]
+
+    front_cells = re.findall(r'class="waybill-duplex-cell ([^"]+)"', front_block)
+    back_cells = re.findall(r'class="waybill-duplex-cell ([^"]+)"', back_block)
+    assert len(front_cells) == 12
+    assert len(back_cells) == 12
+
+    # Row 0 (slots 0..3): front has 0,1,2,3; back has 3,2,1,0
+    back_idxs = re.findall(r'class="waybill-duplex-cell (duplex-back|duplex-spacer)[^"]*"(?:[^>]*?data-wb-idx="(\d+)")?', back_block)
+    assert back_idxs[0:4] == [("duplex-back", "3"), ("duplex-back", "2"), ("duplex-back", "1"), ("duplex-back", "0")]
+    # Row 1 (slots 4..7): front has card 4 at col 0; back MUST have 3 spacers then card 4 at col 3
+    assert back_idxs[4:8] == [("duplex-spacer", ""), ("duplex-spacer", ""), ("duplex-spacer", ""), ("duplex-back", "4")]
+    # Row 2 (slots 8..11): all spacers
+    assert back_idxs[8:12] == [("duplex-spacer", ""), ("duplex-spacer", ""), ("duplex-spacer", ""), ("duplex-spacer", "")]
+
+
 def test_render_empty_car_bills():
     empty = [
         EmptyCarRecord(

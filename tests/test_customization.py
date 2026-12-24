@@ -702,7 +702,7 @@ def test_validator_detects_and_trims_multi_deck_and_over_capacity():
                 "car_number": "94821",
                 "car_aar_type": "XM",
             }
-            for i in range(1, 4)
+            for i in range(1, 5)
         ]
         + [
             {
@@ -737,14 +737,21 @@ def test_validator_detects_and_trims_multi_deck_and_over_capacity():
     report = validate_raw_data(layout_data, roster_data, traffic_data)
     codes = {i.fix_code for i in report.issues if i.fix_code}
     cats = {i.category for i in report.issues}
-    assert "trim_extra_decks" in codes
+    assert "limit_to_4_per_car" in codes
     assert "capacity" in cats
     assert any("OVER_CAPACITY" in i.message or "capacity 1" in i.message for i in report.issues)
     assert any("exceeds total layout track capacity" in i.message for i in report.issues)
+
+    capped = autofix_raw_data(layout_data, roster_data, traffic_data, fix_code="limit_to_4_per_car")
+    assert len(capped.applied) == 1
+    assert capped.applied[0].fix_code == "limit_to_4_per_car"
+    # SP 94821 kept 3 loaded + 1 empty (= 4), SP 94822 kept 1 loaded -> 4 loaded + 1 empty total
+    assert len(capped.traffic["waybills"]) == 4
+    assert len(capped.traffic["empty_cars"]) == 1
+    assert not any(i.fix_code == "limit_to_4_per_car" for i in capped.validation.issues)
 
     trimmed = autofix_raw_data(layout_data, roster_data, traffic_data, fix_code="trim_extra_decks")
     assert len(trimmed.applied) == 1
     assert trimmed.applied[0].fix_code == "trim_extra_decks"
     assert len(trimmed.traffic["waybills"]) == 2
     assert len(trimmed.traffic["empty_cars"]) == 0
-    assert not any(i.fix_code == "trim_extra_decks" for i in trimmed.validation.issues)

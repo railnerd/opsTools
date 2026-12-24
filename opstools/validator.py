@@ -416,15 +416,11 @@ def validate_models(
     for eb in empty_cars:
         car_bill_counts[f"{eb.reporting_marks.strip().upper()} {eb.car_number.strip()}"] += 1
 
-    multi_deck_cars = {k: v for k, v in car_bill_counts.items() if v >= 3}
+    over_4_cars = {k: v for k, v in car_bill_counts.items() if v > 4}
     total_capacity = sum(t.capacity_cars for s in layout.stations for t in s.tracks)
     total_bills = len(waybills) + len(empty_cars)
-    if multi_deck_cars or (cars and total_bills > max(len(cars) * 2, total_capacity)):
-        detail = (
-            f"{len(multi_deck_cars)} car(s) have 3+ stacked bills (e.g. {next(iter(multi_deck_cars))}: {next(iter(multi_deck_cars.values()))} bills)"
-            if multi_deck_cars
-            else f"{total_bills} total bills for {len(cars)} car(s)"
-        )
+    if over_4_cars:
+        first_car, first_cnt = next(iter(over_4_cars.items()))
         issues.append(
             ValidationIssue(
                 severity="warning",
@@ -432,12 +428,12 @@ def validate_models(
                 file="traffic",
                 location="waybills",
                 message=(
-                    f"Multiple waybill decks detected ({detail}; {total_bills} total bills). "
-                    "Switch lists use only the first active bill per car, while waybill sheets print all stacked decks."
+                    f"{len(over_4_cars)} car(s) have more than 4 bills (e.g. {first_car}: {first_cnt} bills; "
+                    f"{total_bills} total bills)."
                 ),
-                suggestion="If you only want 1 active bill per car (to avoid extra decks), click Keep 1 Active Bill per Car.",
-                fix_code="trim_extra_decks",
-                fix_label="Keep 1 Active Bill per Car",
+                suggestion="Limit each car to at most 4 bills (3 loaded waybills + 1 empty return).",
+                fix_code="limit_to_4_per_car",
+                fix_label="Limit to 4 Bills per Car",
                 target_tab="waybills",
                 target_section="waybills",
                 target_index=0,
@@ -1142,8 +1138,58 @@ def autofix_raw_data(
             if k:
                 bill_counts[k] += 1
 
-    has_multi_deck = any(v >= 3 for v in bill_counts.values())
-    if fix_code == "trim_extra_decks" or (fix_code is None and has_multi_deck):
+    has_over_4 = any(v > 4 for v in bill_counts.values())
+    if fix_code == "limit_to_4_per_car" or (fix_code is None and has_over_4):
+        eb_cars = {
+            _car_key_from_dict(eb.get("reporting_marks"), eb.get("car_number"))
+            for eb in empty_cars
+            if isinstance(eb, dict)
+        }
+        eb_cars.discard(None)
+
+        wb_kept_counts: Counter = Counter()
+        kept_wbs = []
+        removed_wbs = 0
+        for wb in waybills:
+            if isinstance(wb, dict):
+                k = _car_key_from_dict(wb.get("car_reporting_marks"), wb.get("car_number"))
+                if k:
+                    wb_limit = 3 if k in eb_cars else 4
+                    if wb_kept_counts[k] >= wb_limit:
+                        removed_wbs += 1
+                        continue
+                    wb_kept_counts[k] += 1
+            kept_wbs.append(wb)
+
+        seen_eb_cars: set = set()
+        kept_ebs = []
+        removed_ebs = 0
+        for eb in empty_cars:
+            if isinstance(eb, dict):
+                k = _car_key_from_dict(eb.get("reporting_marks"), eb.get("car_number"))
+                if k:
+                    if k in seen_eb_cars or wb_kept_counts[k] >= 4:
+                        removed_ebs += 1
+                        continue
+                    seen_eb_cars.add(k)
+            kept_ebs.append(eb)
+
+        if removed_wbs > 0 or removed_ebs > 0:
+            waybills = kept_wbs
+            empty_cars = kept_ebs
+            traffic_copy["waybills"] = kept_wbs
+            traffic_copy["empty_cars"] = kept_ebs
+            applied.append(
+                FixAction(
+                    fix_code="limit_to_4_per_car",
+                    description=(
+                        f"Trimmed {removed_wbs} extra waybill(s) and {removed_ebs} extra empty bill(s) "
+                        "to limit each car to at most 4 bills."
+                    ),
+                )
+            )
+
+    if fix_code == "trim_extra_decks":
         seen_active = set()
         for bo in bad_orders:
             if isinstance(bo, dict):
@@ -1231,7 +1277,7 @@ def autofix_files(
         applied_codes = {a.fix_code for a in result.applied}
         if applied_codes & {"add_missing_car_to_roster", "dedupe_roster_car"}:
             roster_path.write_text(yaml.safe_dump(result.roster, sort_keys=False), encoding="utf-8")
-        if applied_codes & {"empty_tank_to_waybill", "sync_waybill_aar", "dedupe_waybill_number", "trim_extra_decks"}:
+        if applied_codes & {"empty_tank_to_waybill", "sync_waybill_aar", "dedupe_waybill_number", "trim_extra_decks", "limit_to_4_per_car"}:
             traffic_path.write_text(yaml.safe_dump(result.traffic, sort_keys=False), encoding="utf-8")
 
     return result

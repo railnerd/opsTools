@@ -63,6 +63,7 @@ from opstools.engine.timetable_engine import TimetableEngine
 from opstools.discovery import (
     SAMPLE_LAYOUT_DIR,
     create_user_layout,
+    delete_user_layout,
     default_packet_dir,
     get_default_workspace_dir,
     get_last_active_layout_dir,
@@ -838,6 +839,8 @@ class OpsHttpHandler(http.server.BaseHTTPRequestHandler):
                 self._handle_workspace_select(body)
             elif path == "/api/workspaces/create":
                 self._handle_workspace_create(body)
+            elif path == "/api/workspaces/delete":
+                self._handle_workspace_delete(body)
             elif path == "/api/browse-folder":
                 self._handle_browse_folder(body)
             elif path == "/api/export/packet":
@@ -1259,6 +1262,29 @@ class OpsHttpHandler(http.server.BaseHTTPRequestHandler):
         payload = self._build_workspaces_payload()
         payload["created_path"] = str(new_dir)
         payload["created_name"] = new_dir.name
+        self._send_json(payload)
+
+    def _handle_workspace_delete(self, body: dict):
+        target_path = str(body.get("path") or "").strip()
+        confirm_name = str(body.get("confirm_name") or "").strip()
+        deleted = delete_user_layout(target_path, confirm_name=confirm_name)
+
+        active_dir = _get_configured_paths_snapshot().get("layout_dir")
+        if active_dir and Path(active_dir).expanduser().resolve() == deleted:
+            remaining = list_user_layouts()
+            next_dir = str(remaining[0]["path"]) if remaining else None
+            with _CACHE_LOCK:
+                CONFIGURED_PATHS["layout_dir"] = next_dir
+                CONFIGURED_PATHS["layout"] = None
+                CONFIGURED_PATHS["trains"] = None
+                CONFIGURED_PATHS["roster"] = None
+                CONFIGURED_PATHS["traffic"] = None
+            set_last_active_layout_dir(Path(next_dir) if next_dir else None)
+
+        clear_app_data_cache()
+        payload = self._build_workspaces_payload()
+        payload["deleted_path"] = str(deleted)
+        payload["deleted_name"] = deleted.name
         self._send_json(payload)
 
     def _handle_workspace_export_zip(self, query: dict):

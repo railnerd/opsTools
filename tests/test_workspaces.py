@@ -109,7 +109,7 @@ def test_create_list_and_remember_user_layouts(tmp_path, monkeypatch):
     p4 = create_user_layout("Alameda Lead", template="alameda")
     assert p4 == (tmp_path / "Alameda_Lead").resolve()
     alameda_layout = load_layout_file(p4 / "layout.yaml")
-    assert alameda_layout.railroad_name == "Southern Pacific - Alameda Lead"
+    assert alameda_layout.railroad_name == "Alameda Lead"
     assert len(alameda_layout.trains) == 1
     report = validate_files(p4 / "layout.yaml", p4 / "roster.yaml", p4 / "traffic.yaml")
     assert report.is_valid is True
@@ -341,3 +341,111 @@ def test_workspace_export_zip(tmp_path, monkeypatch):
     finally:
         server.CONFIGURED_PATHS.update(old_paths)
         server.clear_app_data_cache()
+
+
+def test_workspace_delete_safety_and_api(tmp_path, monkeypatch):
+    import pytest
+    from opstools.discovery import create_user_layout, delete_user_layout, SAMPLE_LAYOUT_DIR
+
+    monkeypatch.setenv("OPSTOOLS_HOME", str(tmp_path))
+    ws_dir = create_user_layout("Delete Me", template="starter")
+    assert ws_dir.exists()
+
+    # 1. Wrong confirmation name, __sample__, repo path, and external path are rejected
+    with pytest.raises(ValueError):
+        delete_user_layout(ws_dir, confirm_name="Wrong Name")
+    assert ws_dir.exists()
+
+    with pytest.raises(ValueError):
+        delete_user_layout("__sample__", confirm_name="__sample__")
+
+    with pytest.raises(ValueError):
+        delete_user_layout(SAMPLE_LAYOUT_DIR, confirm_name=SAMPLE_LAYOUT_DIR.name)
+
+    ext_dir = tmp_path.parent / "external_layout_guard"
+    ext_dir.mkdir(exist_ok=True)
+    (ext_dir / "layout.yaml").write_text("railroad_name: External\nstations: []\n", encoding="utf-8")
+    try:
+        with pytest.raises(ValueError):
+            delete_user_layout(ext_dir, confirm_name=ext_dir.name)
+        assert ext_dir.exists()
+    finally:
+        import shutil
+        shutil.rmtree(ext_dir, ignore_errors=True)
+
+    # 2. Web UI & POST /api/workspaces/delete
+    old_paths = dict(server.CONFIGURED_PATHS)
+    try:
+        server.CONFIGURED_PATHS.update(
+            {"layout_dir": str(ws_dir), "layout": None, "trains": None, "roster": None, "traffic": None}
+        )
+        server.clear_app_data_cache()
+        with server.ThreadingOpsServer(("127.0.0.1", 0), server.OpsHttpHandler) as httpd:
+            port = httpd.server_address[1]
+            thread = threading.Thread(target=httpd.serve_forever, daemon=True)
+            thread.start()
+            base_url = f"http://127.0.0.1:{port}"
+            try:
+                with urllib.request.urlopen(f"{base_url}/") as resp:
+                    home_html = resp.read().decode("utf-8")
+                assert "delete-modal" in home_html
+                assert "delete-confirm-input" in home_html
+                assert "openDeleteFromBtn" in home_html
+
+                # Mismatched confirmation returns 400 and preserves directory
+                bad_req = urllib.request.Request(
+                    f"{base_url}/api/workspaces/delete",
+                    data=json.dumps({"path": str(ws_dir), "confirm_name": "nope"}).encode("utf-8"),
+                    headers={"Content-Type": "application/json"},
+                    method="POST",
+                )
+                with pytest.raises(urllib.error.HTTPError) as exc_info:
+                    urllib.request.urlopen(bad_req)
+                assert exc_info.value.code == 400
+                assert ws_dir.exists()
+
+                # Exact folder name deletes workspace and falls back cleanly to __sample__
+                ok_req = urllib.request.Request(
+                    f"{base_url}/api/workspaces/delete",
+                    data=json.dumps({"path": str(ws_dir), "confirm_name": ws_dir.name}).encode("utf-8"),
+                    headers={"Content-Type": "application/json"},
+                    method="POST",
+                )
+                with urllib.request.urlopen(ok_req) as resp:
+                    res = json.loads(resp.read().decode("utf-8"))
+                assert res["ok"] is True
+                assert res["deleted_name"] == ws_dir.name
+                assert res["active_is_sample"] is True
+                assert not ws_dir.exists()
+            finally:
+                httpd.shutdown()
+    finally:
+        server.CONFIGURED_PATHS.update(old_paths)
+        server.clear_app_data_cache()
+
+
+def test_copy_example_renames_railroad_and_keeps_examples_below(tmp_path, monkeypatch):
+    import yaml
+    from opstools.discovery import create_user_layout
+
+    monkeypatch.setenv("OPSTOOLS_HOME", str(tmp_path))
+
+    alameda_copy = create_user_layout("My Alameda Copy", template="alameda")
+    alameda_data = yaml.safe_load((alameda_copy / "layout.yaml").read_text(encoding="utf-8"))
+    assert alameda_data["railroad_name"] == "My Alameda Copy"
+
+    sp_copy = create_user_layout("My SP Copy", template="sample")
+    sp_data = yaml.safe_load((sp_copy / "layout.yaml").read_text(encoding="utf-8"))
+    assert sp_data["railroad_name"] == "My SP Copy"
+
+    with server.ThreadingOpsServer(("127.0.0.1", 0), server.OpsHttpHandler) as httpd:
+        port = httpd.server_address[1]
+        thread = threading.Thread(target=httpd.serve_forever, daemon=True)
+        thread.start()
+        try:
+            with urllib.request.urlopen(f"http://127.0.0.1:{port}/") as resp:
+                home_html = resp.read().decode("utf-8")
+            assert "Copy Example Layout" in home_html
+            assert "allWs.filter(function (w) { return !w.is_sample; })" in home_html
+        finally:
+            httpd.shutdown()

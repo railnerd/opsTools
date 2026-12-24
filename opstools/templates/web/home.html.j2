@@ -26,6 +26,11 @@
   .btn:hover { background: #f1f5f9; }
   .btn.primary { background: #1e3a8a; border-color: #1e3a8a; color: #fff; }
   .btn.primary:hover { background: #1e40af; }
+  .btn.danger { border-color: #fecaca; color: #b91c1c; background: #fff; }
+  .btn.danger:hover { background: #fef2f2; border-color: #ef4444; }
+  .btn.danger-solid { background: #b91c1c; border-color: #b91c1c; color: #fff; }
+  .btn.danger-solid:hover:not(:disabled) { background: #991b1b; }
+  .btn.danger-solid:disabled { opacity: .45; cursor: not-allowed; }
   .card.new { border-style: dashed; align-items: flex-start; justify-content: center; background: #f8fafc; }
   .empty { color: #64748b; font-size: .9rem; padding: .5rem 0; }
   .toolbar { display: flex; gap: .5rem; flex-wrap: wrap; margin-top: 1rem; }
@@ -50,6 +55,10 @@
     .btn:hover { background: #334155; }
     .btn.primary { background: #2563eb; border-color: #3b82f6; color: #fff; }
     .btn.primary:hover { background: #1d4ed8; }
+    .btn.danger { background: #0f172a; border-color: #7f1d1d; color: #fca5a5; }
+    .btn.danger:hover { background: #450a0a; border-color: #ef4444; }
+    .btn.danger-solid { background: #dc2626; border-color: #ef4444; color: #fff; }
+    .btn.danger-solid:hover:not(:disabled) { background: #b91c1c; }
     .modal .box { background: #1e293b; color: #f1f5f9; border: 1px solid #334155; }
     .modal label { color: #cbd5e1; }
     .modal input, .modal select { background: #0f172a; border-color: #334155; color: #f1f5f9; }
@@ -72,8 +81,18 @@
 <div class="wrap">
   <div class="grid" id="layout-grid"><div class="empty">Loading layouts&hellip;</div></div>
 
-  <h2>Start from an example</h2>
+  <h2>Start from a template</h2>
   <div class="grid">
+    <div class="card">
+      <h3>Blank Layout</h3>
+      <div class="desc">An empty workspace with no stations, trains, cars, or traffic &mdash; ready to build from scratch.</div>
+      <div class="actions"><button type="button" class="btn" onclick="newFrom('blank','My Railroad')">Create a copy</button></div>
+    </div>
+    <div class="card">
+      <h3>Minimal Starter</h3>
+      <div class="desc">Two stations and a handful of cars &mdash; the quickest way to see how the files fit together.</div>
+      <div class="actions"><button type="button" class="btn" onclick="newFrom('starter','My Railroad')">Create a copy</button></div>
+    </div>
     <div class="card">
       <h3>Alameda Switching Lead</h3>
       <div class="desc">A 1&prime; &times; 8&prime; shelf switching layout. The example used in the Small Shelf Layout Tutorial.</div>
@@ -84,17 +103,12 @@
       <div class="desc">A larger division with stations, trains, car floats, staging, and a full traffic file.</div>
       <div class="actions"><button type="button" class="btn" onclick="newFrom('sample','Southern Pacific Sample')">Create a copy</button></div>
     </div>
-    <div class="card">
-      <h3>Minimal Starter</h3>
-      <div class="desc">Two stations and a handful of cars &mdash; the quickest way to see how the files fit together.</div>
-      <div class="actions"><button type="button" class="btn" onclick="newFrom('starter','My Railroad')">Create a copy</button></div>
-    </div>
   </div>
 </div>
 
 <div class="modal" id="new-modal">
   <div class="box">
-    <h3 style="margin:0 0 .3rem">Create New Layout</h3>
+    <h3 id="new-modal-title" style="margin:0 0 .3rem">Create New Layout</h3>
     <div class="meta" id="new-hint"></div>
     <label for="new-name">Layout name</label>
     <input id="new-name" type="text" placeholder="e.g. Pacific Coast Branch" onkeydown="if(event.key==='Enter')createLayout()">
@@ -112,6 +126,23 @@
   </div>
 </div>
 
+<div class="modal" id="delete-modal">
+  <div class="box">
+    <h3 style="margin:0 0 .35rem;color:#b91c1c;">Delete Layout Permanently?</h3>
+    <div class="desc" id="delete-desc"></div>
+    <div class="meta" id="delete-path-hint" style="margin-top:.4rem;word-break:break-all;"></div>
+    <div style="margin-top:.65rem;">
+      <a class="btn" id="delete-backup-link" href="#">Download ZIP Backup First</a>
+    </div>
+    <label for="delete-confirm-input">Type <strong id="delete-expected-name"></strong> to confirm</label>
+    <input id="delete-confirm-input" type="text" autocomplete="off" oninput="onDeleteConfirmInput()" onkeydown="if(event.key==='Enter' && !document.getElementById('delete-submit-btn').disabled)confirmDeleteLayout()">
+    <div class="row">
+      <button type="button" class="btn" onclick="closeDeleteModal()">Cancel</button>
+      <button type="button" class="btn danger-solid" id="delete-submit-btn" onclick="confirmDeleteLayout()" disabled>Delete Permanently</button>
+    </div>
+  </div>
+</div>
+
 <script>
 function esc(s) { var d = document.createElement('div'); d.textContent = s == null ? '' : String(s); return d.innerHTML; }
 async function post(url, body) {
@@ -124,14 +155,18 @@ async function openLayout(path, dest) {
   try { await post('/api/workspaces/select', { path: path }); window.location.href = dest; }
   catch (e) { alert(e.message); }
 }
-function openNew(template, name) {
-  document.getElementById('new-name').value = name || '';
+function openNew(template, name, title) {
+  var titleEl = document.getElementById('new-modal-title');
+  if (titleEl) titleEl.textContent = title || 'Create New Layout';
+  var inp = document.getElementById('new-name');
+  inp.value = name || '';
   if (template) document.getElementById('new-template').value = template;
   document.getElementById('new-modal').style.display = 'flex';
-  document.getElementById('new-name').focus();
+  inp.focus();
+  if (name) inp.select();
 }
 function closeNew() { document.getElementById('new-modal').style.display = 'none'; }
-function newFrom(template, name) { openNew(template, name); }
+function newFrom(template, name) { openNew(template, name, 'Copy Example Layout'); }
 async function createLayout() {
   var name = document.getElementById('new-name').value.trim();
   var template = document.getElementById('new-template').value;
@@ -147,6 +182,60 @@ async function chooseFolder() {
     await openLayout(d.path, '/editor');
   } catch (e) { alert(e.message); }
 }
+var _USER_ROOT = '';
+var _DELETE_TARGET = null;
+function isManagedWorkspace(w) {
+  if (!w || w.is_sample || !_USER_ROOT || !w.path) return false;
+  var normRoot = _USER_ROOT.replace(/[\\/]+$/, '');
+  var normPath = w.path.replace(/[\\/]+$/, '');
+  return normPath.indexOf(normRoot + '/') === 0 || normPath.indexOf(normRoot + '\\') === 0;
+}
+function openDeleteFromBtn(btn) {
+  _DELETE_TARGET = {
+    path: btn.dataset.path || '',
+    name: btn.dataset.name || '',
+    title: btn.dataset.title || btn.dataset.name || 'this layout'
+  };
+  document.getElementById('delete-desc').textContent =
+    'This will permanently delete the layout "' + _DELETE_TARGET.title + '" and all YAML/output files in its folder. This cannot be undone.';
+  document.getElementById('delete-path-hint').textContent = 'Folder: ' + _DELETE_TARGET.path;
+  document.getElementById('delete-expected-name').textContent = _DELETE_TARGET.name;
+  document.getElementById('delete-backup-link').href = '/api/workspaces/export-zip?path=' + encodeURIComponent(_DELETE_TARGET.path);
+  var inp = document.getElementById('delete-confirm-input');
+  inp.value = '';
+  inp.placeholder = _DELETE_TARGET.name;
+  var submitBtn = document.getElementById('delete-submit-btn');
+  submitBtn.disabled = true;
+  submitBtn.textContent = 'Delete Permanently';
+  document.getElementById('delete-modal').style.display = 'flex';
+  inp.focus();
+}
+function closeDeleteModal() {
+  document.getElementById('delete-modal').style.display = 'none';
+  _DELETE_TARGET = null;
+}
+function onDeleteConfirmInput() {
+  if (!_DELETE_TARGET) return;
+  var typed = (document.getElementById('delete-confirm-input').value || '').trim().toLowerCase();
+  var expected = (_DELETE_TARGET.name || '').trim().toLowerCase();
+  document.getElementById('delete-submit-btn').disabled = !typed || typed !== expected;
+}
+async function confirmDeleteLayout() {
+  if (!_DELETE_TARGET) return;
+  var btn = document.getElementById('delete-submit-btn');
+  var typed = (document.getElementById('delete-confirm-input').value || '').trim();
+  btn.disabled = true;
+  btn.textContent = 'Deleting\u2026';
+  try {
+    await post('/api/workspaces/delete', { path: _DELETE_TARGET.path, confirm_name: typed });
+    closeDeleteModal();
+    await load();
+  } catch (e) {
+    alert(e.message);
+    onDeleteConfirmInput();
+    btn.textContent = 'Delete Permanently';
+  }
+}
 function card(w, active, summ) {
   var s = summ || {};
   var title = (s.ok && s.railroad_name) ? s.railroad_name : w.name;
@@ -160,11 +249,15 @@ function card(w, active, summ) {
     h += '<div class="err">Could not read this layout: ' + esc(s.error) + '</div>';
   }
   var p = JSON.stringify(w.path).replace(/"/g, '&quot;');
+  var delBtn = isManagedWorkspace(w)
+    ? '<button type="button" class="btn danger" data-path="' + esc(w.path) + '" data-name="' + esc(w.name) + '" data-title="' + esc(title) + '" onclick="openDeleteFromBtn(this)">Delete</button>'
+    : '';
   h += '<div class="actions">' +
     '<button class="btn primary" onclick="openLayout(' + p + ',\'/editor\')">Edit</button>' +
     '<button class="btn" onclick="openLayout(' + p + ',\'/waybills\')">Waybills</button>' +
     '<button class="btn" onclick="openLayout(' + p + ',\'/switchlists\')">Switch Lists</button>' +
-    '<a class="btn" href="/api/workspaces/export-zip?path=' + encodeURIComponent(w.path) + '">Export ZIP</a></div></div>';
+    '<a class="btn" href="/api/workspaces/export-zip?path=' + encodeURIComponent(w.path) + '">Export ZIP</a>' +
+    delBtn + '</div></div>';
   return h;
 }
 async function load() {
@@ -173,17 +266,15 @@ async function load() {
     var wsPromise = fetch('/api/workspaces').then(function (r) { return r.json(); });
     var smPromise = fetch('/api/workspaces/summaries').then(function (r) { return r.json(); });
     var ws = await wsPromise;
+    _USER_ROOT = ws.root || '';
     document.getElementById('root-path').textContent = ws.root || 'your Documents/opsTools folder';
     document.getElementById('new-hint').textContent = 'Saved in: ' + (ws.root || '');
     var allWs = ws.workspaces || [];
-    var hasUserLayouts = allWs.some(function (w) { return !w.is_sample; });
-    var visibleWs = allWs.filter(function (w) { return !w.is_sample || w.path === ws.active_path || !hasUserLayouts; });
-    var spCard = document.getElementById('example-sp-card');
-    if (spCard) {
-      var sampleShown = visibleWs.some(function (w) { return w.path === '__sample__'; });
-      spCard.style.display = sampleShown ? 'none' : '';
-    }
-    var newCard = '<div class="card new"><h3>New layout</h3><div class="desc">Start blank or from an example.</div><div class="actions"><button class="btn primary" onclick="openNew()">+ New Layout</button></div></div>';
+    var visibleWs = allWs.filter(function (w) { return !w.is_sample; });
+    var newDesc = visibleWs.length === 0
+      ? 'No saved layouts yet \u2014 start blank or copy an example below.'
+      : 'Start blank or from an example.';
+    var newCard = '<div class="card new"><h3>New layout</h3><div class="desc">' + newDesc + '</div><div class="actions"><button class="btn primary" onclick="openNew()">+ New Layout</button></div></div>';
     grid.innerHTML = visibleWs.map(function (w) { return card(w, w.path === ws.active_path, null); }).join('') + newCard;
     var sm = await smPromise;
     grid.innerHTML = visibleWs.map(function (w) { return card(w, w.path === ws.active_path, (sm.summaries || {})[w.path]); }).join('') + newCard;
