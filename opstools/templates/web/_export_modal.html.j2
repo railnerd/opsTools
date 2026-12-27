@@ -43,6 +43,24 @@ function openExportPacketModal() {
   clearTimeout(_packetCloseTimer);
   var m = document.getElementById('export-packet-modal');
   if (m) m.style.display = 'flex';
+  try {
+    if (window.localStorage) {
+      var perCarEl = document.getElementById('packet-per-car');
+      var savedPerCar = window.localStorage.getItem('opstools_per_car') || '4';
+      if (perCarEl && (savedPerCar === '2' || savedPerCar === '4' || savedPerCar === 'all')) {
+        perCarEl.value = savedPerCar;
+      }
+      var labelEl = document.getElementById('packet-label-pos');
+      var savedLabel = window.localStorage.getItem('opstools.pref.labelPosition') || 'top';
+      if (labelEl && (savedLabel === 'top' || savedLabel === 'bottom')) {
+        labelEl.value = savedLabel;
+      }
+      var shapesEl = document.getElementById('packet-dest-shapes');
+      if (shapesEl) {
+        shapesEl.checked = window.localStorage.getItem('opstools.pref.cycleShapes') === '1';
+      }
+    }
+  } catch (e) {}
   var errBox = document.getElementById('packet-error-banner');
   if (errBox) {
     errBox.style.display = 'none';
@@ -100,6 +118,12 @@ async function runExportPacket() {
   var section = document.getElementById('packet-section').value;
   var format = document.getElementById('packet-format').value;
   var cardSystem = document.getElementById('packet-card-system').value;
+  var perCarEl = document.getElementById('packet-per-car');
+  var labelPosEl = document.getElementById('packet-label-pos');
+  var destShapesEl = document.getElementById('packet-dest-shapes');
+  var maxPerCar = perCarEl ? perCarEl.value : 'all';
+  var labelPos = labelPosEl ? labelPosEl.value : 'top';
+  var destShapes = destShapesEl ? Boolean(destShapesEl.checked) : false;
   var errBox = document.getElementById('packet-error-banner');
   if (!outDir) {
     if (errBox) {
@@ -128,6 +152,9 @@ async function runExportPacket() {
         section: section,
         format: format,
         card_system: cardSystem,
+        max_per_car: maxPerCar,
+        label_position: labelPos,
+        destination_shapes: destShapes,
       }),
     });
     var data = await resp.json();
@@ -200,6 +227,27 @@ async function runExportPacket() {
             <option value="micromark-4cycle-duplex">Micro-Mark 4-Cycle Duplex</option>
           </select>
         </div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.65rem;">
+          <div>
+            <label style="display:block; font-size:0.76rem; font-weight:700; text-transform:uppercase; color:#475569; margin-bottom:0.25rem;">Bills / Car (Single-Move)</label>
+            <select id="packet-per-car" style="width:100%; padding:0.48rem 0.6rem; border:1px solid #cbd5e1; border-radius:6px; font-size:0.86rem;">
+              <option value="2">2 per car</option>
+              <option value="4" selected>4 per car (Default)</option>
+              <option value="all">All waybills</option>
+            </select>
+          </div>
+          <div>
+            <label style="display:block; font-size:0.76rem; font-weight:700; text-transform:uppercase; color:#475569; margin-bottom:0.25rem;">Sleeve Label Position</label>
+            <select id="packet-label-pos" style="width:100%; padding:0.48rem 0.6rem; border:1px solid #cbd5e1; border-radius:6px; font-size:0.86rem;">
+              <option value="top" selected>Top (Default)</option>
+              <option value="bottom">Bottom (Classic)</option>
+            </select>
+          </div>
+        </div>
+        <label style="display:flex; align-items:center; gap:0.5rem; font-size:0.83rem; color:#334155; cursor:pointer;">
+          <input type="checkbox" id="packet-dest-shapes" style="width:auto;">
+          Include 4-cycle Direction Shapes (&#9632; East / &#9650; West)
+        </label>
       </div>
       <div style="display:flex; justify-content:flex-end; gap:0.5rem; margin-top:1.15rem;">
         <button type="button" onclick="closeExportPacketModal()" style="padding:0.45rem 0.85rem; border:1px solid #cbd5e1; background:#fff; border-radius:6px; font-weight:600; cursor:pointer;">Cancel</button>

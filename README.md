@@ -2,7 +2,7 @@
 
 **Model Railroad Operations Tools** for generating **Gaming Card Sized Waybills (2.5" × 3.5")** ([Tony Thompson](https://modelingthesp.blogspot.com/) style), **Micro-Mark Car Card Pocket Waybills (2" × 3")**, **Conductor Switch Lists**, and **Dispatching Paperwork** — right from your browser or terminal.
 
-New to `opsTools`? Start with the **[Introduction to opsTools](docs/INTRODUCTION.md)** for a full tour of the paperwork types, the 4 YAML workspace files, and the 7 browser views.
+New to `opsTools`? Start with the **[Introduction to opsTools](docs/INTRODUCTION.md)** for a full tour of the paperwork types, the 4 YAML workspace files, and the 8 browser views.
 
 ---
 
@@ -20,8 +20,9 @@ New to `opsTools`? Start with the **[Introduction to opsTools](docs/INTRODUCTION
    ```
 3. **Open [http://localhost:8000](http://localhost:8000)** in your browser:
    - Click **OpsTools** in the top nav anytime to return to your Layouts home page — pick a layout to open **Editor**, **Waybills**, **Switch Lists**, or **Export ZIP**, or start a new one.
+   - Use **? Help** (`/help`) in the top nav for an in-app Quick Guide and AAR car code legend; if your layout has validation issues, a **Config Doctor** badge in the top bar jumps straight to `/editor?doctor=1`.
    - On **Waybills** (`/waybills`), use the top **View Filter Bar** to focus on *Gaming Card Sized Waybills* or *Micro-Mark*, and preview card alignment in **Sleeve Simulator** (`/simulator`).
-   - Your print preferences (Label Position, Pre-colored Paper, Rubber Stamps, Bills / Car, Direction Shapes, Duplex Back X/Y offsets) are saved automatically in your browser.
+   - Your print preferences (Label Position, Pre-colored Paper, Rubber Stamps, Bills / Car, Direction Shapes, Duplex Back X/Y offsets) are saved automatically, summarized on `/waybills`, and carried into **Export Paperwork** PDF packets.
 
 ---
 
@@ -29,7 +30,7 @@ New to `opsTools`? Start with the **[Introduction to opsTools](docs/INTRODUCTION
 
 | Guide | Best For |
 | :--- | :--- |
-| **[Introduction to opsTools](docs/INTRODUCTION.md)** | What opsTools does, the 4 workspace files, and the 7 browser views |
+| **[Introduction to opsTools](docs/INTRODUCTION.md)** | What opsTools does, the 4 workspace files, and the 8 browser views |
 | **[Installation Guide](docs/INSTALL.md)** | First-time setup: global `pipx` / `uv`, Windows PowerShell, and macOS/Linux |
 | **[Small Shelf Layout Tutorial](docs/SHELF_LAYOUT_TUTORIAL.md)** | New users with a 1' × 8' switching lead (step-by-step from blank folder to Session #1) |
 | **[Car Cards, Supplies & Printing](docs/CAR_CARDS_AND_PRINTING.md)** | Choosing Gaming Card Sized Waybills vs. Micro-Mark pockets, shopping list, trimming, and duplex calibration |

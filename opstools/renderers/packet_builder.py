@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import warnings
-from typing import List, Tuple
+from typing import List, Optional, Tuple
 
 from opstools.engine.ops_engine import OpsEngine
 from opstools.engine.timetable_engine import TimetableEngine
@@ -14,6 +14,7 @@ from opstools.models.waybill import (
     EmptyCarRecord,
     WaybillRecord,
     infer_home_road_code,
+    limit_waybills_per_car,
 )
 from opstools.renderers.card_renderer import (
     render_bad_orders,
@@ -48,6 +49,8 @@ def build_session_packet_items(
     card_system: str = "gaming",
     label_position: str = "top",
     half_sheet: bool = False,
+    max_per_car: Optional[int] = None,
+    destination_shapes: bool = False,
 ) -> List[Tuple[str, str, str]]:
     """Build ordered ``(label, filename_stem, html)`` tuples for a session packet."""
     engine = OpsEngine(
@@ -87,16 +90,30 @@ def build_session_packet_items(
             items.append(("Active Staging Sheet (The Mole)", "06_active_staging_sheet", render_mole_staging_sheet(mole_sheet)))
 
     if section in ("all", "waybills"):
-        std_wbs = [w for w in waybills if not w.is_perishable]
-        per_wbs = [w for w in waybills if w.is_perishable]
+        if card_system in ("gaming", "micromark") and max_per_car is not None:
+            effective_waybills, effective_empties = limit_waybills_per_car(waybills, empty_cars, max_per_car)
+        else:
+            effective_waybills, effective_empties = waybills, empty_cars
+        std_wbs = [w for w in effective_waybills if not w.is_perishable]
+        per_wbs = [w for w in effective_waybills if w.is_perishable]
         home_road = infer_home_road_code(layout.railroad_name)
         home_stations = [s.name for s in layout.stations]
 
         def _render_wbs(wbs: List[WaybillRecord]) -> str:
             if card_system == "micromark-4cycle-duplex":
-                return render_micromark_4cycle_waybills(wbs, double_sided=True)
+                return render_micromark_4cycle_waybills(
+                    wbs,
+                    double_sided=True,
+                    home_stations=home_stations,
+                    destination_shapes=destination_shapes,
+                )
             if card_system == "micromark-4cycle":
-                return render_micromark_4cycle_waybills(wbs, double_sided=False)
+                return render_micromark_4cycle_waybills(
+                    wbs,
+                    double_sided=False,
+                    home_stations=home_stations,
+                    destination_shapes=destination_shapes,
+                )
             if card_system == "micromark":
                 return render_micromark_waybills(wbs)
             return render_prototype_waybills(
@@ -110,11 +127,11 @@ def build_session_packet_items(
             items.append(("Standard Freight Waybills", "07_waybills_standard", _render_wbs(std_wbs)))
         if per_wbs:
             items.append(("Perishable Reefer Waybills", "08_waybills_perishable", _render_wbs(per_wbs)))
-        if empty_cars:
+        if effective_empties:
             if card_system.startswith("micromark"):
-                mt_html = render_micromark_empty_car_bills(empty_cars)
+                mt_html = render_micromark_empty_car_bills(effective_empties)
             else:
-                mt_html = render_empty_car_bills(empty_cars, label_position=label_position)
+                mt_html = render_empty_car_bills(effective_empties, label_position=label_position)
             items.append(("Empty Car Bills", "09_empty_car_bills", mt_html))
         if bad_orders:
             items.append(

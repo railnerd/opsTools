@@ -423,6 +423,7 @@ def load_app_data():
             "float_manifest": _make_float_manifest,
             "mole_sheet": _make_mole_sheet,
             "timetable_engine": lambda: TimetableEngine(layout),
+            "validation": lambda: validate_models(layout, cars, waybills, empty_cars, bad_orders),
         },
     )
     with _CACHE_LOCK:
@@ -466,6 +467,10 @@ class OpsHttpHandler(http.server.BaseHTTPRequestHandler):
                 template = env.get_template("dispatch.html.j2")
                 html = template.render(**data)
                 self._send_html(self._with_nav(html, "/dispatch"))
+            elif path in ("/help", "/guide"):
+                template = env.get_template("help.html.j2")
+                html = template.render(**data, aar_designations=AAR_DESIGNATIONS)
+                self._send_html(self._with_nav(html, "/help"))
             elif path == "/api/workspaces/summaries":
                 self._send_json(self._build_summaries_payload())
             elif path == "/api/workspaces/export-zip":
@@ -729,13 +734,7 @@ class OpsHttpHandler(http.server.BaseHTTPRequestHandler):
         wb_list = [w.model_dump(exclude_none=True, mode="json") for w in data["waybills"]]
         eb_list = [e.model_dump(exclude_none=True, mode="json") for e in data["empty_cars"]]
         bo_list = [b.model_dump(exclude_none=True, mode="json") for b in data["bad_orders"]]
-        validation = validate_models(
-            data["layout"],
-            data["cars"],
-            data["waybills"],
-            data["empty_cars"],
-            data["bad_orders"],
-        )
+        validation = data["validation"]
         writable_l, writable_tr, writable_r, writable_t, is_sandbox_ws = resolve_writable_paths()
         initial_state = {
             "layout": layout_dict,
@@ -753,11 +752,12 @@ class OpsHttpHandler(http.server.BaseHTTPRequestHandler):
             },
         }
         initial_state_json = json.dumps(initial_state).replace("</", "<\\/")
+        aar_designations_json = json.dumps(AAR_DESIGNATIONS).replace("</", "<\\/")
         template = env.get_template("editor.html.j2")
         html = template.render(
             **data,
-            validation=validation,
             aar_designations=AAR_DESIGNATIONS,
+            aar_designations_json=aar_designations_json,
             railroad_styles=RAILROAD_WAYBILL_STYLES,
             track_types=[t.value for t in TrackType],
             initial_state_json=initial_state_json,
@@ -1134,9 +1134,12 @@ class OpsHttpHandler(http.server.BaseHTTPRequestHandler):
         import re as _re
 
         try:
-            layout_name = load_app_data()["layout"].railroad_name
+            app_data = load_app_data()
+            layout_name = app_data["layout"].railroad_name
+            report = app_data["validation"]
         except Exception:
             layout_name = ""
+            report = None
         items = [
             ("/editor", "Editor"),
             ("/waybills", "Waybills"),
@@ -1149,6 +1152,18 @@ class OpsHttpHandler(http.server.BaseHTTPRequestHandler):
             f'<a href="{href}"{" class=active" if href == path else ""}>{label}</a>' for href, label in items
         )
         brand_cls = "brand active" if path == "/" else "brand"
+        doctor_badge = ""
+        if report is not None:
+            total_issues = (report.error_count or 0) + (report.warning_count or 0)
+            if total_issues > 0:
+                doc_cls = "opsnav-doctor err" if report.error_count > 0 else "opsnav-doctor warn"
+                doc_title = f"{report.error_count} error(s), {report.warning_count} warning(s) — open Config Doctor"
+                doctor_badge = (
+                    f'<a class="{doc_cls}" href="/editor?doctor=1" title="{_html.escape(doc_title)}">'
+                    f'&#9888; {total_issues} issue{"s" if total_issues != 1 else ""}</a>'
+                )
+        help_cls = "opsnav-help active" if path == "/help" else "opsnav-help"
+        help_link = f'<a class="{help_cls}" href="/help" title="Quick guide, AAR codes &amp; printing tips">? Help</a>'
         active = (
             f'<a class="opsnav-layout" href="/" title="Switch layout">{_html.escape(layout_name)} &#9662;</a>'
             if layout_name
@@ -1161,6 +1176,12 @@ class OpsHttpHandler(http.server.BaseHTTPRequestHandler):
             ".opsnav a{color:#cbd5e1;text-decoration:none;padding:.3rem .65rem;border-radius:5px}"
             ".opsnav a:hover{background:#1e293b;color:#fff}.opsnav a.active{background:#2563eb;color:#fff}"
             ".opsnav .sp{flex:1}.opsnav a.opsnav-layout{border:1px solid #334155;color:#e2e8f0}"
+            ".opsnav a.opsnav-doctor{font-size:12px;padding:.25rem .55rem;border-radius:999px;font-weight:700}"
+            ".opsnav a.opsnav-doctor.err{background:#991b1b;color:#fff;border:1px solid #ef4444}"
+            ".opsnav a.opsnav-doctor.err:hover{background:#b91c1c}"
+            ".opsnav a.opsnav-doctor.warn{background:#92400e;color:#fef3c7;border:1px solid #f59e0b}"
+            ".opsnav a.opsnav-doctor.warn:hover{background:#b45309}"
+            ".opsnav a.opsnav-help{color:#94a3b8;font-weight:600}"
             ".ops-page-header{background:#fff;border-bottom:1px solid #e2e8f0}"
             ".ops-page-header-inner{max-width:1280px;margin:0 auto;padding:1rem 1.5rem;display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap}"
             ".ops-page-title{font-size:1.35rem;font-weight:800;margin:0;color:#0f172a;letter-spacing:-.01em;line-height:1.2}"
@@ -1178,7 +1199,7 @@ class OpsHttpHandler(http.server.BaseHTTPRequestHandler):
             ".ops-btn-success{background:#16a34a;border-color:#22c55e;color:#fff}.ops-btn-success:hover{background:#15803d}"
             "}"
             "@media print{.opsnav,.ops-page-header{display:none!important}}</style>"
-            f'<nav class="opsnav"><a class="{brand_cls}" href="/" title="Your Layouts">OpsTools</a>{links}<span class="sp"></span>{active}</nav>'
+            f'<nav class="opsnav"><a class="{brand_cls}" href="/" title="Your Layouts">OpsTools</a>{links}<span class="sp"></span>{doctor_badge}{help_link}{active}</nav>'
         )
         return _re.sub(r"(<body[^>]*>)", lambda m: m.group(1) + nav, html, count=1)
 
@@ -1431,6 +1452,18 @@ class OpsHttpHandler(http.server.BaseHTTPRequestHandler):
         label_pos = str(body.get("label_position") or "top").strip().lower()
         half_sheet = bool(body.get("half_sheet", False))
         pdf_engine = str(body.get("pdf_engine") or "auto").strip().lower()
+        raw_per_car = body.get("max_per_car")
+        if raw_per_car is None:
+            raw_per_car = body.get("per_car")
+        raw_per_car_str = str(raw_per_car).strip().lower() if raw_per_car is not None else ""
+        if raw_per_car_str in ("", "all", "0", "none", "unlimited"):
+            max_per_car = None
+        else:
+            try:
+                max_per_car = max(1, int(raw_per_car_str))
+            except ValueError:
+                max_per_car = None
+        destination_shapes = bool(body.get("destination_shapes", False))
 
         raw_out = str(body.get("output_dir") or "").strip()
         if raw_out:
@@ -1448,6 +1481,8 @@ class OpsHttpHandler(http.server.BaseHTTPRequestHandler):
             card_system=card_system,
             label_position=label_pos,
             half_sheet=half_sheet,
+            max_per_car=max_per_car,
+            destination_shapes=destination_shapes,
         )
         if not items:
             raise ValueError("No documents matched the selected section and layout data.")

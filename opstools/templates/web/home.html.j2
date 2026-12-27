@@ -79,6 +79,9 @@
   </div>
 </div>
 <div class="wrap">
+  <div id="home-workflow-hint" style="display:none;background:#eff6ff;border:1px solid #bfdbfe;border-left:4px solid #2563eb;color:#1e3a8a;border-radius:8px;padding:.75rem 1rem;margin-bottom:1.1rem;font-size:.86rem;line-height:1.45;">
+    <strong>New to opsTools?</strong> 1. Copy a template below (or click <strong>+ New Layout</strong>) &rarr; 2. Customize stations, cars &amp; traffic in <strong>Editor</strong> &rarr; 3. Print <strong>Waybills</strong> or <strong>Switch Lists</strong> for your session. <a href="/help" style="font-weight:700;color:#1d4ed8;">Read Quick Guide &rarr;</a>
+  </div>
   <div class="grid" id="layout-grid"><div class="empty">Loading layouts&hellip;</div></div>
 
   <h2>Start from a template</h2>
@@ -271,6 +274,8 @@ async function load() {
     document.getElementById('new-hint').textContent = 'Saved in: ' + (ws.root || '');
     var allWs = ws.workspaces || [];
     var visibleWs = allWs.filter(function (w) { return !w.is_sample; });
+    var hintEl = document.getElementById('home-workflow-hint');
+    if (hintEl) hintEl.style.display = visibleWs.length === 0 ? 'block' : 'none';
     var newDesc = visibleWs.length === 0
       ? 'No saved layouts yet \u2014 start blank or copy an example below.'
       : 'Start blank or from an example.';

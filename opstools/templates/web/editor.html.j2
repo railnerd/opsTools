@@ -173,6 +173,71 @@
     cursor: pointer;
   }
   .tab-btn.active { background: #fff; color: var(--primary); border: 2px solid var(--border); border-bottom-color: #fff; margin-bottom: -2px; }
+  .tab-badge {
+    display: inline-block;
+    background: rgba(15, 23, 42, 0.12);
+    color: inherit;
+    font-size: 0.74rem;
+    font-weight: 700;
+    padding: 0.08rem 0.42rem;
+    border-radius: 999px;
+    margin-left: 0.3rem;
+  }
+  .tab-btn.active .tab-badge { background: #dbeafe; color: var(--primary); }
+  .checklist-bar {
+    background: var(--card);
+    border: 1px solid #bfdbfe;
+    border-left: 4px solid #2563eb;
+    border-radius: 8px;
+    padding: 0.75rem 1rem;
+    margin-bottom: 1rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+  }
+  .checklist-steps {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    flex-wrap: wrap;
+  }
+  .check-step {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.32rem 0.65rem;
+    border-radius: 999px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    background: #f1f5f9;
+    color: #334155;
+    border: 1px solid var(--border);
+    text-decoration: none;
+    cursor: pointer;
+  }
+  .check-step:hover { background: #e2e8f0; }
+  .check-step.done { background: #dcfce7; color: #166534; border-color: #86efac; }
+  .aar-legend {
+    font-size: 0.78rem;
+    color: var(--muted);
+    margin-bottom: 0.65rem;
+    line-height: 1.45;
+  }
+  .wb-group-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: #f8fafc;
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--primary);
+    border-radius: 6px;
+    padding: 0.5rem 0.85rem;
+    margin: 0.9rem 0 0.55rem;
+    font-size: 0.88rem;
+    font-weight: 700;
+  }
   .tab-pane { display: none; }
   .tab-pane.active { display: block; }
 
@@ -417,12 +482,20 @@
     <div id="doctor-issues"></div>
   </div>
 
+  <div class="checklist-bar" id="onboarding-checklist" style="display:none;">
+    <div class="checklist-steps" id="checklist-steps"></div>
+    <button type="button" class="btn btn-outline btn-sm" onclick="dismissChecklist()">Dismiss</button>
+  </div>
+  <div id="checklist-show-wrap" style="display:none; margin-bottom:0.6rem; text-align:right;">
+    <button type="button" class="btn btn-outline btn-sm" onclick="showChecklist()">Show Setup Checklist</button>
+  </div>
+
   <div class="tabs">
-    <button class="tab-btn active" data-tab="stations" onclick="switchTab('stations')">Railroad &amp; Stations</button>
-    <button class="tab-btn" data-tab="trains" onclick="switchTab('trains')">Scheduled Trains</button>
-    <button class="tab-btn" data-tab="roster" onclick="switchTab('roster')">Freight Car Roster</button>
-    <button class="tab-btn" data-tab="waybills" onclick="switchTab('waybills')">Loaded Waybills</button>
-    <button class="tab-btn" data-tab="extras" onclick="switchTab('extras')">Empty Bills &amp; Bad Orders</button>
+    <button class="tab-btn active" data-tab="stations" onclick="switchTab('stations')">Railroad &amp; Stations <span class="tab-badge" id="tab-badge-stations">0</span></button>
+    <button class="tab-btn" data-tab="trains" onclick="switchTab('trains')">Scheduled Trains <span class="tab-badge" id="tab-badge-trains">0</span></button>
+    <button class="tab-btn" data-tab="roster" onclick="switchTab('roster')">Freight Car Roster <span class="tab-badge" id="tab-badge-roster">0</span></button>
+    <button class="tab-btn" data-tab="waybills" onclick="switchTab('waybills')">Loaded Waybills <span class="tab-badge" id="tab-badge-waybills">0</span></button>
+    <button class="tab-btn" data-tab="extras" onclick="switchTab('extras')">Empty Bills &amp; Bad Orders <span class="tab-badge" id="tab-badge-extras">0</span></button>
   </div>
 
   <!-- TAB 1: Railroad & Stations -->
@@ -459,6 +532,9 @@
           <button class="btn btn-primary" onclick="addCar()">+ Add Car</button>
         </div>
       </div>
+      <div class="aar-legend">
+        <strong>Common AAR Codes:</strong> <code>XM</code> Boxcar &bull; <code>RS</code>/<code>RP</code> Reefer &bull; <code>TM</code> Tank &bull; <code>GS</code>/<code>GB</code> Gondola &bull; <code>HM</code>/<code>LO</code> Hopper &bull; <code>FM</code> Flat &bull; <code>SM</code> Stock &bull; <code>NE</code> Caboose (<a href="/help" target="_blank">full list</a>)
+      </div>
       <div class="table-wrap">
         <table class="edit-table">
           <thead>
@@ -473,6 +549,7 @@
               <th>Built</th>
               <th>Capy</th>
               <th>Notes</th>
+              <th>Bills</th>
               <th></th>
             </tr>
           </thead>
@@ -486,7 +563,12 @@
   <section class="tab-pane" id="tab-waybills">
     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem; flex-wrap: wrap; gap: 0.5rem;">
       <h3>Loaded Freight Waybills (<span id="waybill-count">0</span>)</h3>
-      <div style="display: flex; gap: 0.5rem;">
+      <div style="display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap;">
+        <input type="text" id="waybill-filter" placeholder="Filter car, commodity, station..." oninput="renderWaybills()" style="padding: 0.4rem 0.6rem; border: 1px solid var(--border); border-radius: 5px; font-size: 0.85rem;">
+        <label style="display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.83rem; font-weight: 600; color: var(--muted); cursor: pointer;">
+          <input type="checkbox" id="waybill-group-by-car" onchange="renderWaybills()" style="width: auto;">
+          Group by car
+        </label>
         <button class="btn btn-teal" onclick="openModal('opsig-modal')">Auto-Generate from OpSIG</button>
         <button class="btn btn-primary" onclick="addWaybill()">+ Add Waybill</button>
       </div>
@@ -498,14 +580,20 @@
   <section class="tab-pane" id="tab-extras">
     <div class="card">
       <div class="card-head">
-        <h3>SP Form 151 Empty Car Bills (<span id="empty-count">0</span>)</h3>
+        <div>
+          <h3>SP Form 151 Empty Car Bills (<span id="empty-count">0</span>)</h3>
+          <div style="font-size:0.78rem;color:var(--muted);margin-top:0.15rem;">Canary slips for returning empty cars home (empty tank cars instead use Loaded Waybills marked <code>DANGEROUS EMPTY</code>).</div>
+        </div>
         <button class="btn btn-primary btn-sm" onclick="addEmptyCar()">+ Add Empty Car Bill</button>
       </div>
       <div id="empty-list"></div>
     </div>
     <div class="card">
       <div class="card-head">
-        <h3>SP Form 156 Bad Order Slips (<span id="bo-count">0</span>)</h3>
+        <div>
+          <h3>SP Form 156 Bad Order Slips (<span id="bo-count">0</span>)</h3>
+          <div style="font-size:0.78rem;color:var(--muted);margin-top:0.15rem;">Coral slips placed in front of a car&rsquo;s waybill to route it to a rip/repair track.</div>
+        </div>
         <button class="btn btn-primary btn-sm" onclick="addBadOrder()">+ Add Bad Order</button>
       </div>
       <div id="bo-list"></div>
@@ -643,6 +731,7 @@
 <script>
 const STATE = JSON.parse(document.getElementById("initial-state").textContent);
 const TRACK_TYPES = {{ track_types | tojson }};
+const AAR_LABELS = {{ aar_designations_json | safe }};
 const AAR_CODES = {{ aar_designations.keys() | list | tojson }};
 let isDirty = false;
 
@@ -828,6 +917,13 @@ function jumpToIssue(tab, section, index) {
       renderRoster();
     }
   }
+  if (section === "waybills") {
+    const wbFilterEl = document.getElementById("waybill-filter");
+    if (wbFilterEl && wbFilterEl.value) {
+      wbFilterEl.value = "";
+      renderWaybills();
+    }
+  }
   if (!section || index === null || index === undefined) return;
   requestAnimationFrame(() => {
     const target = document.querySelector(`[data-item-key="${section}-${index}"]`);
@@ -905,6 +1001,8 @@ function renderStations() {
     </div>
   `).join("");
   renderDatalists();
+  updateTabCounts();
+  updateChecklist();
 }
 
 function addStation() {
@@ -987,22 +1085,34 @@ function addTrain() {
   });
   markDirty();
   renderTrains();
+  updateTabCounts();
 }
 
 function renderRoster() {
   const cars = STATE.cars || (STATE.cars = []);
   document.getElementById("roster-count").textContent = cars.length;
+  const wbCounts = {};
+  (STATE.waybills || []).forEach(w => {
+    const key = `${(w.car_reporting_marks || '').toUpperCase()} ${w.car_number || ''}`.trim();
+    if (key) wbCounts[key] = (wbCounts[key] || 0) + 1;
+  });
   const q = (document.getElementById("roster-filter").value || "").trim().toLowerCase();
   const tbody = document.getElementById("roster-tbody");
   tbody.innerHTML = cars.map((c, i) => {
     const text = `${c.reporting_marks} ${c.car_number} ${c.aar_type} ${c.car_type_desc || ''} ${c.color || ''}`.toLowerCase();
     if (q && !text.includes(q)) return "";
+    const carKey = `${(c.reporting_marks || '').toUpperCase()} ${c.car_number || ''}`.trim();
+    const billCount = wbCounts[carKey] || 0;
     return `<tr data-item-key="cars-${i}">
-      <td><input value="${escAttr(c.reporting_marks)}" onchange="STATE.cars[${i}].reporting_marks=this.value.toUpperCase();markDirty()"></td>
-      <td><input value="${escAttr(c.car_number)}" onchange="STATE.cars[${i}].car_number=this.value;markDirty()"></td>
+      <td><input value="${escAttr(c.reporting_marks)}" onchange="STATE.cars[${i}].reporting_marks=this.value.toUpperCase();markDirty();renderRoster()"></td>
+      <td><input value="${escAttr(c.car_number)}" onchange="STATE.cars[${i}].car_number=this.value;markDirty();renderRoster()"></td>
       <td>
-        <select onchange="STATE.cars[${i}].aar_type=this.value;markDirty()">
-          ${AAR_CODES.map(code => `<option value="${code}" ${c.aar_type === code ? 'selected' : ''}>${code}</option>`).join("")}
+        <select title="${escAttr(AAR_LABELS[c.aar_type] || c.aar_type)}" onchange="STATE.cars[${i}].aar_type=this.value;markDirty()">
+          ${AAR_CODES.map(code => {
+            const fullDesc = AAR_LABELS[code] || code;
+            const shortDesc = fullDesc.split('(')[0].trim();
+            return `<option value="${code}" ${c.aar_type === code ? 'selected' : ''}>${code} — ${escHtml(shortDesc)}</option>`;
+          }).join("")}
         </select>
       </td>
       <td><input type="number" value="${escAttr(c.length ?? 40)}" style="max-width:64px;" onchange="STATE.cars[${i}].length=parseInt(this.value||40,10);markDirty()"></td>
@@ -1012,9 +1122,15 @@ function renderRoster() {
       <td><input value="${escAttr(c.built_date)}" onchange="STATE.cars[${i}].built_date=this.value||undefined;markDirty()"></td>
       <td><input type="number" value="${escAttr(c.capacity_tons ?? 50)}" style="max-width:64px;" onchange="STATE.cars[${i}].capacity_tons=this.value===''?undefined:parseInt(this.value,10);markDirty()"></td>
       <td><input value="${escAttr(c.notes)}" onchange="STATE.cars[${i}].notes=this.value||undefined;markDirty()"></td>
+      <td style="white-space:nowrap;">
+        <button type="button" class="btn btn-outline btn-sm" title="View waybills for ${escAttr(carKey)}" onclick="filterWaybillsForCar('${escAttr(carKey)}')">${billCount}</button>
+        <button type="button" class="btn btn-teal btn-sm" title="Add a new waybill pre-filled for ${escAttr(carKey)}" onclick="addWaybillForCar(${i})">+ Bill</button>
+      </td>
       <td><button class="btn btn-danger btn-sm" onclick="STATE.cars.splice(${i},1);markDirty();renderRoster()">✕</button></td>
     </tr>`;
   }).join("");
+  updateTabCounts();
+  updateChecklist();
 }
 
 function addCar() {
@@ -1031,19 +1147,12 @@ function addCar() {
   renderRoster();
 }
 
-function renderWaybills() {
-  const wbs = STATE.waybills || (STATE.waybills = []);
-  document.getElementById("waybill-count").textContent = wbs.length;
-  const el = document.getElementById("waybills-list");
-  if (wbs.length === 0) {
-    el.innerHTML = `<div class="card"><p style="color:var(--muted);">No loaded waybills yet. Click "+ Add Waybill" or "Auto-Generate from OpSIG".</p></div>`;
-    return;
-  }
-  el.innerHTML = wbs.map((w, i) => `
+function renderWaybillCard(w, i) {
+  return `
     <div class="card" data-item-key="waybills-${i}">
       <div class="card-head">
         <strong>${escHtml(w.waybill_number || `Waybill #${i+1}`)} &mdash; ${escHtml(w.car_reporting_marks || '')} ${escHtml(w.car_number || '')} (${escHtml(w.commodity)})</strong>
-        <button class="btn btn-danger btn-sm" onclick="STATE.waybills.splice(${i},1);markDirty();renderWaybills()">Delete Waybill</button>
+        <button class="btn btn-danger btn-sm" onclick="STATE.waybills.splice(${i},1);markDirty();renderWaybills();renderRoster()">Delete Waybill</button>
       </div>
       <div class="form-grid">
         <div class="field"><label>Waybill No.</label><input value="${escAttr(w.waybill_number)}" onchange="STATE.waybills[${i}].waybill_number=this.value;markDirty()"></div>
@@ -1056,14 +1165,105 @@ function renderWaybills() {
         <div class="field"><label>Consignee</label><input value="${escAttr(w.consignee)}" onchange="STATE.waybills[${i}].consignee=this.value;markDirty()"></div>
         <div class="field"><label>Route</label><input value="${escAttr(w.route)}" onchange="STATE.waybills[${i}].route=this.value;markDirty()"></div>
         <div class="field"><label>Commodity</label><input value="${escAttr(w.commodity)}" onchange="STATE.waybills[${i}].commodity=this.value;markDirty()"></div>
-        <div class="field"><label>Car Marks</label><input value="${escAttr(w.car_reporting_marks)}" onchange="STATE.waybills[${i}].car_reporting_marks=this.value||undefined;markDirty()"></div>
-        <div class="field"><label>Car Number</label><input value="${escAttr(w.car_number)}" onchange="STATE.waybills[${i}].car_number=this.value||undefined;markDirty()"></div>
+        <div class="field"><label>Car Marks</label><input value="${escAttr(w.car_reporting_marks)}" onchange="STATE.waybills[${i}].car_reporting_marks=this.value||undefined;markDirty();renderRoster()"></div>
+        <div class="field"><label>Car Number</label><input value="${escAttr(w.car_number)}" onchange="STATE.waybills[${i}].car_number=this.value||undefined;markDirty();renderRoster()"></div>
         <div class="field"><label>AAR Type</label><input list="dl-aar" value="${escAttr(w.car_aar_type)}" onchange="STATE.waybills[${i}].car_aar_type=this.value.toUpperCase();markDirty()"></div>
         <div class="field"><label>Weight (lbs)</label><input type="number" value="${escAttr(w.weight_lbs ?? 42000)}" onchange="STATE.waybills[${i}].weight_lbs=this.value===''?undefined:parseInt(this.value,10);markDirty()"></div>
         <div class="field wide"><label>Special Instructions</label><input value="${escAttr(w.special_instructions)}" onchange="STATE.waybills[${i}].special_instructions=this.value||undefined;markDirty()"></div>
       </div>
     </div>
-  `).join("");
+  `;
+}
+
+function renderWaybills() {
+  const wbs = STATE.waybills || (STATE.waybills = []);
+  document.getElementById("waybill-count").textContent = wbs.length;
+  const el = document.getElementById("waybills-list");
+  if (wbs.length === 0) {
+    el.innerHTML = `<div class="card"><p style="color:var(--muted);">No loaded waybills yet. Click "+ Add Waybill" or "Auto-Generate from OpSIG".</p></div>`;
+    updateTabCounts();
+    updateChecklist();
+    return;
+  }
+  const qEl = document.getElementById("waybill-filter");
+  const q = (qEl ? qEl.value : "").trim().toLowerCase();
+  const groupEl = document.getElementById("waybill-group-by-car");
+  const grouped = groupEl ? groupEl.checked : false;
+
+  const matched = [];
+  wbs.forEach((w, i) => {
+    const hay = `${w.waybill_number || ''} ${w.car_reporting_marks || ''} ${w.car_number || ''} ${w.car_aar_type || ''} ${w.commodity || ''} ${w.shipper || ''} ${w.consignee || ''} ${w.origin_station || ''} ${w.destination_station || ''}`.toLowerCase();
+    if (!q || hay.includes(q)) matched.push({ w, i });
+  });
+
+  if (matched.length === 0) {
+    el.innerHTML = `<div class="card"><p style="color:var(--muted);">No waybills match "${escHtml(q)}".</p></div>`;
+  } else if (grouped) {
+    const groups = new Map();
+    matched.forEach(item => {
+      const carKey = `${(item.w.car_reporting_marks || 'UNASSIGNED').toUpperCase()} ${item.w.car_number || ''}`.trim();
+      if (!groups.has(carKey)) groups.set(carKey, []);
+      groups.get(carKey).push(item);
+    });
+    let html = "";
+    groups.forEach((items, carKey) => {
+      const aar = items[0].w.car_aar_type || "";
+      html += `<div class="wb-group-head">
+        <span>${escHtml(carKey)}${aar ? ` (${escHtml(aar)})` : ""} &mdash; ${items.length} waybill${items.length === 1 ? "" : "s"}</span>
+      </div>`;
+      html += items.map(it => renderWaybillCard(it.w, it.i)).join("");
+    });
+    el.innerHTML = html;
+  } else {
+    el.innerHTML = matched.map(it => renderWaybillCard(it.w, it.i)).join("");
+  }
+  updateTabCounts();
+  updateChecklist();
+}
+
+function filterWaybillsForCar(carKey) {
+  switchTab("waybills");
+  const filterEl = document.getElementById("waybill-filter");
+  if (filterEl) {
+    filterEl.value = carKey;
+    renderWaybills();
+  }
+}
+
+function addWaybillForCar(carIndex) {
+  const car = (STATE.cars || [])[carIndex];
+  if (!car) return;
+  const firstStn = (STATE.layout.stations && STATE.layout.stations[0]) ? STATE.layout.stations[0].name : "Santa Maria, CA";
+  const idx = STATE.waybills.length;
+  STATE.waybills.push({
+    waybill_number: `WB-${1001 + idx}`,
+    origin_road: "SOUTHERN PACIFIC COMPANY",
+    origin_station: "Eugene, OR",
+    shipper: "Booth-Kelly Lumber Co.",
+    destination_station: firstStn,
+    destination_track: "Team Track",
+    consignee: "Local Lumber Yard",
+    route: "SP Direct",
+    commodity: "Finished Lumber",
+    car_reporting_marks: car.reporting_marks || "SP",
+    car_number: car.car_number || "",
+    car_aar_type: car.aar_type || "XM",
+    weight_lbs: 42000,
+  });
+  markDirty();
+  switchTab("waybills");
+  const filterEl = document.getElementById("waybill-filter");
+  if (filterEl) filterEl.value = `${car.reporting_marks || ''} ${car.car_number || ''}`.trim();
+  renderWaybills();
+  renderRoster();
+  requestAnimationFrame(() => {
+    const target = document.querySelector(`[data-item-key="waybills-${idx}"]`);
+    if (target) {
+      target.scrollIntoView({ behavior: "smooth", block: "center" });
+      target.classList.add("issue-highlight");
+      setTimeout(() => target.classList.remove("issue-highlight"), 2000);
+    }
+  });
 }
 
 function addWaybill() {
@@ -1135,6 +1335,7 @@ function renderExtras() {
         </div>
       </div>
     `).join("");
+  updateTabCounts();
 }
 
 function addEmptyCar() {
@@ -1443,6 +1644,64 @@ async function runCsvImport() {
   }
 }
 
+function updateTabCounts() {
+  const stations = (STATE.layout && STATE.layout.stations) || [];
+  const trains = (STATE.layout && STATE.layout.trains) || [];
+  const cars = STATE.cars || [];
+  const wbs = STATE.waybills || [];
+  const extras = (STATE.empty_cars || []).length + (STATE.bad_orders || []).length;
+  const map = {
+    "tab-badge-stations": stations.length,
+    "tab-badge-trains": trains.length,
+    "tab-badge-roster": cars.length,
+    "tab-badge-waybills": wbs.length,
+    "tab-badge-extras": extras,
+  };
+  Object.entries(map).forEach(([id, val]) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = val;
+  });
+}
+
+function updateChecklist() {
+  const bar = document.getElementById("onboarding-checklist");
+  const stepsEl = document.getElementById("checklist-steps");
+  const showWrap = document.getElementById("checklist-show-wrap");
+  if (!bar || !stepsEl) return;
+  const stnCount = ((STATE.layout && STATE.layout.stations) || []).length;
+  const carCount = (STATE.cars || []).length;
+  const wbCount = (STATE.waybills || []).length + (STATE.empty_cars || []).length;
+  let hidden = false;
+  try {
+    hidden = window.localStorage && window.localStorage.getItem("opstools.pref.hideChecklist") === "1";
+  } catch (e) {}
+  if (stnCount === 0) hidden = false;
+  bar.style.display = hidden ? "none" : "flex";
+  if (showWrap) showWrap.style.display = hidden ? "block" : "none";
+
+  const s1Done = stnCount > 0;
+  const s2Done = carCount > 0;
+  const s3Done = wbCount > 0;
+  const s4Done = s1Done && s2Done && s3Done;
+  stepsEl.innerHTML = `
+    <span style="font-size:0.8rem;font-weight:700;color:var(--text);">Setup:</span>
+    <button type="button" class="check-step ${s1Done ? 'done' : ''}" onclick="switchTab('stations')">${s1Done ? '&#10003;' : '1.'} Stations (${stnCount})</button>
+    <button type="button" class="check-step ${s2Done ? 'done' : ''}" onclick="switchTab('roster')">${s2Done ? '&#10003;' : '2.'} Cars (${carCount})</button>
+    <button type="button" class="check-step ${s3Done ? 'done' : ''}" onclick="switchTab('waybills')">${s3Done ? '&#10003;' : '3.'} Traffic (${wbCount})</button>
+    <a class="check-step ${s4Done ? 'done' : ''}" href="/waybills">4. Print Paperwork &rarr;</a>
+  `;
+}
+
+function dismissChecklist() {
+  try { if (window.localStorage) window.localStorage.setItem("opstools.pref.hideChecklist", "1"); } catch (e) {}
+  updateChecklist();
+}
+
+function showChecklist() {
+  try { if (window.localStorage) window.localStorage.removeItem("opstools.pref.hideChecklist"); } catch (e) {}
+  updateChecklist();
+}
+
 function renderAll() {
   renderRailroadMeta();
   renderStations();
@@ -1451,6 +1710,8 @@ function renderAll() {
   renderWaybills();
   renderExtras();
   renderValidation(STATE.validation);
+  updateTabCounts();
+  updateChecklist();
   if (STATE.paths && STATE.paths.layout) {
     document.getElementById("save-path-hint").textContent = `Active file: ${STATE.paths.layout}`;
   }
@@ -1463,7 +1724,18 @@ document.addEventListener("keydown", function (e) {
   }
 });
 
+window.addEventListener("beforeunload", function (e) {
+  if (isDirty) {
+    e.preventDefault();
+    e.returnValue = "";
+  }
+});
+
 renderAll();
+if (new URLSearchParams(window.location.search).get("doctor") === "1") {
+  const docPanel = document.getElementById("doctor-panel");
+  if (docPanel) docPanel.classList.add("open");
+}
 </script>
 </body>
 </html>

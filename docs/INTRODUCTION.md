@@ -12,7 +12,7 @@ Everything lives locally on your machine—by default in **`~/Documents/opsTools
 
 ## Browser Tools & Paperwork (`ops serve`)
 
-opsTools organizes your workspace and session paperwork into seven focused views in the web app (all automatically adapting to your browser's light or dark theme):
+opsTools organizes your workspace and session paperwork into eight focused views in the web app (all automatically adapting to your browser's light or dark theme):
 
 | Web View | Route | What It Does / Produces |
 | :--- | :--- | :--- |
@@ -23,6 +23,7 @@ opsTools organizes your workspace and session paperwork into seven focused views
 | **Dispatch** | `/dispatch` | Employee Timetables (ETT No. 154), Dispatcher's Train Sheet (Form 2611), Form 19 Train Orders, Clearance Card Form A, and Track Warrants (GCOR Rule 14) |
 | **Topology** | `/topology` | Interactive SVG schematic of your railroad's towns, industries, yards, staging, and train routes (`?format=svg` also supported) |
 | **Sleeve Simulator** | `/simulator` | 1:1 alignment & overlay reference preview for 2.5" × 3.5" Gaming Card Sized sleeves |
+| **Quick Guide (? Help)** | `/help` | In-app 4-step workflow overview, Car Cards vs. Switch Lists guide, printing/duplex tips, and AAR Mechanical Car Type code reference |
 
 Need everything bundled for a session? Click **Export Paperwork** in the web app (or run `ops packet`) to export a dated folder of ready-to-print **PDF files** in `~/Documents/opsTools/<Layout>_Paperwork_<date>/`.
 

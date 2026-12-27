@@ -27,6 +27,11 @@
 </div>
 
 <main>
+  {% set std_count = waybills | rejectattr('is_perishable') | list | length %}
+  {% set per_count = waybills | selectattr('is_perishable') | list | length %}
+  {% set empty_count = empty_cars | length %}
+  {% set bo_count = bad_orders | length %}
+  {% set caboose_count = cars | selectattr('aar_type', 'in', ['NE', 'NB', 'NM']) | list | length %}
   <div class="grid-stats">
     <div class="stat-card">
       <div class="stat-num">{{ cars|length }}</div>
@@ -37,13 +42,17 @@
       <div class="stat-label">Loaded Waybills</div>
     </div>
     <div class="stat-card">
-      <div class="stat-num">{{ empty_cars|length }}</div>
+      <div class="stat-num">{{ empty_count }}</div>
       <div class="stat-label">Empty Car Bills</div>
     </div>
     <div class="stat-card">
-      <div class="stat-num">{{ bad_orders|length }}</div>
+      <div class="stat-num">{{ bo_count }}</div>
       <div class="stat-label">Bad Orders</div>
     </div>
+  </div>
+
+  <div class="ops-info-callout">
+    <strong>Car Cards &amp; Waybills vs. Switch Lists:</strong> You don&rsquo;t have to print both! Use this page if your crews work from physical car cards in trackside boxes, or head to <a href="/switchlists">Switch Lists</a> if you prefer clipboard switch lists &mdash; or print both together. Need a refresher on AAR codes or printing? See <a href="/help">? Help</a>.
   </div>
 
   <div class="dashboard-filter-bar">
@@ -60,6 +69,10 @@
         <button type="button" class="view-pill percar-pill" data-percar="all" onclick="setPerCarLimit('all')">All</button>
       </div>
       <button type="button" class="btn-reset-prefs" id="btnResetPrefs" onclick="resetPrintPrefs()">Reset Print Defaults</button>
+    </div>
+    <div class="prefs-summary-bar" id="active-prefs-summary">
+      <span>Saved print prefs:</span>
+      <span class="pref-chip" id="pref-chip-summary">Loading...</span>
     </div>
   </div>
 
@@ -97,10 +110,10 @@
         </p>
       </div>
       <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
-        <a href="/print/waybills" target="_blank" class="btn-action" style="flex: 1 1 100%;">All Waybills</a>
-        <a href="/print/waybills?filter=standard" target="_blank" class="btn-action btn-alt" style="flex: 1; font-size: 0.8rem; background: #475569;">White (Std)</a>
-        <a href="/print/waybills?filter=perishable" target="_blank" class="btn-action btn-sp" style="flex: 1; font-size: 0.8rem; background: #be185d;">Pink (Reefers)</a>
-        <a href="/print/empty" target="_blank" class="btn-action btn-alt" style="flex: 1; font-size: 0.8rem; background: #b45309;">Canary (Empty)</a>
+        <a href="/print/waybills" target="_blank" class="btn-action{% if (waybills|length + empty_count) == 0 %} btn-empty-state{% endif %}" style="flex: 1 1 100%;" title="{% if (waybills|length + empty_count) == 0 %}No waybills or empty car bills defined in Editor yet{% else %}Print loaded + empty waybills together{% endif %}">All Waybills{% if (waybills|length + empty_count) == 0 %} (0){% endif %}</a>
+        <a href="/print/waybills?filter=standard" target="_blank" class="btn-action btn-alt{% if std_count == 0 %} btn-empty-state{% endif %}" style="flex: 1; font-size: 0.8rem; background: #475569;" title="{% if std_count == 0 %}No standard waybills defined in Editor yet{% else %}{{ std_count }} standard waybill(s){% endif %}">White (Std){% if std_count == 0 %} (0){% endif %}</a>
+        <a href="/print/waybills?filter=perishable" target="_blank" class="btn-action btn-sp{% if per_count == 0 %} btn-empty-state{% endif %}" style="flex: 1; font-size: 0.8rem; background: #be185d;" title="{% if per_count == 0 %}No perishable reefer waybills defined yet{% else %}{{ per_count }} perishable waybill(s){% endif %}">Pink (Reefers){% if per_count == 0 %} (0){% endif %}</a>
+        <a href="/print/empty" target="_blank" class="btn-action btn-alt{% if empty_count == 0 %} btn-empty-state{% endif %}" style="flex: 1; font-size: 0.8rem; background: #b45309;" title="{% if empty_count == 0 %}No SP Form 151 Empty Car Bills defined yet{% else %}{{ empty_count }} empty car bill(s){% endif %}">Canary (Empty){% if empty_count == 0 %} (0){% endif %}</a>
       </div>
     </div>
 
@@ -113,7 +126,7 @@
           Coral/salmon overlays (SP Form 156) that slide into the sleeve in front of the waybill to mandate setout for mechanical repairs. Recommended on coral/salmon paper.
         </p>
       </div>
-      <a href="/print/badorders" target="_blank" class="btn-action btn-sp" style="background: #b91c1c;">Print Bad Orders (Coral Stock)</a>
+      <a href="/print/badorders" target="_blank" class="btn-action btn-sp{% if bo_count == 0 %} btn-empty-state{% endif %}" style="background: #b91c1c;" title="{% if bo_count == 0 %}No Bad Order slips defined in Editor yet{% else %}{{ bo_count }} bad order slip(s){% endif %}">Print Bad Orders (Coral Stock){% if bo_count == 0 %} (0){% endif %}</a>
     </div>
 
     <div class="action-card">
@@ -144,7 +157,7 @@
       </div>
       <div style="display: flex; gap: 0.45rem; flex-wrap: wrap;">
         <a href="/print/weigh-slips" target="_blank" class="btn-action btn-alt" style="flex: 1; font-size: 0.78rem; background: #475569;">Weigh Slips</a>
-        <a href="/print/caboose-cards" target="_blank" class="btn-action btn-alt" style="flex: 1; font-size: 0.78rem; background: #900C3F;">Caboose Cards</a>
+        <a href="/print/caboose-cards" target="_blank" class="btn-action btn-alt{% if caboose_count == 0 %} btn-empty-state{% endif %}" style="flex: 1; font-size: 0.78rem; background: #900C3F;" title="{% if caboose_count == 0 %}No cabooses (AAR NE/NB/NM) in Roster yet{% else %}{{ caboose_count }} caboose(s) in Roster{% endif %}">Caboose Cards{% if caboose_count == 0 %} (0){% endif %}</a>
         <a href="/print/mow-waybills" target="_blank" class="btn-action btn-alt" style="flex: 1; font-size: 0.78rem; background: #78350f;">MOW Bills</a>
       </div>
     </div>
@@ -170,10 +183,10 @@
         </p>
       </div>
       <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
-        <a href="/print/waybills-micromark" target="_blank" class="btn-action" style="flex: 1 1 100%; background: #0f766e;">All Waybills (12/Sheet)</a>
-        <a href="/print/waybills-micromark?filter=standard" target="_blank" class="btn-action btn-alt" style="flex: 1; font-size: 0.8rem; background: #475569;">White (Std)</a>
-        <a href="/print/waybills-micromark?filter=perishable" target="_blank" class="btn-action btn-sp" style="flex: 1; font-size: 0.8rem; background: #be185d;">Pink (Reefers)</a>
-        <a href="/print/empty-micromark" target="_blank" class="btn-action btn-alt" style="flex: 1; font-size: 0.8rem; background: #b45309;">Canary (Empty)</a>
+        <a href="/print/waybills-micromark" target="_blank" class="btn-action{% if (waybills|length + empty_count) == 0 %} btn-empty-state{% endif %}" style="flex: 1 1 100%; background: #0f766e;" title="{% if (waybills|length + empty_count) == 0 %}No waybills or empty car bills defined in Editor yet{% else %}Print loaded + empty waybills together{% endif %}">All Waybills (12/Sheet){% if (waybills|length + empty_count) == 0 %} (0){% endif %}</a>
+        <a href="/print/waybills-micromark?filter=standard" target="_blank" class="btn-action btn-alt{% if std_count == 0 %} btn-empty-state{% endif %}" style="flex: 1; font-size: 0.8rem; background: #475569;">White (Std){% if std_count == 0 %} (0){% endif %}</a>
+        <a href="/print/waybills-micromark?filter=perishable" target="_blank" class="btn-action btn-sp{% if per_count == 0 %} btn-empty-state{% endif %}" style="flex: 1; font-size: 0.8rem; background: #be185d;">Pink (Reefers){% if per_count == 0 %} (0){% endif %}</a>
+        <a href="/print/empty-micromark" target="_blank" class="btn-action btn-alt{% if empty_count == 0 %} btn-empty-state{% endif %}" style="flex: 1; font-size: 0.8rem; background: #b45309;">Canary (Empty){% if empty_count == 0 %} (0){% endif %}</a>
       </div>
     </div>
   </div>
@@ -283,6 +296,35 @@ function setPerCarLimit(val) {
   try {
     if (window.localStorage) window.localStorage.setItem('opstools_per_car', chosen);
   } catch (e) {}
+  updatePrefsSummary();
+}
+
+function updatePrefsSummary() {
+  var el = document.getElementById('active-prefs-summary');
+  if (!el) return;
+  try {
+    var ls = window.localStorage;
+    var labelPos = (ls && ls.getItem('opstools.pref.labelPosition')) || 'top';
+    var perCar = (ls && ls.getItem('opstools_per_car')) || '4';
+    var plain = ls && ls.getItem('opstools.pref.plainPaper') === '1';
+    var stamps = !ls || ls.getItem('opstools.pref.showStamps') !== '0';
+    var shapes = ls && ls.getItem('opstools.pref.cycleShapes') === '1';
+    var dx = (ls && ls.getItem('opstools.pref.duplexDx')) || '0';
+    var dy = (ls && ls.getItem('opstools.pref.duplexDy')) || '0';
+    var chips = [
+      'Label: ' + (labelPos === 'bottom' ? 'Bottom' : 'Top'),
+      'Bills/Car: ' + (perCar === 'all' ? 'All' : perCar),
+      'Stamps: ' + (stamps ? 'On' : 'Off'),
+      'Pre-colored Paper: ' + (plain ? 'On' : 'Off'),
+      'Direction Shapes: ' + (shapes ? 'On' : 'Off'),
+    ];
+    if (dx !== '0' || dy !== '0') {
+      chips.push('Duplex Offset: ' + dx + 'mm, ' + dy + 'mm');
+    }
+    el.innerHTML = '<span>Active print defaults:</span>' + chips.map(function (c) {
+      return '<span class="pref-chip">' + c + '</span>';
+    }).join('');
+  } catch (e) {}
 }
 
 function resetPrintPrefs() {
@@ -303,6 +345,7 @@ function resetPrintPrefs() {
   } catch (e) {}
   setDashboardView('all');
   setPerCarLimit('4');
+  updatePrefsSummary();
   var btn = document.getElementById('btnResetPrefs');
   if (btn) {
     btn.textContent = 'Defaults Restored';
@@ -317,8 +360,11 @@ function resetPrintPrefs() {
     if (savedView) setDashboardView(savedView);
     var savedPerCar = window.localStorage.getItem('opstools_per_car');
     setPerCarLimit(savedPerCar || '4');
+    updatePrefsSummary();
   } catch (e) {}
 })();
+window.addEventListener('focus', updatePrefsSummary);
+window.addEventListener('storage', updatePrefsSummary);
 </script>
 
 {% include "_export_modal.html.j2" %}

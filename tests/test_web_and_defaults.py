@@ -732,3 +732,143 @@ def test_waybills_per_car_limit_ui_and_route(base_url):
         assert resp.status == 200
         html2 = resp.read().decode("utf-8")
     assert "FREIGHT WAYBILL" in html2
+
+
+def test_help_page_and_usability_ui_elements(base_url):
+    with urllib.request.urlopen(base_url + "/help") as resp:
+        assert resp.status == 200
+        help_html = resp.read().decode("utf-8")
+    assert "opsnav" in help_html
+    assert "Quick Guide &amp; Reference" in help_html
+    assert "AAR Mechanical Car Type Codes" in help_html
+    assert "Boxcar (General Service)" in help_html
+    assert 'href="/help"' in help_html
+
+    with urllib.request.urlopen(base_url + "/waybills") as resp:
+        wb_html = resp.read().decode("utf-8")
+    assert "Car Cards &amp; Waybills vs. Switch Lists:" in wb_html
+    assert "active-prefs-summary" in wb_html
+    assert "Empty Car Bills" in wb_html
+
+    with urllib.request.urlopen(base_url + "/switchlists") as resp:
+        sl_html = resp.read().decode("utf-8")
+    assert "Switch Lists vs. Car Cards &amp; Waybills:" in sl_html
+
+    with urllib.request.urlopen(base_url + "/editor") as resp:
+        ed_html = resp.read().decode("utf-8")
+    assert "onboarding-checklist" in ed_html
+    assert "tab-badge-stations" in ed_html
+    assert "waybill-filter" in ed_html
+    assert "waybill-group-by-car" in ed_html
+    assert "addWaybillForCar" in ed_html
+    assert "beforeunload" in ed_html
+
+
+def test_packet_builder_and_api_respect_per_car_and_shapes(tmp_path):
+    import json as _json
+    from pathlib import Path
+    import shutil
+    from opstools.discovery import load_layout_file, load_roster_file, load_traffic_bundle
+    from opstools.renderers.packet_builder import build_session_packet_items
+
+    ws = tmp_path / "ws"
+    ws.mkdir()
+    for fn in ("layout.yaml", "roster.yaml", "traffic.yaml", "trains.yaml"):
+        shutil.copyfile(Path("opstools/templates/examples/sp_coast_division") / fn, ws / fn)
+
+    layout = load_layout_file(ws / "layout.yaml", trains_file=ws / "trains.yaml")
+    cars = load_roster_file(ws / "roster.yaml")
+    traffic = load_traffic_bundle(ws / "traffic.yaml")
+
+    all_items = dict((stem, html) for _, stem, html in build_session_packet_items(
+        layout, cars, traffic["waybills"], traffic["empty_cars"], traffic["bad_orders"],
+        section="waybills", card_system="gaming",
+    ))
+    capped_items = dict((stem, html) for _, stem, html in build_session_packet_items(
+        layout, cars, traffic["waybills"], traffic["empty_cars"], traffic["bad_orders"],
+        section="waybills", card_system="gaming", max_per_car=1,
+    ))
+    assert capped_items["07_waybills_standard"].count('class="waybill-card') <= all_items["07_waybills_standard"].count('class="waybill-card')
+
+    shapes_items = dict((stem, html) for _, stem, html in build_session_packet_items(
+        layout, cars, traffic["waybills"], traffic["empty_cars"], traffic["bad_orders"],
+        section="waybills", card_system="micromark-4cycle-duplex", destination_shapes=True,
+    ))
+    assert "show-cycle-shapes" in shapes_items["07_waybills_standard"]
+
+    out_dir = tmp_path / "packet_out"
+    old_paths = dict(server.CONFIGURED_PATHS)
+    try:
+        server.CONFIGURED_PATHS.update(
+            {"layout_dir": str(ws), "layout": None, "trains": None, "roster": None, "traffic": None}
+        )
+        server.clear_app_data_cache()
+        with server.ThreadingOpsServer(("127.0.0.1", 0), server.OpsHttpHandler) as httpd:
+            port = httpd.server_address[1]
+            t = threading.Thread(target=httpd.serve_forever, daemon=True)
+            t.start()
+            try:
+                req = urllib.request.Request(
+                    f"http://127.0.0.1:{port}/api/export/packet",
+                    data=_json.dumps({
+                        "output_dir": str(out_dir),
+                        "section": "waybills",
+                        "format": "html",
+                        "card_system": "micromark-4cycle",
+                        "max_per_car": "2",
+                        "label_position": "bottom",
+                        "destination_shapes": True,
+                    }).encode("utf-8"),
+                    headers={"Content-Type": "application/json"},
+                    method="POST",
+                )
+                with urllib.request.urlopen(req) as resp:
+                    res = _json.loads(resp.read().decode("utf-8"))
+                assert res["ok"] is True
+                assert (out_dir / "07_waybills_standard.html").exists()
+                assert "show-cycle-shapes" in (out_dir / "07_waybills_standard.html").read_text(encoding="utf-8")
+            finally:
+                httpd.shutdown()
+    finally:
+        server.CONFIGURED_PATHS.clear()
+        server.CONFIGURED_PATHS.update(old_paths)
+        server.clear_app_data_cache()
+
+
+def test_nav_shows_doctor_badge_when_issues_exist(tmp_path):
+    from pathlib import Path
+    import shutil
+    import yaml
+
+    ws = tmp_path / "bad_ws"
+    ws.mkdir()
+    for fn in ("layout.yaml", "roster.yaml", "traffic.yaml", "trains.yaml"):
+        shutil.copyfile(Path("opstools/templates/examples/alameda_shelf") / fn, ws / fn)
+
+    # Introduce an empty tank car on SP Form 151 to trigger a Config Doctor warning
+    tpath = ws / "traffic.yaml"
+    tdata = yaml.safe_load(tpath.read_text(encoding="utf-8")) or {}
+    tdata.setdefault("empty_cars", []).append({
+        "reporting_marks": "GATX",
+        "car_number": "84120",
+        "aar_type": "TM",
+        "home_road": "GATX",
+        "home_junction": "Bakersfield",
+        "destination_station": "Alameda",
+        "billing_station": "Alameda",
+    })
+    tpath.write_text(yaml.safe_dump(tdata, sort_keys=False), encoding="utf-8")
+
+    old_paths = dict(server.CONFIGURED_PATHS)
+    try:
+        server.CONFIGURED_PATHS.update(
+            {"layout_dir": str(ws), "layout": None, "trains": None, "roster": None, "traffic": None}
+        )
+        server.clear_app_data_cache()
+        html = server.OpsHttpHandler._with_nav("<body>hello</body>", "/waybills")
+        assert 'href="/editor?doctor=1"' in html
+        assert "opsnav-doctor" in html
+    finally:
+        server.CONFIGURED_PATHS.clear()
+        server.CONFIGURED_PATHS.update(old_paths)
+        server.clear_app_data_cache()

@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OpsTools &bull; Quick Guide &amp; Reference</title>
+<style>
+{% include "_print_styles.html.j2" %}
+  .help-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+    gap: 1.25rem;
+    margin-bottom: 1.5rem;
+  }
+  .help-card {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 1.25rem 1.35rem;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+  }
+  .help-card h2 {
+    font-size: 1.05rem;
+    margin-bottom: 0.55rem;
+    color: var(--text);
+  }
+  .help-card p, .help-card li {
+    font-size: 0.88rem;
+    color: #475569;
+    line-height: 1.55;
+  }
+  .help-card ul, .help-card ol {
+    padding-left: 1.2rem;
+    margin-top: 0.35rem;
+  }
+  .help-card li + li {
+    margin-top: 0.35rem;
+  }
+  .help-card code {
+    background: rgba(148, 163, 184, 0.16);
+    padding: 0.1rem 0.35rem;
+    border-radius: 4px;
+    font-size: 0.82rem;
+  }
+  .aar-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 0.55rem;
+    margin-top: 0.75rem;
+  }
+  .aar-item {
+    display: flex;
+    align-items: baseline;
+    gap: 0.55rem;
+    padding: 0.45rem 0.65rem;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-size: 0.84rem;
+  }
+  .aar-code {
+    font-weight: 800;
+    color: var(--primary);
+    min-width: 2.6rem;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    .help-card p, .help-card li { color: #cbd5e1; }
+    .aar-code { color: #60a5fa; }
+  }
+</style>
+</head>
+<body>
+
+<div class="ops-page-header">
+  <div class="ops-page-header-inner">
+    <div>
+      <h1 class="ops-page-title">Quick Guide &amp; Reference</h1>
+      <div class="ops-page-sub">Workflow overview, AAR car codes, printing tips, and prototype terminology for {{ layout.railroad_name }}</div>
+    </div>
+    <div class="ops-page-actions">
+      <a href="/editor" class="ops-btn">Open Editor</a>
+      <a href="/waybills" class="ops-btn ops-btn-primary">Print Waybills</a>
+    </div>
+  </div>
+</div>
+
+<main>
+  <div class="help-grid">
+    <div class="help-card">
+      <h2>1. The 4-Step Session Workflow</h2>
+      <ol>
+        <li><strong>Pick or Create a Layout</strong> on the <a href="/">OpsTools Home</a> page (start from Blank, Minimal Starter, Alameda Switching Lead, or Southern Pacific Full Sample).</li>
+        <li><strong>Build Your Railroad &amp; Traffic</strong> in the <a href="/editor">Editor</a>: define stations/tracks, freight cars, and shipments (or auto-generate from the OpSIG industry database).</li>
+        <li><strong>Preview &amp; Print Paperwork</strong> on <a href="/waybills">Waybills</a>, <a href="/switchlists">Switch Lists</a>, or <a href="/dispatch">Dispatch</a>.</li>
+        <li><strong>Export a Session PDF Packet</strong> anytime using the green <strong>Export Paperwork</strong> button (or <code>ops packet</code> in the terminal).</li>
+      </ol>
+    </div>
+
+    <div class="help-card">
+      <h2>2. Car Cards &amp; Waybills vs. Switch Lists</h2>
+      <p>You do <strong>not</strong> have to print everything! Choose the paperwork style that fits your layout:</p>
+      <ul>
+        <li><strong>Car Cards &amp; Waybills (<a href="/waybills">/waybills</a>):</strong> Best if you use trackside card boxes. Print 2.5&Prime; &times; 3.5&Prime; Gaming Card Sized sleeves + inserts (Tony Thompson style) or 2&Prime; &times; 3&Prime; Micro-Mark pocket waybills (single-move or 4-cycle).</li>
+        <li><strong>Switch Lists (<a href="/switchlists">/switchlists</a>):</strong> Best if you prefer crews to work from a clipboard sheet without card boxes.</li>
+        <li><strong>Both Together:</strong> Many layouts print Car Cards for yard/industry pockets <em>and</em> a Conductor&rsquo;s Switch List or Yardmaster Sheet for session prep.</li>
+      </ul>
+    </div>
+
+    <div class="help-card">
+      <h2>3. The 4 Workspace YAML Files</h2>
+      <p>Everything is stored locally in plain-text YAML (or CSV) inside <code>~/Documents/opsTools/&lt;layout&gt;/</code>:</p>
+      <ul>
+        <li><code>layout.yaml</code> &mdash; Railroad name, era, stations, yards, interchanges, staging, and industry tracks.</li>
+        <li><code>trains.yaml</code> &mdash; Scheduled trains, engines, cabooses, crews, directions, and routes.</li>
+        <li><code>roster.yaml</code> &mdash; Freight cars and cabooses (reporting marks, numbers, AAR types, lengths).</li>
+        <li><code>traffic.yaml</code> &mdash; Loaded waybills, SP Form 151 Empty Car Bills, Form 156 Bad Orders, and Overlay Slips.</li>
+      </ul>
+    </div>
+
+    <div class="help-card">
+      <h2>4. Printing &amp; Duplex Calibration Tips</h2>
+      <ul>
+        <li>Always print at <strong>100% / Actual Size</strong> on Letter (<code>8.5&Prime; &times; 11&Prime;</code>) paper &mdash; never &ldquo;Fit to page&rdquo;.</li>
+        <li>Enable <strong>Background graphics</strong> in your browser&rsquo;s print dialog for header bands and colored tints.</li>
+        <li>Feeding pink, canary, or coral paper? Check <strong>Pre-colored Paper (Plain Background)</strong> in the print toolbar to save ink.</li>
+        <li>Printing <strong>4-Cycle Duplex</strong>? Print the <a href="/print/duplex-calibration" target="_blank">Duplex Calibration Sheet</a> first (Flip on Long Edge) and enter your <strong>Back X / Back Y (mm)</strong> offsets.</li>
+        <li><strong>Empty Tank Cars:</strong> Per prototype rules (<code>TM</code>, <code>TA</code>, <code>TP</code>), empty tank cars travel on regular Freight Waybills marked <code>DANGEROUS EMPTY</code> rather than Form 151 Empty Car Bills.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="help-card" style="margin-bottom: 1.5rem;">
+    <h2>5. AAR Mechanical Car Type Codes</h2>
+    <p>Each freight car and waybill uses a standard AAR mechanical designation so traffic matches realistic rolling stock:</p>
+    <div class="aar-grid">
+      {% for code, desc in aar_designations.items() %}
+      <div class="aar-item">
+        <span class="aar-code">{{ code }}</span>
+        <span>{{ desc }}</span>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="help-card">
+    <h2>6. Handy Shortcuts &amp; CLI Commands</h2>
+    <ul>
+      <li><strong>Editor Save:</strong> Press <code>Ctrl+S</code> (Windows/Linux) or <code>Cmd+S</code> (macOS) in the <a href="/editor">Editor</a>.</li>
+      <li><strong>Config Doctor Auto-Fix:</strong> Click the warning pill in the top bar (or run <code>ops validate --fix</code>) to fix empty tank cars, AAR mismatches, and missing cars automatically.</li>
+      <li><strong>Batch PDF Export:</strong> Run <code>ops packet</code> in your terminal or click <strong>Export Paperwork</strong> in the web header.</li>
+      <li><strong>Offline Guides:</strong> Full tutorials and references live in the repository&rsquo;s <code>docs/</code> folder (<code>INTRODUCTION.md</code>, <code>CAR_CARDS_AND_PRINTING.md</code>, <code>SHELF_LAYOUT_TUTORIAL.md</code>, <code>TUTORIAL.md</code>, <code>CLI_REFERENCE.md</code>).</li>
+    </ul>
+  </div>
+</main>
+
+</body>
+</html>
