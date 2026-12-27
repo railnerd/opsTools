@@ -761,6 +761,8 @@ def test_help_page_and_usability_ui_elements(base_url):
     assert "waybill-filter" in ed_html
     assert "waybill-group-by-car" in ed_html
     assert "addWaybillForCar" in ed_html
+    assert "openOpsigForCar" in ed_html
+    assert "opsig-target-car" in ed_html
     assert "WAYBILL_AAR_PRESETS" in ed_html
     assert "buildDefaultWaybillForCar" in ed_html
     assert "Fresh Vegetables" in ed_html
@@ -877,3 +879,61 @@ def test_nav_shows_doctor_badge_when_issues_exist(tmp_path):
         server.CONFIGURED_PATHS.clear()
         server.CONFIGURED_PATHS.update(old_paths)
         server.clear_app_data_cache()
+
+
+def test_single_car_opsig_generation_web_and_cli(base_url, tmp_path):
+    import json as _json
+    import shutil
+    import subprocess
+    import sys
+    from pathlib import Path
+    import yaml
+
+    # 1. Web API: single-car generation for a PFE reefer
+    payload = {
+        "cars": [{"reporting_marks": "PFE", "car_number": "41982", "aar_type": "RS", "length": 40}],
+        "opsig_mode": "per_car",
+        "per_car": 2,
+        "max_year": 1960,
+        "include_empty": True,
+        "local_count": 0,
+        "bridge_count": 0,
+    }
+    req = urllib.request.Request(
+        base_url + "/api/editor/generate-traffic",
+        data=_json.dumps(payload).encode("utf-8"),
+        headers={"Content-Type": "application/json"},
+        method="POST",
+    )
+    with urllib.request.urlopen(req) as resp:
+        res = _json.loads(resp.read().decode("utf-8"))
+    assert res["ok"] is True
+    assert len(res["waybills"]) >= 1
+    assert all(w["car_reporting_marks"] == "PFE" and w["car_number"] == "41982" for w in res["waybills"])
+    assert all(e["reporting_marks"] == "PFE" and e["car_number"] == "41982" for e in res["empty_cars"])
+
+    # 2. CLI: ops opsig generate-waybills --car "PFE 41982"
+    ws = tmp_path / "cli_ws"
+    ws.mkdir()
+    for fn in ("layout.yaml", "roster.yaml", "traffic.yaml", "trains.yaml"):
+        shutil.copyfile(Path("opstools/templates/examples/alameda_shelf") / fn, ws / fn)
+    yaml_out = tmp_path / "single_car_traffic.yaml"
+    html_out = tmp_path / "single_car_wb.html"
+    proc = subprocess.run(
+        [
+            sys.executable, "-m", "opstools.cli",
+            "opsig", "generate-waybills",
+            "-L", str(ws),
+            "--car", "PFE 41982",
+            "--per-car", "2",
+            "--yaml-out", str(yaml_out),
+            "-o", str(html_out),
+        ],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    assert proc.returncode == 0
+    saved = yaml.safe_load(yaml_out.read_text(encoding="utf-8"))
+    assert len(saved["waybills"]) >= 1
+    assert all(w["car_reporting_marks"] == "PFE" and str(w["car_number"]) == "41982" for w in saved["waybills"])

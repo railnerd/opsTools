@@ -129,6 +129,7 @@ ops opsig fetch --region wst                 # Download West region (or mwc, sth
 ops opsig search --commodity "Lumber" --direction S --max-year 1960
 ops opsig generate-waybills --per-car 4 --max-year 1960 --yaml-out traffic.yaml -o waybills.html
 ops opsig generate-waybills --per-car 4 --max-waybills 20 --yaml-out traffic.yaml   # Cap total bills in varied-deck mode
+ops opsig generate-waybills --car "PFE 41982" --per-car 4 --yaml-out traffic.yaml --append   # Generate OpSIG deck for a single car
 ops opsig generate-waybills --count 6 --yaml-out traffic.yaml --append   # Concatenate onto existing traffic.yaml
 ```
 

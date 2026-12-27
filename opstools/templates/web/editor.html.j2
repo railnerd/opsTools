@@ -622,6 +622,12 @@
       </div>
     </div>
     <div class="form-grid">
+      <div class="field wide">
+        <label>Target Car</label>
+        <select id="opsig-target-car">
+          <option value="">All Cars in Roster</option>
+        </select>
+      </div>
       <div class="field">
         <label>Off-Layout (OpSIG) Mode</label>
         <select id="opsig-mode" onchange="toggleOpsigMode()">
@@ -826,9 +832,40 @@ document.addEventListener("click", () => {
   document.getElementById("download-menu").classList.remove("open");
 });
 
+function populateOpsigCarSelect(selectedIdx = "") {
+  const sel = document.getElementById("opsig-target-car");
+  if (!sel) return;
+  const cars = STATE.cars || [];
+  sel.innerHTML = `<option value="">All Cars in Roster (${cars.length})</option>` +
+    cars.map((c, i) => {
+      const label = `${c.reporting_marks || ''} ${c.car_number || ''} (${c.aar_type || 'XM'})`.trim();
+      return `<option value="${i}">${escHtml(label)}</option>`;
+    }).join("");
+  if (selectedIdx !== "" && selectedIdx !== null && selectedIdx !== undefined) {
+    sel.value = String(selectedIdx);
+  }
+}
+
+function openOpsigForCar(carIndex) {
+  openModal("opsig-modal");
+  populateOpsigCarSelect(carIndex);
+  const modeEl = document.getElementById("opsig-mode");
+  if (modeEl) {
+    modeEl.value = "per_car";
+    toggleOpsigMode();
+  }
+  const replaceEl = document.getElementById("opsig-replace");
+  if (replaceEl) replaceEl.value = "append";
+  const localEl = document.getElementById("opsig-local-count");
+  if (localEl) localEl.value = "0";
+  const bridgeEl = document.getElementById("opsig-bridge-count");
+  if (bridgeEl) bridgeEl.value = "0";
+}
+
 function openModal(id) {
   document.getElementById(id).classList.add("open");
   if (id === "opsig-modal") {
+    populateOpsigCarSelect();
     refreshOpsigStatus();
   }
 }
@@ -1125,6 +1162,7 @@ function renderRoster() {
       <td style="white-space:nowrap;">
         <button type="button" class="btn btn-outline btn-sm" title="View waybills for ${escAttr(carKey)}" onclick="filterWaybillsForCar('${escAttr(carKey)}')">${billCount}</button>
         <button type="button" class="btn btn-teal btn-sm" title="Add a new waybill pre-filled for ${escAttr(carKey)}" onclick="addWaybillForCar(${i})">+ Bill</button>
+        <button type="button" class="btn btn-primary btn-sm" title="Generate OpSIG waybills for ${escAttr(carKey)}" onclick="openOpsigForCar(${i})">OpSIG</button>
       </td>
       <td><button class="btn btn-danger btn-sm" onclick="STATE.cars.splice(${i},1);markDirty();renderRoster()">✕</button></td>
     </tr>`;
@@ -1776,9 +1814,14 @@ async function runOpsigGenerate() {
   const bridgeCount = parseInt(document.getElementById("opsig-bridge-count").value || "0", 10);
   const maxWaybillsRaw = (document.getElementById("opsig-max-waybills").value || "").trim();
   const maxWaybills = maxWaybillsRaw ? parseInt(maxWaybillsRaw, 10) : null;
+  const targetCarEl = document.getElementById("opsig-target-car");
+  const targetIdxStr = targetCarEl ? targetCarEl.value : "";
+  const targetCar = (targetIdxStr !== "" && STATE.cars[parseInt(targetIdxStr, 10)])
+    ? STATE.cars[parseInt(targetIdxStr, 10)]
+    : null;
   const body = {
     layout: STATE.layout,
-    cars: STATE.cars,
+    cars: targetCar ? [targetCar] : STATE.cars,
     opsig_mode: mode,
     max_year: isNaN(maxYear) ? null : maxYear,
     include_empty: true,
@@ -1800,14 +1843,32 @@ async function runOpsigGenerate() {
       return;
     }
     if (replace) {
-      STATE.waybills = res.waybills || [];
-      STATE.empty_cars = res.empty_cars || [];
+      if (targetCar) {
+        const tMarks = (targetCar.reporting_marks || "").toUpperCase();
+        const tNum = String(targetCar.car_number || "");
+        STATE.waybills = (STATE.waybills || []).filter(
+          w => !((w.car_reporting_marks || "").toUpperCase() === tMarks && String(w.car_number || "") === tNum)
+        );
+        STATE.empty_cars = (STATE.empty_cars || []).filter(
+          e => !((e.reporting_marks || "").toUpperCase() === tMarks && String(e.car_number || "") === tNum)
+        );
+        STATE.waybills = STATE.waybills.concat(res.waybills || []);
+        STATE.empty_cars = STATE.empty_cars.concat(res.empty_cars || []);
+      } else {
+        STATE.waybills = res.waybills || [];
+        STATE.empty_cars = res.empty_cars || [];
+      }
     } else {
       STATE.waybills = (STATE.waybills || []).concat(res.waybills || []);
       STATE.empty_cars = (STATE.empty_cars || []).concat(res.empty_cars || []);
     }
     markDirty();
+    if (targetCar) {
+      const wbFilterEl = document.getElementById("waybill-filter");
+      if (wbFilterEl) wbFilterEl.value = `${targetCar.reporting_marks || ''} ${targetCar.car_number || ''}`.trim();
+    }
     renderWaybills();
+    renderRoster();
     renderExtras();
     closeModal("opsig-modal");
     switchTab("waybills");

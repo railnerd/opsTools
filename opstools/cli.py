@@ -716,6 +716,19 @@ def cmd_opsig_generate(args):
     layout = load_layout_file(layout_path, trains_file=getattr(args, "trains", None))
     cars = load_roster_file(roster_path)
 
+    car_query = (getattr(args, "car", None) or "").strip()
+    if car_query:
+        norm_q = " ".join(car_query.replace("-", " ").upper().split())
+        matched_cars = [
+            c
+            for c in cars
+            if " ".join(f"{c.reporting_marks} {c.car_number}".upper().split()) == norm_q
+            or str(c.car_number).strip().upper() == norm_q
+        ]
+        if not matched_cars:
+            raise SystemExit(f"No car matching '{car_query}' found in {roster_path}")
+        cars = matched_cars
+
     if getattr(args, "include_empty", None) is None:
         include_empty = bool(args.per_car and args.per_car >= 2)
     else:
@@ -1595,6 +1608,7 @@ def build_parser():
     p_gen.add_argument("--cache-dir", default=None, help="Directory where OpSIG database files are cached")
     p_gen.add_argument("--count", "-n", type=int, default=9, help="Number of waybills to generate when not using --per-car (default: 9)")
     p_gen.add_argument("--per-car", "--deck-per-car", type=int, help="Generate a varied shipment deck of N prototype waybills for every car in roster")
+    p_gen.add_argument("--car", default=None, help="Filter to a single car in roster (e.g. 'PFE 41982')")
     p_gen.add_argument("--max-waybills", type=int, default=None, help="With --per-car, stop after this many total bills (waybills + empty bills)")
     p_gen.add_argument("--max-year", type=int, help="Maximum era year for OpSIG industries (e.g. 1960)")
     p_gen.add_argument("--seed", type=int, help="Random seed for reproducible generation")
