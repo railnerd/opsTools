@@ -761,6 +761,11 @@ def test_help_page_and_usability_ui_elements(base_url):
     assert "waybill-filter" in ed_html
     assert "waybill-group-by-car" in ed_html
     assert "addWaybillForCar" in ed_html
+    assert "WAYBILL_AAR_PRESETS" in ed_html
+    assert "buildDefaultWaybillForCar" in ed_html
+    assert "Fresh Vegetables" in ed_html
+    assert "Fuel Oil" in ed_html
+    assert "Feeder Cattle" in ed_html
     assert "beforeunload" in ed_html
 
 

@@ -1230,26 +1230,289 @@ function filterWaybillsForCar(carKey) {
   }
 }
 
-function addWaybillForCar(carIndex) {
-  const car = (STATE.cars || [])[carIndex];
-  if (!car) return;
-  const firstStn = (STATE.layout.stations && STATE.layout.stations[0]) ? STATE.layout.stations[0].name : "Santa Maria, CA";
-  const idx = STATE.waybills.length;
-  STATE.waybills.push({
-    waybill_number: `WB-${1001 + idx}`,
+const WAYBILL_AAR_PRESETS = {
+  RS: {
+    commodity: "Fresh Vegetables",
+    origin_road: "PACIFIC FRUIT EXPRESS",
+    origin_station: "Salinas, CA",
+    shipper: "Salinas Valley Growers Assn.",
+    consignee: "Pacific Produce Distributors",
+    route: "SP",
+    weight_lbs: 36000,
+    is_perishable: true,
+    special_instructions: "KEEP VENTILATED / RE-ICE AT FIRST ICING STATION",
+    keywords: ["produce", "fruit", "vegetable", "lettuce", "citrus", "ice", "meat", "cannery", "packing", "grocery", "beer", "cold", "milk", "butter"],
+  },
+  RP: {
+    commodity: "Frozen Foods",
+    origin_road: "PACIFIC FRUIT EXPRESS",
+    origin_station: "Watsonville, CA",
+    shipper: "Pajaro Valley Cold Storage",
+    consignee: "Pacific Coast Cold Storage",
+    route: "SP",
+    weight_lbs: 42000,
+    is_perishable: true,
+    special_instructions: "MECHANICAL REEFER — MAINTAIN 0 DEG F",
+    keywords: ["frozen", "produce", "fruit", "vegetable", "ice", "meat", "cannery", "packing", "grocery", "cold"],
+  },
+  TM: {
+    commodity: "Fuel Oil",
+    origin_road: "SOUTHERN PACIFIC COMPANY",
+    origin_station: "Richmond, CA",
+    shipper: "Standard Oil Refinery",
+    consignee: "Valley Fuel & Oil Co.",
+    route: "SP",
+    weight_lbs: 84000,
+    is_perishable: false,
+    special_instructions: "FLAMMABLE — KEEP AWAY FROM OPEN FLAME",
+    keywords: ["oil", "fuel", "gas", "gasoline", "diesel", "asphalt", "petroleum", "refinery", "chemical", "molasses", "wine", "tank"],
+  },
+  TA: {
+    commodity: "Industrial Chemicals",
+    origin_road: "SOUTHERN PACIFIC COMPANY",
+    origin_station: "Pittsburg, CA",
+    shipper: "Western Chemical Works",
+    consignee: "Pacific Industrial Supply",
+    route: "SP",
+    weight_lbs: 82000,
+    is_perishable: false,
+    special_instructions: "ACID / CORROSIVE — HANDLE WITH CARE",
+    keywords: ["chemical", "acid", "oil", "fuel", "refinery", "tank"],
+  },
+  TP: {
+    commodity: "Liquefied Petroleum Gas",
+    origin_road: "SOUTHERN PACIFIC COMPANY",
+    origin_station: "El Segundo, CA",
+    shipper: "Coastal Gas Products",
+    consignee: "Valley Propane Distributors",
+    route: "SP",
+    weight_lbs: 78000,
+    is_perishable: false,
+    special_instructions: "DANGEROUS — COMPRESSED FLAMMABLE GAS",
+    keywords: ["gas", "propane", "lpg", "fuel", "oil", "refinery", "tank"],
+  },
+  HM: {
+    commodity: "Crushed Rock & Gravel",
+    origin_road: "SOUTHERN PACIFIC COMPANY",
+    origin_station: "Logan, CA",
+    shipper: "Granite Rock Quarry",
+    consignee: "Valley Ready-Mix & Paving",
+    route: "SP",
+    weight_lbs: 100000,
+    is_perishable: false,
+    keywords: ["rock", "gravel", "coal", "sand", "aggregate", "ballast", "ore", "lime", "cement"],
+  },
+  HT: {
+    commodity: "Bituminous Coal",
+    origin_road: "UNION PACIFIC RAILROAD",
+    origin_station: "Rock Springs, WY",
+    shipper: "Sweetwater Coal Co.",
+    consignee: "Pacific Fuel & Supply",
+    route: "UP - OGDEN - SP",
+    weight_lbs: 110000,
+    is_perishable: false,
+    keywords: ["coal", "rock", "gravel", "sand", "aggregate", "ore", "coke"],
+  },
+  LO: {
+    commodity: "Bulk Portland Cement",
+    origin_road: "SOUTHERN PACIFIC COMPANY",
+    origin_station: "Permanente, CA",
+    shipper: "Permanente Cement Co.",
+    consignee: "Coastline Concrete Supply",
+    route: "SP",
+    weight_lbs: 105000,
+    is_perishable: false,
+    keywords: ["cement", "grain", "wheat", "flour", "sugar", "lime", "sand", "feed", "silo", "concrete"],
+  },
+  GS: {
+    commodity: "Structural Steel",
+    origin_road: "SOUTHERN PACIFIC COMPANY",
+    origin_station: "Fontana, CA",
+    shipper: "Kaiser Steel Mill",
+    consignee: "Pacific Iron & Supply",
+    route: "SP",
+    weight_lbs: 88000,
+    is_perishable: false,
+    keywords: ["steel", "pipe", "scrap", "iron", "lumber", "logs", "sugar", "beets", "machinery"],
+  },
+  GB: {
+    commodity: "Steel Pipe & Plate",
+    origin_road: "SOUTHERN PACIFIC COMPANY",
+    origin_station: "Pittsburg, CA",
+    shipper: "Columbia-Geneva Steel",
+    consignee: "Pacific Iron & Supply",
+    route: "SP",
+    weight_lbs: 90000,
+    is_perishable: false,
+    keywords: ["steel", "pipe", "scrap", "iron", "plate", "coil"],
+  },
+  FM: {
+    commodity: "Farm Machinery & Tractors",
+    origin_road: "CHICAGO & NORTH WESTERN",
+    origin_station: "Milwaukee, WI",
+    shipper: "Allis-Chalmers Mfg. Co.",
+    consignee: "Valley Implement Co.",
+    route: "CNW - UP - SP",
+    weight_lbs: 64000,
+    is_perishable: false,
+    special_instructions: "OPEN LOAD — CHECK BLOCKING & BRACING",
+    keywords: ["machinery", "tractor", "implement", "lumber", "poles", "timber", "equipment", "pipe"],
+  },
+  FD: {
+    commodity: "Heavy Electrical Transformer",
+    origin_road: "PENNSYLVANIA RAILROAD",
+    origin_station: "Pittsburgh, PA",
+    shipper: "Westinghouse Electric",
+    consignee: "Pacific Gas & Electric",
+    route: "PRR - CNW - UP - SP",
+    weight_lbs: 120000,
+    is_perishable: false,
+    special_instructions: "HIGH/WIDE LOAD — DO NOT HUMP",
+    keywords: ["machinery", "transformer", "power", "heavy", "equipment"],
+  },
+  FC: {
+    commodity: "Trailer-on-Flatcar Freight",
+    origin_road: "SOUTHERN PACIFIC COMPANY",
+    origin_station: "Oakland, CA",
+    shipper: "Pacific Motor Trucking",
+    consignee: "Coast Freight Terminal",
+    route: "SP",
+    weight_lbs: 54000,
+    is_perishable: false,
+    keywords: ["tofc", "piggyback", "ramp", "freight", "truck"],
+  },
+  SM: {
+    commodity: "Feeder Cattle",
+    origin_road: "SOUTHERN PACIFIC COMPANY",
+    origin_station: "Winnemucca, NV",
+    shipper: "Humboldt Livestock Co.",
+    consignee: "Coast Stockyards",
+    route: "SP",
+    weight_lbs: 32000,
+    is_perishable: false,
+    special_instructions: "36-HOUR LIVESTOCK FEED & WATER RULE",
+    keywords: ["cattle", "livestock", "stock", "hog", "sheep", "packing"],
+  },
+  XME: {
+    commodity: "Canned Goods",
+    origin_road: "SOUTHERN PACIFIC COMPANY",
+    origin_station: "San Jose, CA",
+    shipper: "California Packing Corp.",
+    consignee: "Coastline Wholesale Grocery",
+    route: "SP",
+    weight_lbs: 48000,
+    is_perishable: false,
+    special_instructions: "DF EQUIPPED CAR — KEEP LOAD LOCKED",
+    keywords: ["canned", "grocery", "appliance", "paper", "merchandise", "warehouse"],
+  },
+  XM: {
+    commodity: "Finished Lumber",
     origin_road: "SOUTHERN PACIFIC COMPANY",
     origin_station: "Eugene, OR",
     shipper: "Booth-Kelly Lumber Co.",
-    destination_station: firstStn,
-    destination_track: "Team Track",
     consignee: "Local Lumber Yard",
-    route: "SP Direct",
-    commodity: "Finished Lumber",
-    car_reporting_marks: car.reporting_marks || "SP",
-    car_number: car.car_number || "",
-    car_aar_type: car.aar_type || "XM",
+    route: "SP",
     weight_lbs: 42000,
+    is_perishable: false,
+    keywords: ["lumber", "building", "warehouse", "grocery", "canned", "feed", "bagged", "paper", "team"],
+  },
+};
+
+function findMatchingDestinationForAar(aar) {
+  const preset = WAYBILL_AAR_PRESETS[aar] || WAYBILL_AAR_PRESETS.XM;
+  const keywords = preset.keywords || [];
+  const stations = (STATE.layout && STATE.layout.stations) || [];
+  const nonGatewayTracks = [];
+
+  stations.forEach(stn => {
+    (stn.tracks || []).forEach(trk => {
+      const tt = (trk.track_type || "").toLowerCase();
+      if (tt === "staging" || tt === "interchange" || tt === "car_float") return;
+      nonGatewayTracks.push({ stn, trk, tt });
+    });
   });
+
+  // 1. Prefer an industry/team track whose commodities_received or name matches this AAR type
+  for (const entry of nonGatewayTracks) {
+    const received = Array.isArray(entry.trk.commodities_received) ? entry.trk.commodities_received : [];
+    for (const comm of received) {
+      const lower = String(comm || "").toLowerCase();
+      if (keywords.some(kw => lower.includes(kw))) {
+        return {
+          station: entry.stn.name,
+          track: entry.trk.name,
+          consignee: entry.trk.industry_name || entry.trk.name,
+          commodity: comm,
+        };
+      }
+    }
+    const labelLower = `${entry.trk.industry_name || ""} ${entry.trk.name || ""}`.toLowerCase();
+    if (keywords.some(kw => labelLower.includes(kw))) {
+      return {
+        station: entry.stn.name,
+        track: entry.trk.name,
+        consignee: entry.trk.industry_name || entry.trk.name,
+        commodity: received[0] || preset.commodity,
+      };
+    }
+  }
+
+  // 2. Fallback to first industry or team track on the layout, or first station
+  const preferred = nonGatewayTracks.find(e => e.tt === "industry" || e.tt === "team") || nonGatewayTracks[0];
+  if (preferred) {
+    return {
+      station: preferred.stn.name,
+      track: preferred.trk.name,
+      consignee: preferred.trk.industry_name || preferred.trk.name,
+      commodity: preset.commodity,
+    };
+  }
+  const firstStn = stations[0];
+  return {
+    station: firstStn ? firstStn.name : "Santa Maria, CA",
+    track: "Team Track",
+    consignee: preset.consignee,
+    commodity: preset.commodity,
+  };
+}
+
+function buildDefaultWaybillForCar(car, idx) {
+  const c = car || {};
+  const aar = (c.aar_type || "XM").toUpperCase();
+  const preset = WAYBILL_AAR_PRESETS[aar] || WAYBILL_AAR_PRESETS.XM;
+  const dest = findMatchingDestinationForAar(aar);
+  const wb = {
+    waybill_number: `WB-${1001 + idx}`,
+    origin_road: preset.origin_road,
+    origin_station: preset.origin_station,
+    shipper: preset.shipper,
+    destination_station: dest.station,
+    destination_track: dest.track,
+    consignee: dest.consignee,
+    route: preset.route,
+    commodity: dest.commodity,
+    car_reporting_marks: c.reporting_marks || "SP",
+    car_number: c.car_number || "94821",
+    car_aar_type: aar,
+    weight_lbs: preset.weight_lbs,
+  };
+  if (STATE.layout && STATE.layout.session_date) {
+    wb.date = STATE.layout.session_date;
+  }
+  if (preset.is_perishable) {
+    wb.is_perishable = true;
+  }
+  if (preset.special_instructions) {
+    wb.special_instructions = preset.special_instructions;
+  }
+  return wb;
+}
+
+function addWaybillForCar(carIndex) {
+  const car = (STATE.cars || [])[carIndex];
+  if (!car) return;
+  const idx = STATE.waybills.length;
+  STATE.waybills.push(buildDefaultWaybillForCar(car, idx));
   markDirty();
   switchTab("waybills");
   const filterEl = document.getElementById("waybill-filter");
@@ -1267,23 +1530,8 @@ function addWaybillForCar(carIndex) {
 }
 
 function addWaybill() {
-  const firstStn = (STATE.layout.stations && STATE.layout.stations[0]) ? STATE.layout.stations[0].name : "Santa Maria, CA";
   const firstCar = (STATE.cars && STATE.cars[0]) || {};
-  STATE.waybills.push({
-    waybill_number: `WB-${1001 + STATE.waybills.length}`,
-    origin_road: "SOUTHERN PACIFIC COMPANY",
-    origin_station: "Eugene, OR",
-    shipper: "Booth-Kelly Lumber Co.",
-    destination_station: firstStn,
-    destination_track: "Team Track",
-    consignee: "Local Lumber Yard",
-    route: "SP Direct",
-    commodity: "Finished Lumber",
-    car_reporting_marks: firstCar.reporting_marks || "SP",
-    car_number: firstCar.car_number || "94821",
-    car_aar_type: firstCar.aar_type || "XM",
-    weight_lbs: 42000,
-  });
+  STATE.waybills.push(buildDefaultWaybillForCar(firstCar, STATE.waybills.length));
   markDirty();
   renderWaybills();
 }
