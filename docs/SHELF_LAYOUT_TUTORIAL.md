@@ -1,6 +1,8 @@
 # Small Shelf Layout Tutorial: Alameda Industrial Lead (1' × 8')
 
-> **Navigation:** [Home](../README.md) &bull; [Car Cards & Printing](CAR_CARDS_AND_PRINTING.md) &bull; [Full Operations Tutorial](TUTORIAL.md) &bull; [CLI Reference](CLI_REFERENCE.md)
+> **Navigation:** [Home](../README.md) &bull; [Browser Walkthrough](FIRST_LAYOUT_WALKTHROUGH.md) &bull; [Car Cards & Printing](CAR_CARDS_AND_PRINTING.md) &bull; [Full Operations Tutorial](TUTORIAL.md) &bull; [CLI Reference](CLI_REFERENCE.md)
+
+> **Prefer point-and-click?** The **[Browser Walkthrough](FIRST_LAYOUT_WALKTHROUGH.md)** builds this same layout entirely in the Editor. This page shows the command-line/YAML route.
 
 If you are building or operating a small shelf switching layout (for example, a 1' × 8' HO or N-scale industrial lead with 3–4 industries and a fiddle/interchange cassette), you do not need a complex timetable, dispatcher's train sheet, or multiple staging yards to get full, prototype-flavored operating sessions.
 

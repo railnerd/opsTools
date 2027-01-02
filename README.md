@@ -2,7 +2,7 @@
 
 **Model Railroad Operations Tools** for generating **Gaming Card Sized Waybills (2.5" × 3.5")** ([Tony Thompson](https://modelingthesp.blogspot.com/) style), **Micro-Mark Car Card Pocket Waybills (2" × 3")**, **Conductor Switch Lists**, and **Dispatching Paperwork** — right from your browser or terminal.
 
-New to `opsTools`? Start with the **[Introduction to opsTools](docs/INTRODUCTION.md)** for a full tour of the paperwork types, the 4 YAML workspace files, and the 8 browser views.
+New to `opsTools`? Start with the **[Introduction to opsTools](docs/INTRODUCTION.md)** for a full tour of the paperwork types, the 4 YAML workspace files, and the 8 browser views, then build a layout and print your first waybills with the **[Browser Walkthrough](docs/FIRST_LAYOUT_WALKTHROUGH.md)**.
 
 ---
 
@@ -31,8 +31,9 @@ New to `opsTools`? Start with the **[Introduction to opsTools](docs/INTRODUCTION
 | Guide | Best For |
 | :--- | :--- |
 | **[Introduction to opsTools](docs/INTRODUCTION.md)** | What opsTools does, the 4 workspace files, and the 8 browser views |
+| **[Browser Walkthrough: Your First Layout](docs/FIRST_LAYOUT_WALKTHROUGH.md)** | **Start here.** Build stations, industries, cars, a train, and waybills in the Editor, then print waybills and a switch list (no YAML needed) |
 | **[Installation Guide](docs/INSTALL.md)** | First-time setup: global `pipx` / `uv`, Windows PowerShell, and macOS/Linux |
-| **[Small Shelf Layout Tutorial](docs/SHELF_LAYOUT_TUTORIAL.md)** | New users with a 1' × 8' switching lead (step-by-step from blank folder to Session #1) |
+| **[Small Shelf Layout Tutorial](docs/SHELF_LAYOUT_TUTORIAL.md)** | The same 1' × 8' switching lead built from the command line and YAML files |
 | **[Car Cards, Supplies & Printing](docs/CAR_CARDS_AND_PRINTING.md)** | Choosing Gaming Card Sized Waybills vs. Micro-Mark pockets, shopping list, trimming, and duplex calibration |
 | **[Full Operations Tutorial](docs/TUTORIAL.md)** | Authoring YAML/CSV files, industries, traffic, roster, and varied waybill decks |
 | **[OpSIG Industry Database](docs/OPSIG_DATABASE.md)** | Downloading 40,000+ real industries and generating traffic from them |

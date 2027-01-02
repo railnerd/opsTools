@@ -1,4 +1,4 @@
-> **Navigation:** [Home](../README.md) &bull; [Installation](INSTALL.md) &bull; [Small Shelf Layout Tutorial](SHELF_LAYOUT_TUTORIAL.md) &bull; [Car Cards & Printing](CAR_CARDS_AND_PRINTING.md)
+> **Navigation:** [Home](../README.md) &bull; [Installation](INSTALL.md) &bull; [Browser Walkthrough](FIRST_LAYOUT_WALKTHROUGH.md) &bull; [Small Shelf Layout Tutorial](SHELF_LAYOUT_TUTORIAL.md) &bull; [Car Cards & Printing](CAR_CARDS_AND_PRINTING.md)
 
 # Introduction to opsTools
 
@@ -65,7 +65,8 @@ Every web view, switch list, waybill card, and PDF packet is generated from **fo
 | Goal | Guide |
 | :--- | :--- |
 | Install `ops` on macOS, Windows, or Linux | **[Installation Guide](INSTALL.md)** |
-| Build a complete working layout in 15 minutes | **[Small Shelf Layout Tutorial](SHELF_LAYOUT_TUTORIAL.md)** |
+| Build your first layout in the browser and print waybills (no YAML) | **[Browser Walkthrough](FIRST_LAYOUT_WALKTHROUGH.md)** |
+| Build a complete working layout from the command line in 15 minutes | **[Small Shelf Layout Tutorial](SHELF_LAYOUT_TUTORIAL.md)** |
 | Author the 4 YAML files and waybill decks by hand | **[Full Operations Tutorial](TUTORIAL.md)** |
 | Choose card sizes, calibrate duplex printing, and print waybills | **[Car Cards & Printing Guide](CAR_CARDS_AND_PRINTING.md)** |
 | Import off-layout traffic from the OpSIG Industry Database | **[OpSIG Industry Database](OPSIG_DATABASE.md)** |

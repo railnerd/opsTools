@@ -1,6 +1,6 @@
 # opsTools Tutorial: Setting Up Your Layout, Industries & Traffic
 
-> **Navigation:** [Home](../README.md) &bull; [Small Shelf Layout Tutorial](SHELF_LAYOUT_TUTORIAL.md) &bull; [Car Cards & Printing](CAR_CARDS_AND_PRINTING.md) &bull; [CLI Reference](CLI_REFERENCE.md)
+> **Navigation:** [Home](../README.md) &bull; [Browser Walkthrough](FIRST_LAYOUT_WALKTHROUGH.md) &bull; [Small Shelf Layout Tutorial](SHELF_LAYOUT_TUTORIAL.md) &bull; [Car Cards & Printing](CAR_CARDS_AND_PRINTING.md) &bull; [CLI Reference](CLI_REFERENCE.md)
 
 This guide walks through the core setup: workspace files, on- and off-layout industries, empty-car routing, roster, generating paperwork, waybill decks, and session reports. Specialized topics have their own guides, listed under [Related Guides](#related-guides) at the end. *(Building a small 1' × 8' switching lead? Start with the shorter [Small Shelf Layout Tutorial](SHELF_LAYOUT_TUTORIAL.md).)*
 
