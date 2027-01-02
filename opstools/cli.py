@@ -5,6 +5,8 @@ from pathlib import Path
 from typing import Optional
 import yaml
 
+from opstools.yaml_utils import yaml_dump
+
 from opstools.models.layout import Layout
 from opstools.models.waybill import (
     default_overlay_slips,
@@ -853,7 +855,7 @@ def _save_traffic_bundle_yaml(bundle: dict, yaml_path: Path, append: bool = Fals
     if overlay_slips:
         payload["overlay_slips"] = [ov.model_dump(exclude_none=True, mode="json") for ov in overlay_slips]
     with open(yaml_path, "w", encoding="utf-8") as f:
-        yaml.safe_dump(payload, f, sort_keys=False)
+        yaml_dump(payload, f, sort_keys=False)
     return final_bundle
 
 
@@ -1063,7 +1065,7 @@ def _write_traffic_yaml_section(yaml_out: Path, key: str, items: list, merge: bo
     payload[key] = items
     yaml_out.parent.mkdir(parents=True, exist_ok=True)
     with open(yaml_out, "w", encoding="utf-8") as f:
-        yaml.safe_dump(payload, f, sort_keys=False)
+        yaml_dump(payload, f, sort_keys=False)
 
 
 def cmd_import_roster_csv(args):
@@ -1072,7 +1074,7 @@ def cmd_import_roster_csv(args):
     yaml_out.parent.mkdir(parents=True, exist_ok=True)
     payload = {"cars": [c.model_dump(exclude_none=True) for c in cars]}
     with open(yaml_out, "w", encoding="utf-8") as f:
-        yaml.safe_dump(payload, f, sort_keys=False)
+        yaml_dump(payload, f, sort_keys=False)
     print(f"Imported {len(cars)} cars from CSV to YAML: {yaml_out}")
 
 
@@ -1124,7 +1126,7 @@ def cmd_import_layout_csv(args):
     layout = import_layout_csv(Path(args.csv_file), trains_path=trains_csv, base_layout=base_layout)
     yaml_out.parent.mkdir(parents=True, exist_ok=True)
     with open(yaml_out, "w", encoding="utf-8") as f:
-        yaml.safe_dump(layout.model_dump(exclude_none=True, mode="json"), f, sort_keys=False)
+        yaml_dump(layout.model_dump(exclude_none=True, mode="json"), f, sort_keys=False)
     print(f"Imported {len(layout.stations)} stations from CSV to YAML: {yaml_out}")
 
 
@@ -1139,7 +1141,7 @@ def cmd_import_trains_csv(args):
     else:
         payload = {"trains": [t.model_dump(exclude_none=True, mode="json") for t in trains]}
     with open(yaml_out, "w", encoding="utf-8") as f:
-        yaml.safe_dump(payload, f, sort_keys=False)
+        yaml_dump(payload, f, sort_keys=False)
     print(f"Imported {len(trains)} trains from CSV to YAML: {yaml_out}")
 
 

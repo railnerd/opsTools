@@ -7,6 +7,8 @@ import copy
 from pathlib import Path
 from typing import Any, Dict, List, Literal, Optional
 import yaml
+
+from opstools.yaml_utils import yaml_dump, yaml_load
 from pydantic import BaseModel, Field, ValidationError
 
 from opstools.defaults import DEFAULT_WAYBILL_DATE
@@ -791,7 +793,7 @@ def _load_yaml_checked(
         return None
     text = path.read_text(encoding="utf-8")
     try:
-        parsed = yaml.safe_load(text)
+        parsed = yaml_load(text)
         if parsed is None:
             return {}
         if not isinstance(parsed, dict):
@@ -1454,17 +1456,17 @@ def autofix_files(
 
     from opstools.discovery import resolve_trains_file
 
-    layout_data = yaml.safe_load(layout_path.read_text(encoding="utf-8")) or {}
+    layout_data = yaml_load(layout_path.read_text(encoding="utf-8")) or {}
     resolved_trains = resolve_trains_file(layout_path, trains_path)
     if resolved_trains is not None and resolved_trains.exists() and resolved_trains.suffix.lower() != ".csv":
-        trains_raw = yaml.safe_load(resolved_trains.read_text(encoding="utf-8")) or {}
+        trains_raw = yaml_load(resolved_trains.read_text(encoding="utf-8")) or {}
         if isinstance(trains_raw, list):
             layout_data["trains"] = trains_raw
         elif isinstance(trains_raw, dict) and "trains" in trains_raw:
             layout_data["trains"] = trains_raw["trains"]
 
-    roster_data = yaml.safe_load(roster_path.read_text(encoding="utf-8")) or {"cars": []}
-    traffic_data = yaml.safe_load(traffic_path.read_text(encoding="utf-8")) or {
+    roster_data = yaml_load(roster_path.read_text(encoding="utf-8")) or {"cars": []}
+    traffic_data = yaml_load(traffic_path.read_text(encoding="utf-8")) or {
         "waybills": [],
         "empty_cars": [],
         "bad_orders": [],
@@ -1474,7 +1476,7 @@ def autofix_files(
     if result.applied:
         applied_codes = {a.fix_code for a in result.applied}
         if applied_codes & {"add_missing_car_to_roster", "dedupe_roster_car"}:
-            roster_path.write_text(yaml.safe_dump(result.roster, sort_keys=False), encoding="utf-8")
+            roster_path.write_text(yaml_dump(result.roster, sort_keys=False), encoding="utf-8")
         if applied_codes & {
             "empty_tank_to_waybill",
             "sync_waybill_aar",
@@ -1485,6 +1487,6 @@ def autofix_files(
             "add_dangerous_empty_stamp",
             "fix_waybill_commodity",
         }:
-            traffic_path.write_text(yaml.safe_dump(result.traffic, sort_keys=False), encoding="utf-8")
+            traffic_path.write_text(yaml_dump(result.traffic, sort_keys=False), encoding="utf-8")
 
     return result

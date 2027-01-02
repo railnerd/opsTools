@@ -20,12 +20,15 @@ OPSIG_URLS: Dict[str, str] = {
 DEFAULT_CACHE_DIR = Path(".opsig_cache")
 
 
+_UNSET = object()
+
+
 class OpSigIndustry:
     """
     Represents a single industry record from the OpSIG Industry Database:
     https://www.opsig.org/resources/industryDB
     """
-    __slots__ = (
+    _DATA_SLOTS = (
         "era",
         "industry_name",
         "city",
@@ -37,6 +40,7 @@ class OpSigIndustry:
         "reciprocal_switching",
         "source",
     )
+    __slots__ = _DATA_SLOTS + ("_parsed_year", "_inferred_aar")
 
     def __init__(
         self,
@@ -61,6 +65,8 @@ class OpSigIndustry:
         self.stcc = stcc
         self.reciprocal_switching = reciprocal_switching
         self.source = source
+        self._parsed_year: Any = _UNSET
+        self._inferred_aar: Any = _UNSET
 
     def __repr__(self) -> str:
         return (
@@ -71,8 +77,8 @@ class OpSigIndustry:
     def __eq__(self, other: object) -> bool:
         if not isinstance(other, OpSigIndustry):
             return NotImplemented
-        return tuple(getattr(self, s) for s in self.__slots__) == tuple(
-            getattr(other, s) for s in self.__slots__
+        return tuple(getattr(self, s) for s in self._DATA_SLOTS) == tuple(
+            getattr(other, s) for s in self._DATA_SLOTS
         )
 
     @property
@@ -97,13 +103,21 @@ class OpSigIndustry:
         Normalizes OpSIG era string (e.g. '50' -> 1950, '1953' -> 1953, '>50' -> 1950)
         for era-appropriate filtering.
         """
-        match = re.search(r"(\d{2,4})", self.era)
-        if not match:
-            return None
-        val = int(match.group(1))
-        if val < 100:
-            return 1900 + val
-        return val
+        if self._parsed_year is _UNSET:
+            match = re.search(r"(\d{2,4})", self.era)
+            if not match:
+                self._parsed_year = None
+            else:
+                val = int(match.group(1))
+                self._parsed_year = 1900 + val if val < 100 else val
+        return self._parsed_year
+
+    @property
+    def inferred_aar(self) -> str:
+        """Cached AAR car type inferred from this industry's commodity."""
+        if self._inferred_aar is _UNSET:
+            self._inferred_aar = infer_aar_car_type(self.commodity)
+        return self._inferred_aar
 
     @property
     def station_state(self) -> str:
@@ -357,8 +371,8 @@ def _build_opsig_waybill(
             aar_is_tank = is_tank_car_aar(aar_type)
             matches = [
                 ind for ind in search_base
-                if infer_aar_car_type(ind.commodity) == aar_type
-                or (aar_is_tank and is_tank_car_aar(infer_aar_car_type(ind.commodity)))
+                if ind.inferred_aar == aar_type
+                or (aar_is_tank and is_tank_car_aar(ind.inferred_aar))
             ]
         if not matches:
             matches = dir_pool if dir_pool is not None else (search_opsig(pool, direction=needed_dir) or pool)

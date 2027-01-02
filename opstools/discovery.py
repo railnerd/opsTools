@@ -10,6 +10,8 @@ import sys
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple, Union
 
+from opstools.yaml_utils import yaml_dump, yaml_load
+
 # Bundled templates and example layouts
 REPO_ROOT = Path(__file__).resolve().parent.parent
 BLANK_TEMPLATE_DIR = Path(__file__).resolve().parent / "templates" / "blank"
@@ -196,13 +198,11 @@ def create_user_layout(
     for fname in ("layout.yaml", "trains.yaml", "roster.yaml", "traffic.yaml"):
         shutil.copyfile(src_dir / fname, target / fname)
 
-    import yaml
-
     layout_file = target / "layout.yaml"
-    data = yaml.safe_load(layout_file.read_text(encoding="utf-8")) or {}
+    data = yaml_load(layout_file.read_text(encoding="utf-8")) or {}
     if isinstance(data, dict):
         data["railroad_name"] = raw_name
-        layout_file.write_text(yaml.safe_dump(data, sort_keys=False), encoding="utf-8")
+        layout_file.write_text(yaml_dump(data, sort_keys=False), encoding="utf-8")
 
     set_last_active_layout_dir(target)
     return target
@@ -506,12 +506,10 @@ def resolve_cache_dir(cache_dir_arg: Optional[Union[str, Path]] = None) -> Path:
 
 def load_yaml_file(path: Path) -> dict:
     """Loads a YAML file as a dictionary, returning {} if empty."""
-    import yaml
-
     if not path.exists():
         raise FileNotFoundError(f"File not found: {path}")
     with open(path, "r", encoding="utf-8") as f:
-        return yaml.safe_load(f) or {}
+        return yaml_load(f) or {}
 
 
 def resolve_trains_file(
@@ -547,12 +545,10 @@ def load_trains_file(path: Path) -> list:
 
         return import_trains_csv(path)
 
-    import yaml
-
     if not path.exists():
         raise FileNotFoundError(f"File not found: {path}")
     with open(path, "r", encoding="utf-8") as f:
-        raw = yaml.safe_load(f)
+        raw = yaml_load(f)
     if raw is None:
         return []
     if isinstance(raw, list):

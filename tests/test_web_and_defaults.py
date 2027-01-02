@@ -420,9 +420,9 @@ stations:
 
 
 def test_favicon_204_and_app_data_cache(base_url, tmp_path):
-    # /favicon.ico should return 204 immediately without error
+    # /favicon.ico should return 200 immediately without error
     with urllib.request.urlopen(base_url + "/favicon.ico") as resp:
-        assert resp.status == 204
+        assert resp.status == 200
 
     # load_app_data should reuse cached object when files are unchanged and invalidate on edit
     (tmp_path / "layout.yaml").write_text("railroad_name: Cache RR One\nstations: []\n", encoding="utf-8")
@@ -937,3 +937,82 @@ def test_single_car_opsig_generation_web_and_cli(base_url, tmp_path):
     saved = yaml.safe_load(yaml_out.read_text(encoding="utf-8"))
     assert len(saved["waybills"]) >= 1
     assert all(w["car_reporting_marks"] == "PFE" and str(w["car_number"]) == "41982" for w in saved["waybills"])
+
+
+def test_yaml_utils_opsig_cache_gzip_and_editor_qol(base_url):
+    import gzip
+    import yaml
+    from opstools.importers.opsig import OpSigIndustry
+    from opstools.yaml_utils import _YAML_LOADER, yaml_dump, yaml_load
+
+    # 1. yaml_utils round-trip and CSafeLoader preference
+    if hasattr(yaml, "CSafeLoader"):
+        assert _YAML_LOADER is yaml.CSafeLoader
+    sample = {"railroad_name": "SP", "cars": [{"marks": "SP", "num": "94821"}]}
+    assert yaml_load(yaml_dump(sample)) == sample
+
+    # 2. OpSigIndustry cached parsed_year / inferred_aar preserve equality
+    ind1 = OpSigIndustry(
+        era="53",
+        industry_name="Salinas Valley Growers",
+        city="Salinas",
+        state="CA",
+        railroad="SP",
+        direction="S",
+        commodity="Fresh Vegetables",
+    )
+    ind2 = OpSigIndustry(
+        era="53",
+        industry_name="Salinas Valley Growers",
+        city="Salinas",
+        state="CA",
+        railroad="SP",
+        direction="S",
+        commodity="Fresh Vegetables",
+    )
+    assert ind1.parsed_year == 1953
+    assert ind1.inferred_aar == "RS"
+    assert ind1 == ind2  # cache population must not break equality
+
+    # 3. Gzip compression on /editor + new Editor QoL controls
+    req = urllib.request.Request(
+        base_url + "/editor",
+        headers={"Accept-Encoding": "gzip"},
+    )
+    with urllib.request.urlopen(req) as resp:
+        assert resp.status == 200
+        assert resp.headers.get("Content-Encoding") == "gzip"
+        raw = gzip.decompress(resp.read()).decode("utf-8")
+    for token in (
+        "discardChanges",
+        "duplicateTrack",
+        "duplicateCar",
+        "duplicateWaybill",
+        "clearWaybillsForCar",
+        "facilities-modal",
+        "STATION_FACILITIES",
+        "facilityLabel",
+        "openFacilitiesModal",
+        "applyFacilitiesModal",
+    ):
+        assert token in raw
+
+
+def test_favicon_and_apple_touch_icons(base_url):
+    with urllib.request.urlopen(base_url + "/") as resp:
+        home_html = resp.read().decode("utf-8")
+    assert 'rel="icon" href="/favicon.ico"' in home_html
+    assert 'rel="apple-touch-icon" href="/apple-touch-icon.png"' in home_html
+
+    with urllib.request.urlopen(base_url + "/favicon.ico") as resp:
+        assert resp.status == 200
+        assert resp.headers.get("Content-Type") == "image/x-icon"
+        ico_bytes = resp.read()
+    assert ico_bytes[:4] == b"\x00\x00\x01\x00"
+
+    for icon_path in ("/apple-touch-icon.png", "/apple-touch-icon-precomposed.png"):
+        with urllib.request.urlopen(base_url + icon_path) as resp:
+            assert resp.status == 200
+            assert resp.headers.get("Content-Type") == "image/png"
+            png_bytes = resp.read()
+        assert png_bytes[:8] == b"\x89PNG\r\n\x1a\n"
